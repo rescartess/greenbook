@@ -60,7 +60,7 @@ const SAMPLE_BOARD = {
 export function DashboardPreview() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
-    <Shell nav={<SideNav user={{ name: "ravshanbekrahmonov91", initials: "RA", isAdmin: true }} badges={{ english: { mistakes: 65 } }} />}>
+    <Shell nav={<SideNav user={{ name: "Aziza K.", initials: "AK", isAdmin: false }} badges={{ english: { mistakes: 65 } }} />}>
       <PageTitle
         title="Dashboard"
         subtitle={SUBJECTS.english.name}

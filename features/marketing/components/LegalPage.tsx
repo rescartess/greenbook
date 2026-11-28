@@ -4,7 +4,6 @@ import { SQB_CREDIT } from "@/core/config/practice";
 import { Logo } from "@/core/design/ui";
 import { ThemeButton } from "@/core/shell";
 
-const CONTACT = "ravshanbekrahmonov91@gmail.com";
 const UPDATED = "28 November 2026";
 
 function Frame({ title, children }: { title: string; children: ReactNode }) {
@@ -64,7 +63,7 @@ export function PrivacyPage() {
       <section>
         <h2>Leaving</h2>
         <p>
-          Delete your account any time: Profile › Delete my account. Your scores, answers, mistakes and photo go with it. Need help? Email <a className="font-semibold text-pine underline underline-offset-4" href={`mailto:${CONTACT}`}>{CONTACT}</a> from the address you sign in with.
+          Delete your account any time: Profile › Delete my account. Your scores, answers, mistakes and photo go with it.
         </p>
       </section>
     </Frame>
@@ -99,8 +98,7 @@ export function TermsPage() {
       <section>
         <h2>Changes</h2>
         <p>
-          The site is provided as it is. We may change features or remove accounts that break these rules. Questions? Email{" "}
-          <a className="font-semibold text-pine underline underline-offset-4" href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+          The site is provided as it is. We may change features or remove accounts that break these rules.
         </p>
       </section>
     </Frame>
