@@ -63,6 +63,7 @@ export async function startNextSection(englishAttemptId: string): Promise<{ mess
   const supabase = await createDbClient();
   const { data, error } = await supabase.rpc("start_full_test", { p_set_id: next.mathSetId });
   if (error || !data) {
+    if (error?.code === "P0020") return { message: error.message };
     return { message: error?.code === "42501" ? "Sign in again to keep going." : "The Math section couldn’t start. Check your connection and try again." };
   }
   redirect(`/test/${data}`);

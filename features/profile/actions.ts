@@ -19,6 +19,8 @@ export async function saveName(_prev: ProfileFormState, formData: FormData): Pro
   const { supabase, id } = await userId();
   if (!id) return { ok: false, message: "Log in again to save." };
   const { error } = await supabase.from("profiles").update({ display_name: parsed.name }).eq("id", id);
+  if (error?.code === "23505") return { ok: false, message: "That name is taken. Try another one." };
+  if (error?.code === "23514") return { ok: false, message: "That name isn’t allowed. Try another one." };
   if (error) return { ok: false, message: "It couldn’t be saved. Try again." };
   revalidatePath("/", "layout");
   return { ok: true, message: "Saved" };

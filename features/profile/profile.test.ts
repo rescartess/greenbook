@@ -6,6 +6,9 @@ describe("profile rules", () => {
     expect(parseName("  Aziza   Karimova ")).toEqual({ ok: true, name: "Aziza Karimova" });
     expect(parseName("   ").ok).toBe(false);
     expect(parseName("x".repeat(41)).ok).toBe(false);
+    expect(parseName("Quantum Test").ok).toBe(false);
+    expect(parseName("A.d.m.i.n").ok).toBe(false);
+    expect(parseName("Admina").ok).toBe(true);
   });
 
   it("accepts a target from 400 to 1600 in steps of 10, or empty to clear it", () => {

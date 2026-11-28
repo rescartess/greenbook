@@ -7,6 +7,7 @@ import { requireAdmin } from "@/features/auth";
 import { SIGN_IN_LABEL, agoLabel, dateLabel, dateTimeLabel, percent, timeLabel } from "../student-format";
 import { getStudent, type StudentAttempt, type StudentDetail } from "../students";
 import { AdminTitle, LoadingBlock } from "./AdminShell";
+import { ModerateProfile } from "./ModerateProfile";
 import { StatTile, StudentAvatar, Tag } from "./StudentAvatar";
 
 /** /admin/students/[id]: everything about one student, top to bottom. */
@@ -54,6 +55,7 @@ async function Detail({ id }: { id: Promise<string> }) {
             </BtnLink>
           ) : null}
         </div>
+        {!s.admin ? <ModerateProfile studentId={s.id} hasBio={!!s.bio} hasPhoto={!!s.avatarUrl} /> : null}
       </Card>
 
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">

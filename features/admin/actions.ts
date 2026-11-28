@@ -307,3 +307,29 @@ export async function setInviteCode(_prev: InviteCodeState, formData: FormData):
   revalidatePath("/admin");
   return { saved: true, message: code ? "Saved. Students can log in with this code now." : "Invite-code login is off." };
 }
+
+// ---- Moderation ----
+
+export type ModerateAction = "name" | "bio" | "photo";
+const MODERATE_DONE: Record<ModerateAction, string> = {
+  name: "Name reset.",
+  bio: "Bio removed.",
+  photo: "Photo removed.",
+};
+
+/**
+ * Resets a student's name, or removes their bio or photo (migration 0031 logs who did what).
+ * A removed photo's file is deleted from storage too.
+ */
+export async function moderateProfile(studentId: string, action: ModerateAction): Promise<{ ok: boolean; message: string }> {
+  await requireAdmin();
+  if (!isUuid(studentId) || !(action in MODERATE_DONE)) return { ok: false, message: "Something’s off. Reload the page." };
+  const supabase = await createDbClient();
+  const { data, error } = await supabase.rpc("admin_moderate_profile", { p_user: studentId, p_action: action });
+  if (error) return { ok: false, message: `It didn’t work: ${error.message}` };
+  const oldPhoto = (data as { oldPhoto?: string | null } | null)?.oldPhoto;
+  if (oldPhoto) await supabase.storage.from("avatars").remove([oldPhoto]);
+  revalidatePath(`/admin/students/${studentId}`);
+  revalidatePath("/", "layout");
+  return { ok: true, message: MODERATE_DONE[action] };
+}

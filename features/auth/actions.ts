@@ -13,7 +13,11 @@ async function siteOrigin(): Promise<string> {
   return `${proto}://${host}`;
 }
 
-/** Emails the student a one-time sign-in link. Creates the account on first use. */
+/**
+ * Emails a one-time sign-in link to an account that already exists (the admin, mostly). It never makes a new
+ * account (new students use Google), and an unknown address gets the same "sent" screen so nobody can test
+ * which emails have accounts.
+ */
 export async function sendLoginLink(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const parsed = parseLoginForm(formData);
   if (!parsed.ok) return { status: "error", message: parsed.message };
@@ -24,10 +28,13 @@ export async function sendLoginLink(_prev: LoginState, formData: FormData): Prom
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.email,
     options: {
-      shouldCreateUser: true,
+      shouldCreateUser: false,
       emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
+  if (error && (error.code === "otp_disabled" || /signups? not allowed/i.test(error.message))) {
+    return { status: "sent", email: parsed.email };
+  }
   if (error) {
     const tooMany = error.status === 429 || /rate limit/i.test(error.message);
     return {

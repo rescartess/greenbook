@@ -27,7 +27,7 @@ export async function retakeAttempt(attemptId: string, _prev: { message: string 
   const kind = a.question_sets?.kind;
   const o = (a.options && typeof a.options === "object" && !Array.isArray(a.options) ? a.options : {}) as Record<string, unknown>;
 
-  let started: { data: string | null; error: unknown };
+  let started: { data: string | null; error: { code?: string; message: string } | null };
   if (kind === "full_test") {
     // The same part again: the whole test, Module 1 only, or the same Module 2 (hard or easy).
     const tier = a.attempt_modules?.[0]?.modules?.tier === "easier" ? "easier" : "harder";
@@ -47,6 +47,7 @@ export async function retakeAttempt(attemptId: string, _prev: { message: string 
       p_name: a.name ?? "",
     });
   }
+  if (started.error?.code === "P0020") return { message: started.error.message };
   if (started.error || !started.data) return { message: "This can’t be started again right now. Try again in a minute." };
   redirect(kind === "full_test" ? `/test/${started.data}` : `/practice/${started.data}`);
 }
