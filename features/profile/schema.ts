@@ -3,6 +3,9 @@ export const NAME_MAX = 40;
 export const TARGET_MIN = 400;
 export const TARGET_MAX = 1600;
 
+/** Names that look like staff (matched on letters only, like the database's check in migration 0031). */
+const RESERVED = new Set(["admin", "administrator", "moderator", "mod", "support", "staff", "owner", "system", "root", "quantumtest"]);
+
 export type ProfileFormState = { ok: boolean; message: string | null };
 
 /** A name to show in the menu and on the test screen: 1 to 40 characters, spaces tidied. */
@@ -10,6 +13,7 @@ export function parseName(raw: unknown): { ok: true; name: string } | { ok: fals
   const name = String(raw ?? "").replace(/\s+/g, " ").trim();
   if (!name) return { ok: false, message: "Type a name." };
   if (name.length > NAME_MAX) return { ok: false, message: `Use ${NAME_MAX} characters or fewer.` };
+  if (RESERVED.has(name.toLowerCase().replace(/[^a-z]/g, ""))) return { ok: false, message: "That name isn’t allowed. Try another one." };
   return { ok: true, name };
 }
 

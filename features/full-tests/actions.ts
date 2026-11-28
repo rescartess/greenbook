@@ -21,6 +21,7 @@ export async function startTest(setId: string, _prev: StartState, form: FormData
     p_tier: part === "module2" ? tier : null,
   });
   if (error || !data) {
+    if (error?.code === "P0020") return { message: error.message };
     return { message: error?.code === "42501" ? "Sign in again to start the test." : "This test can’t be started right now. Try again in a minute." };
   }
   redirect(`/test/${data}`);

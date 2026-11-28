@@ -11,7 +11,9 @@ export type StartState = { message: string | null };
 export async function startPractice(setId: string, _prev: StartState, _form: FormData): Promise<StartState> {
   const supabase = await createDbClient();
   const { data, error } = await supabase.rpc("start_practice", { p_set_id: setId });
-  if (error || !data) return { message: "This practice can’t be started right now. Try again in a minute." };
+  if (error || !data) {
+    return { message: error?.code === "P0020" ? error.message : "This practice can’t be started right now. Try again in a minute." };
+  }
   redirect(`/practice/${data}`);
 }
 
@@ -52,7 +54,9 @@ export async function startTopicPractice(_prev: StartState, form: FormData): Pro
       message:
         error?.code === "P0002"
           ? "There are no questions in that range. Pick another one."
-          : "This practice can’t be started right now. Try again in a minute.",
+          : error?.code === "P0020"
+            ? error.message
+            : "This practice can’t be started right now. Try again in a minute.",
     };
   }
   redirect(`/practice/${data}`);
