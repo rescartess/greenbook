@@ -16,6 +16,7 @@ import {
   DESMOS_SCIENTIFIC_OPTIONS,
 } from "@/core/config/desmos";
 import { cn } from "@/core/design/ui";
+import { OwnCalculator } from "./calculator";
 import { RichLine } from "./RichText";
 import { ToolButton } from "./ExamParts";
 
@@ -31,8 +32,12 @@ const TOP = 87;
 const BOTTOM = 79;
 const HEADER = "bg-[#151515] text-white";
 
-/** True when the Desmos key is set; otherwise the Calculator button is hidden. */
-export const CALCULATOR_AVAILABLE = DESMOS_API_KEY !== "";
+/**
+ * Desmos is used only once a licensed key is set (core/config/desmos.ts). Until then the Calculator
+ * button opens QuantumTest's own graphing and scientific calculators (./calculator), so it is always there.
+ */
+const DESMOS_READY = DESMOS_API_KEY !== "";
+export const CALCULATOR_AVAILABLE = true;
 
 // ---------------------------------------------------------------- top bar buttons
 
@@ -302,8 +307,17 @@ export function CalculatorPanel({
           <p className="px-5 py-5 text-[15px]">The calculator couldn’t load. Check your connection, then close it and open it again.</p>
         ) : (
           <>
-            <DesmosPane kind="graphing" visible={open && tab === "graphing"} onFail={() => setFailed(true)} />
-            <DesmosPane kind="scientific" visible={open && tab === "scientific"} onFail={() => setFailed(true)} />
+            {DESMOS_READY ? (
+              <>
+                <DesmosPane kind="graphing" visible={open && tab === "graphing"} onFail={() => setFailed(true)} />
+                <DesmosPane kind="scientific" visible={open && tab === "scientific"} onFail={() => setFailed(true)} />
+              </>
+            ) : (
+              <>
+                <OwnCalculator kind="graphing" visible={open && tab === "graphing"} />
+                <OwnCalculator kind="scientific" visible={open && tab === "scientific"} />
+              </>
+            )}
           </>
         )}
       </div>
@@ -537,39 +551,6 @@ export function ReferencePanel({ onClose }: { onClose: () => void }) {
 
 // ---------------------------------------------------------------- wiring for an exam screen
 
-/** Desmos's own page with the College Board (Bluebook) version of the graphing calculator. */
-const DESMOS_SAT_PAGE = "https://www.desmos.com/testing/collegeboard/graphing";
-
-/**
- * Until the Desmos key is set (core/config/desmos.ts), the Calculator button opens Desmos's College Board
- * calculator in its own tall window on the left of the screen (owner request 29 Nov 2026). Opening
- * desmos.com in a window is allowed; only framing it inside our page is not. Pressing again brings it back.
- */
-function useDesmosWindow() {
-  const win = useRef<Window | null>(null);
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const t = window.setInterval(() => {
-      if (!win.current || win.current.closed) setOpen(false);
-    }, 800);
-    return () => window.clearInterval(t);
-  }, [open]);
-  const toggle = () => {
-    if (win.current && !win.current.closed) {
-      win.current.focus();
-      return;
-    }
-    const w = Math.min(560, Math.round(window.screen.availWidth * 0.36));
-    const h = window.screen.availHeight;
-    const left = (window.screen as Screen & { availLeft?: number }).availLeft ?? 0;
-    const top = (window.screen as Screen & { availTop?: number }).availTop ?? 0;
-    win.current = window.open(DESMOS_SAT_PAGE, "qt-desmos", `popup,width=${w},height=${h},left=${left},top=${top}`);
-    if (win.current) setOpen(true);
-  };
-  return { open, toggle };
-}
-
 /**
  * Everything an exam screen needs for the Math tools: the top bar buttons, the panels, and the
  * style for the screen's root (moves the whole screen right while the calculator is docked).
@@ -580,11 +561,9 @@ export function useMathTools({ calculator, reference }: { calculator: boolean; r
   const [refOpen, setRefOpen] = useState(false);
   const [dock, setDock] = useState(0);
   const showCalc = calculator && CALCULATOR_AVAILABLE;
-  const desmosWindow = useDesmosWindow();
 
   const buttons = (
     <>
-      {calculator && !CALCULATOR_AVAILABLE ? <CalculatorTool open={desmosWindow.open} onToggle={desmosWindow.toggle} /> : null}
       {showCalc ? (
         <CalculatorTool
           open={calcOpen}

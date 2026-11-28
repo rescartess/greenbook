@@ -1478,3 +1478,28 @@ html[data-theme="dark"] .qt-disc {
   transform-style: preserve-3d;
   will-change: transform;
 }
+
+/* ---------- QuantumTest calculator (core/question/calculator, owner request 29 Nov 2026) ---------- */
+.qt-mathfield {
+  display: block;
+  width: 100%;
+  min-height: inherit;
+  padding: 2px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--gb-ink);
+  font-size: 1.15em;
+  --caret-color: var(--gb-pine);
+  --selection-background-color: color-mix(in srgb, var(--gb-pine) 22%, transparent);
+  --contains-highlight-background-color: color-mix(in srgb, var(--gb-pine) 8%, transparent);
+  --placeholder-color: var(--gb-graphite);
+  --primary: var(--gb-pine);
+}
+.qt-mathfield::part(virtual-keyboard-toggle),
+.qt-mathfield::part(menu-toggle) {
+  display: none;
+}
+.qt-mathfield:focus-within {
+  outline: none;
+}
