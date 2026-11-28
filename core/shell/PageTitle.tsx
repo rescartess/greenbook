@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { MusicDisc } from "./music";
 import { SubjectSegment } from "./SubjectSegment";
 import { Sticker, titleEmoji, winterEmoji } from "./stickers";
 
@@ -41,7 +42,10 @@ export function PageTitle({
         </div>
         {subtitle ? <p className="mt-1 max-w-2xl text-[15px] text-graphite">{subtitle}</p> : null}
       </div>
-      {aside ?? (subjectSwitch ? <SubjectSegment /> : null)}
+      <div className="flex items-end gap-3 max-sm:w-full max-sm:flex-row-reverse max-sm:justify-between">
+        <MusicDisc />
+        {aside ?? (subjectSwitch ? <SubjectSegment /> : null)}
+      </div>
     </header>
   );
 }

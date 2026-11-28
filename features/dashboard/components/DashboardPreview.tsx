@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { SUBJECTS } from "@/core/config/subjects";
-import { PageTitle, Shell, SideNav, SubjectSegment } from "@/core/shell";
-import { MusicDisc } from "./MusicDisc";
+import { MusicProvider, PageTitle, Shell, SideNav } from "@/core/shell";
 import type { DashboardData } from "../queries";
 import { BioEditor, ColorSettings } from "@/features/profile";
 import { ProfileBanner } from "./ProfileBanner";
@@ -60,16 +59,11 @@ const SAMPLE_BOARD = {
 export function DashboardPreview() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
+    <MusicProvider>
     <Shell nav={<SideNav user={{ name: "Aziza K.", initials: "AK", isAdmin: false }} badges={{ english: { mistakes: 65 } }} />}>
       <PageTitle
         title="Dashboard"
         subtitle={SUBJECTS.english.name}
-        aside={
-          <div className="flex items-end gap-3 max-sm:w-full max-sm:flex-row-reverse max-sm:justify-between">
-            <MusicDisc />
-            <SubjectSegment />
-          </div>
-        }
       />
       <DashboardView subject="english" data={SAMPLE} roast="1500+ is the only way to get her. Grind!"
         ranking={<RankingCard subject="english" board={SAMPLE_BOARD} />}
@@ -86,5 +80,6 @@ export function DashboardPreview() {
         }
         design={<ColorSettings initial={{ main: null, background: null }} compact />} />
     </Shell>
+    </MusicProvider>
   );
 }

@@ -14,3 +14,4 @@ export { DesignPicker } from "./DesignPicker";
 export { UserColorsStyle } from "./UserColorsStyle";
 export { MAIN_PRESETS, BACKGROUND_PRESETS, DEFAULT_MAIN, DEFAULT_BACKGROUND, USER_COLORS_STYLE_ID, userColorsCss, isHex, type UserColors } from "./colors";
 export { avatarUrl } from "./avatar";
+export { MusicDisc, MusicProvider } from "./music";

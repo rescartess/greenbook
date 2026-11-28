@@ -1,0 +1,187 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { DESIGNS_WITH_MUSIC, SONGS, type Song } from "@/core/config/music";
+import { useDesign } from "@/core/design/theme";
+
+/**
+ * Music on the student pages (owner request 28 Nov 2026): on by default, keeps playing from page to page
+ * (the provider sits in app/(app)/layout.tsx, above every subject page), and stops only when the student
+ * taps the record. Test and practice screens are outside it, so they are always silent. Browsers don't let
+ * a page make sound before the person has clicked or typed once, so until then the record says
+ * "Tap to play" and the first click anywhere starts it. A student who stops it stays stopped (this device).
+ */
+
+type State = "off" | "waiting" | "playing";
+type Music = { state: State; song: Song | null; toggle: () => void };
+
+const MusicContext = createContext<Music | null>(null);
+const PREF = "music";
+
+function wantsMusic() {
+  try {
+    return localStorage.getItem(PREF) !== "off";
+  } catch {
+    return true;
+  }
+}
+function remember(on: boolean) {
+  try {
+    localStorage.setItem(PREF, on ? "on" : "off");
+  } catch {
+    // Storage can be blocked (private mode); the choice still holds for this visit.
+  }
+}
+
+/** The audio player itself, kept outside React so it survives re-renders. */
+function createPlayer(onState: (s: State) => void, onEnded: () => void) {
+  let audio: HTMLAudioElement | null = null;
+  let want = false;
+  let song: Song | null = null;
+  let count = 0;
+  let unarm: (() => void) | null = null;
+
+  const start = () => {
+    if (!song) return;
+    if (!audio) {
+      audio = new Audio();
+      audio.volume = 0.45;
+      audio.preload = "auto";
+      audio.onended = onEnded;
+    }
+    audio.loop = count === 1;
+    if (!audio.src.endsWith(song.src)) audio.src = song.src;
+    audio.play().then(
+      () => {
+        onState("playing");
+        unarm?.();
+      },
+      () => {
+        if (!want) return;
+        onState("waiting");
+        // Blocked until the person clicks or types once: start on that first touch.
+        if (unarm) return;
+        const go = (e: Event) => {
+          if ((e.target as Element | null)?.closest?.(".qt-disc")) return; // the record handles its own tap
+          if (want) start();
+        };
+        const events = ["pointerup", "touchend", "keydown", "click"] as const;
+        events.forEach((t) => document.addEventListener(t, go, { capture: true }));
+        unarm = () => {
+          events.forEach((t) => document.removeEventListener(t, go, { capture: true }));
+          unarm = null;
+        };
+      },
+    );
+  };
+
+  return {
+    setSong(next: Song | null, n: number) {
+      const changed = next?.src !== song?.src;
+      song = next;
+      count = n;
+      if (changed && want && audio) start();
+    },
+    play() {
+      want = true;
+      start();
+    },
+    stop() {
+      want = false;
+      unarm?.();
+      audio?.pause();
+      onState("off");
+    },
+  };
+}
+
+export function MusicProvider({ children }: { children: ReactNode }) {
+  const { design } = useDesign();
+  const songs = SONGS[design];
+  const [state, setState] = useState<State>("off");
+  const [index, setIndex] = useState(0);
+  const song = songs.length ? songs[index % songs.length] : null;
+  const [player] = useState(() => createPlayer(setState, () => setIndex((i) => i + 1)));
+
+  // Another design (or the next song in its list): switch to it.
+  useEffect(() => player.setSong(song, songs.length), [player, song, songs.length]);
+
+  // On by default: try to play as soon as the pages open. Leaving them (a test, a practice) stops it.
+  useEffect(() => {
+    if (wantsMusic()) player.play();
+    return () => player.stop();
+  }, [player]);
+
+  const toggle = useCallback(() => {
+    remember(state !== "playing");
+    if (state === "playing") player.stop();
+    else player.play();
+  }, [state, player]);
+
+  return <MusicContext.Provider value={{ state, song, toggle }}>{children}</MusicContext.Provider>;
+}
+
+/**
+ * The record in every page title's top-right corner. Tap to play or stop. It spins and the needle sits on
+ * it while playing; when stopped or waiting it pulses so students see it can be pressed.
+ */
+export function MusicDisc() {
+  const music = useContext(MusicContext);
+  if (!music) return null;
+  const { state, song, toggle } = music;
+  const playing = state === "playing";
+  const caption = !song ? "" : playing ? song.title : state === "waiting" ? "Tap to play" : "Play music";
+  return (
+    <div className="qt-music" data-for={DESIGNS_WITH_MUSIC.join(" ")}>
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={!song}
+        aria-pressed={playing}
+        aria-label={song ? `${playing ? "Stop" : "Play"} music: ${song.title}` : "Music"}
+        className="qt-disc group relative flex flex-col items-center gap-1 rounded-[12px] outline-offset-4"
+        data-playing={playing ? "" : undefined}
+        data-waiting={state === "waiting" ? "" : undefined}
+      >
+        <span className="relative block h-[66px] w-[80px] sm:h-[84px] sm:w-[101px]">
+          <span className="qt-disc-ring" aria-hidden="true" />
+          <svg viewBox="0 0 120 100" className="relative h-full w-full overflow-visible" aria-hidden="true">
+            <g className="qt-disc-spin">
+              <circle cx="50" cy="50" r="48" fill="var(--qt-vinyl)" />
+              {Array.from({ length: 11 }, (_, i) => (
+                <circle key={i} cx="50" cy="50" r={22 + i * 2.3} fill="none" stroke="var(--qt-groove)" strokeWidth="0.6" />
+              ))}
+              <circle cx="50" cy="50" r="18" fill="var(--qt-label)" />
+              <circle cx="50" cy="50" r="14.5" fill="none" stroke="var(--qt-label-ink)" strokeOpacity="0.35" strokeWidth="0.8" />
+              <path d="M50 35.2l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="var(--qt-label-dot)" />
+              <circle cx="50" cy="50" r="2.2" fill="var(--gb-canvas)" />
+            </g>
+            <path d="M50 50 L22 13 A48 48 0 0 1 38 4 Z" fill="#fff" opacity="0.07" />
+            <path d="M50 50 L78 87 A48 48 0 0 1 62 96 Z" fill="#fff" opacity="0.07" />
+            <circle cx="50" cy="50" r="47.6" fill="none" stroke="#fff" strokeOpacity="0.12" strokeWidth="0.8" />
+            <g className="qt-disc-arm">
+              <circle cx="108" cy="12" r="6.5" fill="var(--qt-arm-base)" />
+              <circle cx="108" cy="12" r="2.6" fill="var(--qt-arm)" />
+              <path d="M108 12 L104 58 L86 74" fill="none" stroke="var(--qt-arm)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+              <rect x="79" y="70" width="10" height="6" rx="1.5" transform="rotate(-40 84 73)" fill="var(--qt-arm)" />
+            </g>
+          </svg>
+        </span>
+        <span className="qt-disc-caption flex h-5 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[11px] font-bold">
+          {playing ? (
+            <span className="qt-eq" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          ) : (
+            <svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true">
+              <path d="M1 1l7 4-7 4z" fill="currentColor" />
+            </svg>
+          )}
+          {caption}
+        </span>
+      </button>
+    </div>
+  );
+}
