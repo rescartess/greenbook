@@ -1251,3 +1251,78 @@ html[data-design="strawberry"] .fp-accent {
   -webkit-mask-image: linear-gradient(#000 82%, transparent);
   mask-image: linear-gradient(#000 82%, transparent);
 }
+
+/* ---------- Dashboard record (MusicDisc, owner request 28 Nov 2026) ---------- */
+/* Shown only on designs that have songs (core/config/music.ts lists them in data-for). */
+.qt-music {
+  display: none;
+}
+html:not([data-design]) .qt-music[data-for~="default"],
+html[data-design="strawberry"] .qt-music[data-for~="strawberry"],
+html[data-design="premium"] .qt-music[data-for~="premium"],
+html[data-design="study"] .qt-music[data-for~="study"],
+html[data-design="winter"] .qt-music[data-for~="winter"] {
+  display: block;
+}
+.qt-disc {
+  --qt-vinyl: #141416;
+  --qt-groove: rgb(255 255 255 / 0.07);
+  --qt-label: var(--gb-pine);
+  --qt-label-ink: var(--gb-pine-ink);
+  --qt-label-dot: #f5c542;
+  --qt-arm: var(--gb-graphite);
+  --qt-arm-base: var(--gb-hairline);
+  cursor: pointer;
+}
+/* Premium: espresso and gold, like its logo. Winter: Christmas red with a gold star. */
+html[data-design="premium"] .qt-disc {
+  --qt-label: var(--fp-mark-bg);
+  --qt-label-ink: var(--fp-mark-fg);
+  --qt-label-dot: var(--fp-mark-dot);
+}
+html[data-design="winter"] .qt-disc {
+  --qt-label-dot: var(--wm-gold);
+}
+/* On dark pages the record is a lighter charcoal, so it doesn't vanish. */
+html[data-theme="dark"] .qt-disc {
+  --qt-vinyl: #2b2b31;
+  --qt-groove: rgb(255 255 255 / 0.1);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .qt-disc {
+    --qt-vinyl: #2b2b31;
+    --qt-groove: rgb(255 255 255 / 0.1);
+  }
+}
+.qt-disc-spin {
+  transform-origin: 50px 50px;
+  animation: qt-spin 1.8s linear infinite;
+  animation-play-state: paused;
+}
+.qt-disc[data-playing] .qt-disc-spin {
+  animation-play-state: running;
+}
+.qt-disc-arm {
+  transform-origin: 108px 12px;
+  transform: rotate(-24deg);
+  transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.qt-disc[data-playing] .qt-disc-arm {
+  transform: rotate(0deg);
+}
+.qt-disc:hover:not([data-playing]) .qt-disc-arm {
+  transform: rotate(-18deg);
+}
+@keyframes qt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qt-disc-spin {
+    animation: none;
+  }
+  .qt-disc-arm {
+    transition: none;
+  }
+}
