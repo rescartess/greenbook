@@ -1265,6 +1265,7 @@ html[data-design="winter"] .qt-music[data-for~="winter"] {
   display: block;
 }
 .qt-disc {
+  cursor: pointer;
   --qt-vinyl: #141416;
   --qt-groove: rgb(255 255 255 / 0.07);
   --qt-label: var(--gb-pine);
@@ -1313,14 +1314,86 @@ html[data-theme="dark"] .qt-disc {
 .qt-disc:hover:not([data-playing]) .qt-disc-arm {
   transform: rotate(-18deg);
 }
+/* Easy to spot: a ring pulses around the record while it isn't playing, and a caption says what a tap does. */
+.qt-disc-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 83.3%;
+  height: 100%;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gb-pine) 70%, transparent);
+  opacity: 0;
+}
+.qt-disc:not([data-playing]) .qt-disc-ring {
+  animation: qt-ring 1.8s ease-out infinite;
+}
+@keyframes qt-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.28);
+  }
+}
+.qt-disc-caption {
+  color: var(--gb-pine-ink);
+  background: var(--gb-pine);
+  box-shadow: 0 4px 12px -6px var(--gb-pine);
+}
+.qt-disc[data-playing] .qt-disc-caption {
+  color: var(--gb-ink-soft);
+  background: var(--gb-mist);
+  box-shadow: none;
+}
+.qt-disc:hover .qt-disc-spin {
+  filter: brightness(1.15);
+}
+/* Three bars that bounce while a song plays. */
+.qt-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 9px;
+}
+.qt-eq i {
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--gb-pine);
+  animation: qt-eq 0.9s ease-in-out infinite;
+  transform-origin: bottom;
+}
+.qt-eq i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.qt-eq i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+@keyframes qt-eq {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
 @keyframes qt-spin {
   to {
     transform: rotate(360deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .qt-disc-spin {
+  .qt-disc-spin,
+  .qt-eq i {
     animation: none;
+  }
+  .qt-disc:not([data-playing]) .qt-disc-ring {
+    animation: none;
+    opacity: 0.8;
   }
   .qt-disc-arm {
     transition: none;

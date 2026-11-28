@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { SUBJECTS, type SubjectSlug } from "@/core/config/subjects";
-import { Card, PageTitle, SubjectSegment } from "@/core/shell";
+import { Card, PageTitle } from "@/core/shell";
 import { getCurrentUser } from "@/features/auth";
 import { BioEditor, ColorSettings, getLook } from "@/features/profile";
 import { getBanner, getDashboard, getLeaderboard, type DashboardData } from "../queries";
@@ -8,7 +8,6 @@ import { RankingCard } from "./RankingCard";
 import { ProfileBanner } from "./ProfileBanner";
 import { pickRoast } from "../roasts";
 import { RoastCard } from "./RoastCard";
-import { MusicDisc } from "./MusicDisc";
 
 /** An SAT section is scored from 200 to 800 (English and Math alike). */
 const SCALE_MIN = 200;
@@ -21,12 +20,6 @@ export function DashboardPage({ subject }: { subject: SubjectSlug }) {
       <PageTitle
         title="Dashboard"
         subtitle={SUBJECTS[subject].name}
-        aside={
-          <div className="flex items-end gap-3 max-sm:w-full max-sm:flex-row-reverse max-sm:justify-between">
-            <MusicDisc />
-            <SubjectSegment />
-          </div>
-        }
       />
       <Suspense fallback={<DashboardLoading />}>
         <DashboardContent subject={subject} />
