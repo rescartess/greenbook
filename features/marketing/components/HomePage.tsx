@@ -3,13 +3,15 @@ import { SQB_CREDIT } from "@/core/config/practice";
 import { Logo } from "@/core/design/ui";
 import { BerryStripe, BtnLink, DesignPicker, Fireworks, Sprinkles, Sticker, ThemeButton, Village, WinterScene } from "@/core/shell";
 import { FeatureGrid, HeroStack } from "./Features";
+import { HangingPass } from "./HangingPass";
+import { HeroScene } from "./hero3d/HeroScene";
 import { Showcase } from "./Showcase";
 
 /**
- * The first page visitors see (owner request 28 Nov 2026, fourth pass): very few words, cold and certain
- * ("They not like us." / "Why us? Explore. Not another prep site." / "Your choice. We don't sell hope.
- * We give it."). The founder's photos came off; the product took their place: the real test screen in the
- * hero, six features under "Why us?". Then the design dial, profiles and a closing banner. Lessons in CLAUDE.md.
+ * The first page visitors see (owner request 28 Nov 2026, fifth pass: "3D moving, premium, cool, minimalistic,
+ * cold, unique, mysterious", ideas from a reference video). Very few words. Hero: answer keys lock into a sphere
+ * around a chrome Q over the giant name (hero3d/). Then the profile and leaderboard, six features under "Why us?",
+ * the design dial and profiles, each rising out of depth as it scrolls in, and a closing banner with a hanging pass.
  */
 
 const NAV = [
@@ -53,11 +55,14 @@ export function HomePage() {
         </nav>
       </header>
 
-      {/* Hero (always dark): the line on the left, the real test screen on the right, the name across. */}
-      <section className="fp-dark fp-hero relative -mt-[88px] overflow-hidden pt-[88px] sm:-mt-[96px] sm:pt-[96px]">
+      {/* Hero (always dark, owner request 28 Nov 2026: "3D moving, premium, cold, mysterious"): the line on the
+          left, answer keys locking into a sphere around a chrome Q on the right, the name across the bottom. */}
+      <section className="fp-dark fp-hero relative -mt-[88px] flex min-h-[100svh] flex-col overflow-hidden pt-[88px] sm:-mt-[96px] sm:pt-[96px]">
         <Fireworks />
-        <div className="relative mx-auto grid max-w-[1440px] xl:min-h-[min(100dvh,940px)] xl:grid-cols-12">
-          <div className="relative z-10 px-5 pb-14 pt-16 sm:px-8 sm:pt-24 lg:px-12 xl:col-span-6 xl:flex xl:flex-col xl:justify-center xl:px-[120px] xl:pb-40 xl:pt-6">
+        <div className="fp-hero-glow pointer-events-none absolute inset-0" />
+        <HeroScene />
+        <div className="relative mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-5 sm:px-8 lg:px-12 xl:flex-row xl:items-center xl:px-[120px]">
+          <div className="relative z-10 pt-12 sm:pt-16 xl:w-[44%] xl:pb-40 xl:pt-0">
             <p className="text-[64px] font-extrabold leading-[0.9] tracking-[-0.055em] sm:text-[104px] lg:text-[clamp(88px,8vw,116px)]">
               They not
               <br />
@@ -74,20 +79,39 @@ export function HomePage() {
               </BtnLink>
             </div>
           </div>
-
-          {/* The product where the photo was: it fades into the page at the bottom, under the name. */}
-          <div className="fp-fade-bottom relative px-5 pb-10 sm:px-14 sm:pb-20 sm:pt-10 xl:col-span-6 xl:flex xl:items-center xl:pb-36 xl:pl-12 xl:pr-[96px] xl:pt-0">
-            <HeroStack />
-          </div>
+          {/* The sphere is drawn where this box is (HeroScene reads its place and size). */}
+          <div
+            data-sphere-slot
+            className="mx-auto my-4 aspect-square w-[min(100%,430px,52svh)] shrink-0 sm:w-[min(100%,520px,56svh)] xl:absolute xl:right-[4%] xl:top-[63%] xl:my-0 xl:w-[min(48vw,76svh,760px)] xl:-translate-y-1/2"
+          />
+          <ol className="fp-facts pointer-events-none absolute right-[120px] top-12 z-10 hidden space-y-1 text-right font-mono text-[12px] text-graphite xl:block">
+            <li>(01) Free.</li>
+            <li>(02) Adaptive.</li>
+            <li>(03) 200 to 800.</li>
+          </ol>
+          <p className="pointer-events-none relative z-10 mb-3 font-mono text-[12px] text-graphite xl:absolute xl:bottom-6 xl:left-[120px] xl:mb-0">
+            Touch the sphere. Press a key.
+          </p>
         </div>
 
-        {/* The name, huge, across the bottom of the hero. */}
-        <h1
-          className="fp-masthead pointer-events-none relative z-10 mx-auto mt-2 max-w-[1440px] select-none whitespace-nowrap px-5 text-center text-[15vw] font-extrabold leading-[0.78] tracking-[-0.065em] sm:px-8 lg:text-[min(15vw,216px)] xl:-mt-[150px]"
-        >
+        {/* The name, huge, across the bottom; the sphere passes in front of it. */}
+        <h1 className="fp-masthead pointer-events-none relative z-[4] mx-auto w-full max-w-[1440px] select-none whitespace-nowrap px-5 text-center text-[15vw] font-extrabold leading-[0.78] tracking-[-0.065em] sm:px-8 lg:text-[min(15vw,216px)]">
           <span className="fp-word-1">Quantum</span>
           <span className="fp-word-2">Test</span>
         </h1>
+      </section>
+
+      {/* The dashboard's profile and leaderboard (owner request 28 Nov 2026, 10:33), rising out of the dark. */}
+      <section id="rank" className="fp-dark relative overflow-hidden px-5 pb-4 pt-28 sm:px-8 sm:pb-8 sm:pt-40">
+        <div className="relative mx-auto grid max-w-[1320px] items-center gap-14 xl:grid-cols-12 xl:gap-12">
+          <div className="relative z-10 text-[52px] font-extrabold leading-[0.96] tracking-[-0.05em] sm:text-[80px] xl:col-span-5 xl:text-[clamp(60px,5.8vw,84px)]">
+            <p>Your name.</p>
+            <p className="text-graphite">Ranked.</p>
+          </div>
+          <div className="fp-depth xl:col-span-7">
+            <HeroStack />
+          </div>
+        </div>
       </section>
 
       {/* Second page: what it does. Why us? Explore. */}
@@ -114,7 +138,7 @@ export function HomePage() {
 
       {/* Design dial */}
       <section id="designs" className="relative scroll-mt-24 px-3 sm:px-6">
-        <div className="fp-dial mx-auto max-w-[1248px] overflow-hidden rounded-[28px] px-5 py-16 sm:px-10 sm:py-24">
+        <div className="fp-dial fp-depth mx-auto max-w-[1248px] overflow-hidden rounded-[28px] px-5 py-16 sm:px-10 sm:py-24">
           <div className="mx-auto max-w-[1100px]">
             <Title>
               Pick a mood.
@@ -135,25 +159,28 @@ export function HomePage() {
             <br />
             <span className="text-graphite">Photo. Bio. Rank.</span>
           </Title>
-          <Showcase />
+          <div className="fp-depth">
+            <Showcase />
+          </div>
         </div>
       </section>
 
-      {/* Closing */}
+      {/* Closing: the line on the left, a QuantumTest pass hanging on a cord on the right. */}
       <section className="relative px-3 pb-6 sm:px-6">
-        <div className="fp-ink-card fp-closing relative mx-auto flex max-w-[1248px] flex-col items-start justify-between gap-10 overflow-hidden rounded-[28px] px-6 py-20 sm:px-12 sm:py-28 lg:flex-row lg:items-end">
+        <div className="fp-ink-card fp-closing relative mx-auto flex max-w-[1248px] flex-col items-start gap-6 overflow-hidden rounded-[28px] px-6 pb-20 pt-0 sm:px-12 sm:pb-28 lg:min-h-[560px] lg:justify-center lg:pt-28">
           <Village className="pointer-events-none absolute inset-x-0 bottom-0 opacity-90" />
-          <div>
-            <h2 className="text-[64px] font-extrabold leading-[0.9] tracking-[-0.055em] sm:text-[120px] lg:text-[144px]">Your choice.</h2>
+          <HangingPass className="self-center lg:absolute lg:right-[4%] lg:top-0 xl:right-[7%]" />
+          <div className="relative">
+            <h2 className="text-[64px] font-extrabold leading-[0.9] tracking-[-0.055em] sm:text-[112px] lg:text-[112px] xl:text-[136px]">Your choice.</h2>
             <p className="mt-7 text-[20px] leading-snug opacity-70 sm:text-[24px]">
               We don’t sell hope.
               <br />
               We give it.
             </p>
+            <Link href="/login" className="fp-label mt-10 inline-flex h-14 items-center rounded-[var(--fp-r-btn)] bg-paper px-8 text-[17px] font-bold text-ink transition-transform hover:-translate-y-0.5">
+              Start
+            </Link>
           </div>
-          <Link href="/login" className="fp-label inline-flex h-14 shrink-0 items-center rounded-[var(--fp-r-btn)] bg-paper px-8 text-[17px] font-bold text-ink transition-transform hover:-translate-y-0.5">
-            Start
-          </Link>
         </div>
       </section>
 

@@ -1326,3 +1326,82 @@ html[data-theme="dark"] .qt-disc {
     transition: none;
   }
 }
+
+/* ---------- Home page in 3D (owner request 28 Nov 2026: "3D moving, premium, cold, mysterious") ---------- */
+/* A cold light in the main color behind the sphere. */
+.fp-hero-glow {
+  background:
+    radial-gradient(38% 42% at 50% 58%, color-mix(in srgb, var(--gb-pine) 20%, transparent), transparent 72%),
+    radial-gradient(120% 70% at 50% 120%, rgb(0 0 0 / 0.45), transparent 60%);
+}
+@media (min-width: 1280px) {
+  .fp-hero-glow {
+    background:
+      radial-gradient(30% 46% at 70% 48%, color-mix(in srgb, var(--gb-pine) 22%, transparent), transparent 72%),
+      radial-gradient(120% 70% at 50% 120%, rgb(0 0 0 / 0.45), transparent 60%);
+  }
+}
+/* The 3D canvas arrives softly once loaded. */
+.fp-scene canvas {
+  animation: fp-scene-in 1.4s ease both;
+}
+@keyframes fp-scene-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Sections rise out of depth as they scroll in (browsers that can tie animations to scrolling). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .fp-depth,
+    #why .fp-tile {
+      animation: fp-depth linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 38%;
+      transform-origin: 50% 100%;
+    }
+    @keyframes fp-depth {
+      from {
+        opacity: 0;
+        transform: perspective(1200px) translateY(90px) translateZ(-280px) rotateX(26deg);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
+}
+
+/* The hanging pass in the closing banner (HangingPass). */
+.fp-pass-box {
+  --cord: 64px;
+  --pass-w: 184px;
+  --pass-h: 262px;
+  --half: 92px;
+  width: 240px;
+  height: calc(var(--cord) + 12px + var(--pass-h) + 24px);
+  z-index: 2;
+}
+@media (min-width: 1024px) {
+  .fp-pass-box {
+    --cord: 150px;
+    --pass-w: 214px;
+    --pass-h: 304px;
+    --half: 107px;
+    width: 300px;
+  }
+}
+.fp-pass {
+  color: #eef1f6;
+  background:
+    linear-gradient(115deg, rgb(255 255 255 / 0.08), transparent 32%),
+    radial-gradient(90% 60% at 100% 100%, color-mix(in srgb, var(--gb-pine) 28%, transparent), transparent 70%),
+    linear-gradient(165deg, #23262e, #0c0d11 62%);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  box-shadow:
+    0 30px 60px -20px rgb(0 0 0 / 0.65),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
