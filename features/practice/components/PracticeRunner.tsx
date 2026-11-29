@@ -178,11 +178,15 @@ export function PracticeRunner({
     [amId, router],
   );
 
-  // After such a reload: save the answer that was kept.
+  // After such a reload: save the answer that was kept. (Read once and held in a ref, so a repeated
+  // run of this effect can't lose it.)
+  const keptRef = useRef<{ questionId: string; response: Response } | null | undefined>(undefined);
   useEffect(() => {
-    const kept = takePending<{ questionId: string; response: Response }>(amId);
+    if (keptRef.current === undefined) keptRef.current = takePending(amId);
+    const kept = keptRef.current;
     if (!kept || !questions.some((q) => q.id === kept.questionId)) return;
     const id = window.setTimeout(() => {
+      keptRef.current = null;
       setResponses((all) => ({ ...all, [kept.questionId]: kept.response }));
       save(kept.questionId, kept.response);
     }, 0);
