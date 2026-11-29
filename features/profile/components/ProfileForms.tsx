@@ -25,7 +25,7 @@ export function NameForm({ name }: { name: string }) {
       <label htmlFor="profile-name" className="text-[14px] font-semibold">
         Name
       </label>
-      <div className="flex gap-2.5">
+      <div className="flex min-w-0 gap-2.5">
         <input id="profile-name" name="name" defaultValue={name} maxLength={NAME_MAX} autoComplete="name" className={INPUT} />
         <Btn type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save"}
@@ -44,7 +44,7 @@ export function TargetForm({ target }: { target: number | null }) {
       <label htmlFor="profile-target" className="text-[14px] font-semibold">
         Target score
       </label>
-      <div className="flex gap-2.5">
+      <div className="flex min-w-0 gap-2.5">
         <input
           id="profile-target"
           name="target"
@@ -77,7 +77,7 @@ export function TestDateForm({ date, today }: { date: string | null; today: stri
       <label htmlFor="profile-test-date" className="text-[14px] font-semibold">
         SAT date
       </label>
-      <div className="flex gap-2.5">
+      <div className="flex min-w-0 gap-2.5">
         <input id="profile-test-date" name="testDate" type="date" min="2024-01-01" max="2035-12-31" defaultValue={date ?? ""} className={`${INPUT} tabular-nums`} />
         <Btn type="submit" tone="quiet" disabled={pending}>
           {pending ? "Saving…" : "Save"}

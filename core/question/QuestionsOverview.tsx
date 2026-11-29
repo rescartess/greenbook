@@ -197,9 +197,10 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
     if (p === 1 || p === pages || Math.abs(p - page) <= 1) list.push(p);
     else if (list[list.length - 1] !== "gap") list.push("gap");
   }
-  const cell = "flex h-14 min-w-14 items-center justify-center px-4 text-[17px]";
+  // Smaller on phones: six 56 px cells are wider than a 320 px screen's card (the page scrolled sideways).
+  const cell = "flex h-11 min-w-10 items-center justify-center px-2 text-[15px] sm:h-14 sm:min-w-14 sm:px-4 sm:text-[17px]";
   return (
-    <nav aria-label="Pages" className="mx-auto mt-10 flex w-fit overflow-hidden rounded-[6px] border-2 border-control">
+    <nav aria-label="Pages" className="mx-auto mt-10 flex w-fit max-w-full overflow-hidden rounded-[6px] border-2 border-control">
       <button type="button" aria-label="Previous page" disabled={page === 1} onClick={() => onPage(page - 1)} className={cn(cell, "disabled:opacity-40")}>
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
           <path d="M8 2L2 8l6 6" />
