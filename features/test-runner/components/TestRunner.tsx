@@ -33,6 +33,7 @@ import {
   type MapItem,
 } from "@/core/question";
 import type { DirectionExample } from "@/core/config/subjects";
+import { recoverFromStaleBuild, takePending } from "@/core/question";
 import { abandonTest, finishModule, pauseTest, saveAnswer } from "../actions";
 import { type RunnerResponse, type TestState } from "../schema";
 
@@ -106,10 +107,10 @@ export function TestRunner({
     setExiting(how);
     finishingRef.current = true; // stop the clock from finishing the module while we leave
     await queue.current;
-    const result =
-      how === "save"
-        ? await pauseTest(amId)
-        : await abandonTest(state.attemptId);
+    const result = await (how === "save" ? pauseTest(amId) : abandonTest(state.attemptId)).catch((error: unknown) => {
+      recoverFromStaleBuild(error);
+      return { ok: false };
+    });
     if (!result.ok) {
       finishingRef.current = false;
       setExiting(null);
@@ -158,7 +159,9 @@ export function TestRunner({
               router.refresh();
               return;
             }
-          } catch {
+          } catch (error) {
+            // The site was updated while this test was open: keep this answer and load the new version.
+            if (recoverFromStaleBuild(error, { key: amId, value: { questionId, response } })) return;
             setProblem(
               "Your last answer didn’t save. Check your connection; we’ll keep trying.",
             );
@@ -169,6 +172,17 @@ export function TestRunner({
     },
     [amId, router],
   );
+
+  // After such a reload: save the answer that was kept.
+  useEffect(() => {
+    const kept = takePending<{ questionId: string; response: RunnerResponse }>(amId);
+    if (!kept || !questions.some((q) => q.id === kept.questionId)) return;
+    const id = window.setTimeout(() => {
+      setResponses((all) => ({ ...all, [kept.questionId]: kept.response }));
+      save(kept.questionId, kept.response);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [amId, questions, save]);
 
   const update = (questionId: string, change: Partial<RunnerResponse>) => {
     const next = { ...(responses[questionId] ?? EMPTY), ...change };
@@ -196,7 +210,11 @@ export function TestRunner({
     finishingRef.current = true;
     setFinishing(true);
     await queue.current;
-    const result = await finishModule(amId);
+    // A failed call must not leave Next stuck: show the message and let the student try again.
+    const result = await finishModule(amId).catch((error: unknown) => {
+      recoverFromStaleBuild(error);
+      return { ok: false as const, message: "The module couldn’t be finished. Check your connection and try again." };
+    });
     if (!result.ok) {
       setProblem(result.message);
       finishingRef.current = false;

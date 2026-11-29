@@ -1,9 +1,15 @@
 "use client";
 
+import { useEffect } from "react";
+import { recoverFromStaleBuild } from "@/core/question/stale-build";
 import { Btn, BtnLink } from "@/core/shell";
 
 /** Shown when a page fails to load. Answers already saved stay saved. */
-export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  // A button pressed on a page left open across a site update: load the new version instead of failing.
+  useEffect(() => {
+    recoverFromStaleBuild(error);
+  }, [error]);
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-canvas px-6 text-center">
       <div>

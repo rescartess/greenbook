@@ -43,7 +43,7 @@ import {
   savePracticeResponse,
 } from "../actions";
 import { rangeLabel, type PracticeState } from "../schema";
-import { VerdictTag } from "@/core/question";
+import { VerdictTag, recoverFromStaleBuild, takePending } from "@/core/question";
 
 type Response = {
   answer: string | null;
@@ -62,6 +62,12 @@ type Props = {
 };
 
 const EMPTY: Response = { answer: null, marked: false, eliminated: [] };
+
+/** A call that failed: if the site was updated meanwhile, load the new version; either way report "not ok". */
+const staleOrFailed = (error: unknown) => {
+  recoverFromStaleBuild(error);
+  return { ok: false };
+};
 
 /**
  * Practice on the Bluebook screen. Two ways to check answers, chosen before starting:
@@ -158,7 +164,9 @@ export function PracticeRunner({
               router.refresh();
               return;
             }
-          } catch {
+          } catch (error) {
+            // The site was updated while this practice was open: keep this answer and load the new version.
+            if (recoverFromStaleBuild(error, { key: amId, value: { questionId, response: r } })) return;
             setProblem(
               "Your last answer didn’t save. Check your connection; we’ll keep trying.",
             );
@@ -169,6 +177,17 @@ export function PracticeRunner({
     },
     [amId, router],
   );
+
+  // After such a reload: save the answer that was kept.
+  useEffect(() => {
+    const kept = takePending<{ questionId: string; response: Response }>(amId);
+    if (!kept || !questions.some((q) => q.id === kept.questionId)) return;
+    const id = window.setTimeout(() => {
+      setResponses((all) => ({ ...all, [kept.questionId]: kept.response }));
+      save(kept.questionId, kept.response);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [amId, questions, save]);
 
   const update = (questionId: string, change: Partial<Response>) => {
     const next = { ...(responses[questionId] ?? EMPTY), ...change };
@@ -182,9 +201,10 @@ export function PracticeRunner({
     if (!answer || feedback[current.id]) return;
     setChecking(true);
     await queue.current;
-    const result = await checkPracticeAnswer(amId, current.id, answer).catch(
-      () => null,
-    );
+    const result = await checkPracticeAnswer(amId, current.id, answer).catch((error: unknown) => {
+      recoverFromStaleBuild(error);
+      return null;
+    });
     setChecking(false);
     if (!result) {
       setProblem(
@@ -214,9 +234,10 @@ export function PracticeRunner({
     finishingRef.current = true;
     setFinishing(true);
     await queue.current;
-    const result = await finishPractice(state.attemptId).catch(() => ({
-      ok: false,
-    }));
+    const result = await finishPractice(state.attemptId).catch((error: unknown) => {
+      recoverFromStaleBuild(error);
+      return { ok: false };
+    });
     if (!result.ok) {
       setProblem(
         "The practice couldn’t be finished. Check your connection and try again.",
@@ -254,8 +275,8 @@ export function PracticeRunner({
       how === "save"
         ? deadline === null
           ? { ok: true }
-          : await pausePractice(amId).catch(() => ({ ok: false }))
-        : await abandonPractice(state.attemptId).catch(() => ({ ok: false }));
+          : await pausePractice(amId).catch(staleOrFailed)
+        : await abandonPractice(state.attemptId).catch(staleOrFailed);
     if (!result.ok) {
       finishingRef.current = false;
       setExiting(null);

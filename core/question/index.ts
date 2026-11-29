@@ -70,3 +70,4 @@ export {
 } from "./MathTools";
 export { BreakScreen } from "./BreakScreen";
 export { BREAK_MS } from "./break-time";
+export { recoverFromStaleBuild, takePending, isStaleBuild } from "./stale-build";
