@@ -31,6 +31,7 @@ function Title({ children, className = "" }: { children: React.ReactNode; classN
 const STATIONS: Station[] = [
   {
     id: "top",
+    label: "Top",
     at: 0,
     hold: 0.3,
     side: 0,
@@ -47,8 +48,8 @@ const STATIONS: Station[] = [
       </>
     ),
     children: (
-      <div className="relative mx-auto flex h-full w-full max-w-[1440px] flex-col px-5 pt-[88px] sm:px-8 sm:pt-[96px] lg:px-12 xl:flex-row xl:items-center xl:px-[120px]">
-        <div className="relative z-10 pt-12 sm:pt-16 xl:w-[44%] xl:pb-40 xl:pt-0">
+      <div className="relative mx-auto flex h-full w-full max-w-[1440px] flex-col px-5 pt-[88px] sm:px-8 sm:pt-[96px] lg:flex-row lg:items-center lg:px-12 xl:px-[120px]">
+        <div className="relative z-10 pt-12 sm:pt-16 lg:w-[46%] lg:pb-40 lg:pt-0 xl:w-[44%]">
           <p className="text-[64px] font-extrabold leading-[0.9] tracking-[-0.055em] text-ink sm:text-[104px] lg:text-[clamp(88px,8vw,116px)]">
             They not
             <br />
@@ -68,21 +69,22 @@ const STATIONS: Station[] = [
         {/* The sphere is drawn where this box is (the journey reads its place and size). */}
         <div
           data-sphere-slot
-          className="mx-auto my-4 aspect-square w-[min(100%,430px,46svh)] shrink-0 sm:w-[min(100%,520px,50svh)] xl:absolute xl:right-[4%] xl:top-[58%] xl:my-0 xl:w-[min(48vw,72svh,760px)] xl:-translate-y-1/2"
+          className="mx-auto my-4 aspect-square w-[min(100%,430px,46svh)] shrink-0 sm:w-[min(100%,520px,50svh)] lg:absolute lg:right-[6%] lg:top-[56%] lg:my-0 lg:w-[min(46vw,72svh,740px)] lg:-translate-y-1/2"
         />
-        <ol className="fp-facts pointer-events-none absolute right-[120px] top-[120px] z-10 hidden space-y-1 text-right font-mono text-[12px] text-graphite xl:block">
+        <ol className="fp-facts pointer-events-none absolute right-12 top-[112px] z-10 hidden space-y-1 text-right font-mono text-[12px] text-graphite lg:block xl:right-[120px] xl:top-[120px]">
           <li>(01) Free.</li>
           <li>(02) Adaptive.</li>
           <li>(03) 200 to 800.</li>
         </ol>
         <p className="pointer-events-none absolute bottom-[calc(4svh+15vw*0.8)] left-5 z-10 font-mono text-[12px] text-graphite sm:left-8 lg:bottom-[calc(4svh+min(15vw,216px)*0.8)] lg:left-12 xl:left-[120px]">
-          Touch the sphere. Press a key. Scroll to fly.
+          Touch the sphere. Press a key.
         </p>
       </div>
     ),
   },
   {
     id: "rank",
+    label: "Ranked",
     at: 1.0,
     hold: 0.5,
     side: 1,
@@ -100,6 +102,7 @@ const STATIONS: Station[] = [
   },
   {
     id: "why",
+    label: "Why us",
     at: 2.0,
     hold: 2.0,
     side: -1,
@@ -126,6 +129,7 @@ const STATIONS: Station[] = [
   },
   {
     id: "designs",
+    label: "Designs",
     at: 4.6,
     hold: 0.5,
     side: 1,
@@ -145,6 +149,7 @@ const STATIONS: Station[] = [
   },
   {
     id: "profiles",
+    label: "Profiles",
     at: 5.7,
     hold: 0.5,
     side: -1,
@@ -161,6 +166,7 @@ const STATIONS: Station[] = [
   },
   {
     id: "start",
+    label: "Start",
     at: 6.8,
     hold: 0.6,
     side: 1,

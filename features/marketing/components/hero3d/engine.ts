@@ -24,7 +24,13 @@ export type HeroEngine = {
   /** How far along the journey the page is, in stations (0 = the start). */
   travel(u: number): void;
   colors(c: HeroColors): void;
+  /** While on, the page's own animation loop (Journey.tsx) calls render() once per frame. */
   running(on: boolean): void;
+  render(): void;
+  /** Prepares every shader before the first scroll, so flying in never stalls. */
+  warm(): Promise<void>;
+  /** For the #3d-check panel: frames per second and the drawing resolution. */
+  stats(): { fps: number; dpr: number };
   dispose(): void;
 };
 
@@ -91,8 +97,10 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
   } catch {
     return null;
   }
-  const maxDpr = opts.small ? 1.5 : 1.75;
-  let dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+  // Sharp enough on Retina, light enough for 60 frames a second; lowered further while frames run long.
+  const maxDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const minDpr = Math.min(maxDpr, 0.9);
+  let dpr = maxDpr;
   renderer.setPixelRatio(dpr);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -102,9 +110,24 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = envTex;
+  let envTex: THREE.Texture | null = null;
+  const makeEnv = () => {
+    try {
+      envTex?.dispose();
+      envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environment = envTex;
+    } catch {
+      scene.environment = null;
+    }
+  };
+  makeEnv();
   scene.environmentIntensity = 0.55;
+  // Safari may drop the GPU context of a page it parks; the reflections are rebuilt when it comes back.
+  const onRestored = () => {
+    makeEnv();
+    draw();
+  };
+  renderer.domElement.addEventListener("webglcontextrestored", onRestored);
 
   // Far things fade into the page's dark (the fog takes the page's own background color).
   scene.fog = new THREE.Fog(0x0b101c, 24, 78);
@@ -147,7 +170,7 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
   tilt.add(particle);
 
   // ---- Orbits ----
-  const orbitMat = new THREE.MeshPhysicalMaterial({ color: 0xc9d1de, metalness: 1, roughness: 0.25, transparent: true, opacity: 0.75 });
+  const orbitMat = new THREE.MeshStandardMaterial({ color: 0xc9d1de, metalness: 1, roughness: 0.25, transparent: true, opacity: 0.75 });
   const orbitGeo = new THREE.TorusGeometry(4.25, 0.011, 6, 320);
   const beadGeo = new THREE.SphereGeometry(0.065, 16, 16);
   const orbits = [
@@ -166,7 +189,7 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
   // ---- Keys ----
   const n = opts.small ? 72 : 104;
   const bodyGeo = new RoundedBoxGeometry(KEY, KEY, 0.3, opts.small ? 2 : 3, 0.1);
-  const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.15, roughness: 0.34, clearcoat: 0.9, clearcoatRoughness: 0.22 });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.15, roughness: 0.3, envMapIntensity: 1.25 });
   const bodies = new THREE.InstancedMesh(bodyGeo, bodyMat, n);
   bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   spin.add(bodies);
@@ -283,7 +306,7 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
 
   // Chrome rings the camera flies through, one between each pair of stops.
   const gateGeo = new THREE.TorusGeometry(3.3, 0.045, 10, 160);
-  const gateMat = new THREE.MeshPhysicalMaterial({ color: 0xd7dde7, metalness: 1, roughness: 0.2, clearcoat: 1 });
+  const gateMat = new THREE.MeshStandardMaterial({ color: 0xd7dde7, metalness: 1, roughness: 0.2 });
   const gateU = [0.95, 2.1, 3.9, 5.4, 6.55];
   const gates = gateU.map((u, i) => {
     const g = new THREE.Group();
@@ -391,6 +414,13 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
   let tiltTX = 0;
   let tiltTY = 0;
   let spinY = 0.6;
+  // The camera leans with the pointer at the start, so the sphere, the dust and the name move against each
+  // other: depth you notice before you scroll.
+  let parX = 0;
+  let parY = 0;
+  let camX = 0;
+  let camY = 0;
+  let fpsAvg = 16.7;
   const ripples: { normal: THREE.Vector3; t0: number }[] = [];
   // seconds since the last frame (three.js's Clock is deprecated)
   let last = performance.now();
@@ -403,9 +433,7 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
     },
   };
   let elapsed = opts.reducedMotion ? 10 : 0;
-  let raf = 0;
   let on = false;
-  let slow = 0;
   let frames = 0;
 
   const ray = new THREE.Raycaster();
@@ -428,20 +456,25 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
   const one = new THREE.Vector3(1, 1, 1);
   const lift = new THREE.Matrix4().makeTranslation(0, 0, 0.152);
   const spinQ = new THREE.Quaternion();
+  const AHEAD = new THREE.Vector3(0, 0, -10);
 
-  const frame = () => {
-    raf = on ? requestAnimationFrame(frame) : 0;
-    const dt = Math.min(clock.getDelta(), 1 / 20);
+  const draw = () => {
+    const raw = clock.getDelta();
+    const dt = Math.min(raw, 1 / 20);
     elapsed += dt;
     const motion = opts.reducedMotion ? 0 : 1;
 
-    // Slow phones: drop the pixel ratio once if frames take too long.
-    frames++;
-    if (dt > 1 / 40) slow++;
-    if (frames === 90 && slow > 45 && dpr > 1) {
-      dpr = 1;
-      renderer.setPixelRatio(dpr);
-      renderer.setSize(width, height, false);
+    // Keep it smooth: while frames keep running long, draw at a lower resolution, one step at a time.
+    if (on) {
+      frames++;
+      fpsAvg += (Math.min(raw, 0.1) * 1000 - fpsAvg) * 0.05;
+      if (frames > 90 && fpsAvg > 21 && dpr > minDpr) {
+        dpr = Math.max(minDpr, dpr - 0.2);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(width, height, false);
+        frames = 0;
+        fpsAvg = 16.7;
+      }
     }
 
     spinY += dt * 0.14 * motion;
@@ -463,15 +496,23 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
     camAt(u, camera.position);
     camAt(u + 0.35, lookAt);
     lookAt.z -= 4;
-    tmpV.copy(camera.position).add(new THREE.Vector3(0, 0, -10));
+    tmpV.copy(camera.position).add(AHEAD);
     lookAt.lerp(tmpV, 1 - smooth(0.02, 0.4, u));
     // a slow sway, so standing still is never quite still
     lookAt.x += Math.sin(elapsed * 0.25) * 0.25 * motion * smooth(0.5, 1.2, u);
     lookAt.y += Math.cos(elapsed * 0.2) * 0.18 * motion * smooth(0.5, 1.2, u);
+    // At the start the camera leans with the pointer and drifts a little on its own (phones too).
+    camX += (parX - camX) * Math.min(1, dt * 2.4);
+    camY += (parY - camY) * Math.min(1, dt * 2.4);
+    const lean = 1 - smooth(0.05, 0.7, u);
+    camera.position.x += (camX * 1.1 + Math.sin(elapsed * 0.23) * 0.35 * motion) * lean;
+    camera.position.y += (camY * 0.7 + Math.cos(elapsed * 0.19) * 0.22 * motion) * lean;
     camera.lookAt(lookAt);
     let recolor = false;
 
-    for (let i = 0; i < n; i++) {
+    // the sphere stays lit and turning only while it can be seen
+    world.visible = u < 1.6;
+    for (let i = 0; i < (world.visible ? n : 0); i++) {
       const k = keys[i];
       const t = opts.reducedMotion ? 1 : ease((elapsed - k.delay) / 1.5);
 
@@ -508,8 +549,10 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
       const gm = glyphMeshes[k.glyph];
       if (gm) gm.setMatrixAt(k.slot, m4.multiply(lift));
     }
-    bodies.instanceMatrix.needsUpdate = true;
-    glyphMeshes.forEach((m) => m && (m.instanceMatrix.needsUpdate = true));
+    if (world.visible) {
+      bodies.instanceMatrix.needsUpdate = true;
+      glyphMeshes.forEach((m) => m && (m.instanceMatrix.needsUpdate = true));
+    }
     if (recolor) applyColors();
     while (ripples.length && elapsed - ripples[0].t0 > 3) ripples.shift();
 
@@ -539,8 +582,6 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
     endQ.rotation.y = Math.sin(elapsed * 0.3) * 0.6 * motion;
     endQ.rotation.x = Math.sin(elapsed * 0.2) * 0.15 * motion;
     endOrbits.forEach((o, i) => (o.rotation.z += dt * (i ? -0.15 : 0.2) * motion));
-    // the sphere stays lit and turning only while it can be seen
-    world.visible = u < 1.6;
 
     renderer.render(scene, camera);
   };
@@ -555,7 +596,7 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      if (!on) frame();
+      if (!on) draw();
     },
     place(cx, cy, size) {
       const viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * CAM_Z;
@@ -563,19 +604,22 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
       world.position.set((cx / width - 0.5) * viewW, -(cy / height - 0.5) * viewH, 0);
       world.scale.setScalar(((size / height) * viewH) / SPAN);
       buildPath();
-      if (!on) frame();
+      if (!on) draw();
     },
     pointer(x, y) {
       if (x === null || y === undefined) {
         pointerLocal = null;
         tiltTX = tiltTY = 0;
-        if (!on) frame();
+        parX = parY = 0;
+        if (!on) draw();
         return false;
       }
       tiltTY = ((x / width) * 2 - 1) * 0.35;
       tiltTX = ((y / height) * 2 - 1) * 0.22;
+      parX = (x / width) * 2 - 1;
+      parY = -((y / height) * 2 - 1);
       pointerLocal = scrollP < 0.3 ? hitAt(x, y) : null;
-      if (!on) frame();
+      if (!on) draw();
       return pointerLocal !== null;
     },
     press(x, y) {
@@ -594,13 +638,13 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
       keys[best].flash = 1;
       keys[best].pushV -= 6;
       ripples.push({ normal: keys[best].normal.clone(), t0: elapsed });
-      if (!on) frame();
+      if (!on) draw();
       return true;
     },
     travel(next) {
       u = Math.max(0, next);
       scrollP = Math.min(1, u / 0.85);
-      if (!on) frame();
+      if (!on) draw();
     },
     colors({ accent, ink, bg }) {
       const a = new THREE.Color(accent);
@@ -612,21 +656,40 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
       dustMat.color.copy(a).lerp(new THREE.Color(0xffffff), 0.5);
       if (bg) (scene.fog as THREE.Fog).color.set(bg);
       applyColors();
-      if (!on) frame();
+      if (!on) draw();
     },
     running(next) {
       if (next === on) return;
       on = next;
       if (on) {
         clock.getDelta();
-        raf = requestAnimationFrame(frame);
-      } else if (raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
+        frames = 0;
+        fpsAvg = 16.7;
       }
+    },
+    render() {
+      if (on) draw();
+    },
+    async warm() {
+      // Compile every material now (everything shown for a moment), not when it first flies into view.
+      const shown = [world.visible, fieldBodies.visible, ...fieldGlyphs.map((m) => m?.visible ?? false)];
+      world.visible = fieldBodies.visible = true;
+      fieldGlyphs.forEach((m) => m && (m.visible = true));
+      try {
+        await renderer.compileAsync(scene, camera);
+      } catch {
+        // drawing still works; it just compiles on first use
+      }
+      world.visible = shown[0];
+      fieldBodies.visible = shown[1];
+      fieldGlyphs.forEach((m, i) => m && (m.visible = shown[i + 2]));
+    },
+    stats() {
+      return { fps: Math.round(1000 / Math.max(1, fpsAvg)), dpr: Math.round(dpr * 100) / 100 };
     },
     dispose() {
       engine.running(false);
+      renderer.domElement.removeEventListener("webglcontextrestored", onRestored);
       [ringGeo, tailGeo, orbitGeo, beadGeo, bodyGeo, glyphGeo, particle.geometry, dustGeo, gateGeo].forEach((g) => g.dispose());
       [chrome, glowMat, orbitMat, bodyMat, dustMat, gateMat].forEach((m) => m.dispose());
       fieldGlyphs.forEach((m) => {
@@ -636,7 +699,7 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
       fieldBodies.dispose();
       glyphMeshes.forEach((m) => (m?.material as THREE.Material | undefined)?.dispose());
       textures.forEach((t) => t.dispose());
-      envTex.dispose();
+      envTex?.dispose();
       pmrem.dispose();
       bodies.dispose();
       glyphMeshes.forEach((m) => m?.dispose());
