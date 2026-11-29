@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyze, type Row } from "./model";
+import { analyze, regressionLatex, type Row } from "./model";
 import { formatNumber, toFraction } from "./evaluate";
 
 let id = 0;
@@ -96,8 +96,8 @@ describe("calculator: definitions and graphs", () => {
   });
   it("plots table points and points typed as (a, b)", () => {
     const r = run([table([1, 2], [3, 4]), expr("\\left(2,5\\right)")]);
-    expect(r[0].graphs[0]).toEqual({ type: "points", pts: [[1, 3], [2, 4]] });
-    expect(r[1].graphs[0]).toEqual({ type: "points", pts: [[2, 5]] });
+    expect(r[0].graphs[0]).toMatchObject({ type: "points", pts: [[1, 3], [2, 4]] });
+    expect(r[1].graphs[0]).toMatchObject({ type: "points", pts: [[2, 5]] });
   });
 });
 
@@ -131,5 +131,56 @@ describe("calculator: key points", () => {
   it("finds a touching root (double root)", () => {
     const [g] = graphs(["y=\\left(x-3\\right)^{2}"]);
     expect(show(pointsOfInterest(g, [], view, 600, 420))).toContain("intercept (3, 0)");
+  });
+});
+
+describe("tables (owner request 29 Nov 2026: keypad in cells, lines, Add regression)", () => {
+  const tableK = (k: number, xs: number[], ys: number[], extra: Partial<Extract<Row, { kind: "table" }>> = {}): Row => ({
+    id: String(id++),
+    kind: "table",
+    headers: [`x_{${k}}`, `y_{${k}}`],
+    cells: xs.map((x, i) => [String(x), String(ys[i])]),
+    color: "#000",
+    ...extra,
+  });
+  const stat = (r: ReturnType<typeof run>[number], label: string) => r.stats?.find((s) => s.label === label)?.value;
+
+  it("reads cells typed with the keypad (fractions, negatives) and joins the points when Lines is on", () => {
+    const t: Row = { id: "t", kind: "table", headers: ["x_{1}", "y_{1}"], cells: [["\\frac{1}{2}", "-3"], ["2", "4"], ["", ""]], color: "#000", lines: true };
+    const g = run([t])[0].graphs[0];
+    expect(g).toMatchObject({ type: "points", pts: [[0.5, -3], [2, 4]], lines: true, dots: true });
+    const off = run([{ ...t, points: false, lines: false }])[0].graphs;
+    expect(off).toHaveLength(0);
+  });
+
+  it("Add regression makes rows that fit the line, the parabola and the exponential", () => {
+    const xs = [1, 2, 3, 4];
+    const lin = run([tableK(1, xs, [2, 4, 5, 8]), expr(regressionLatex(["x_{1}", "y_{1}"], "linear"))])[1];
+    expect(stat(lin, "m")).toBeCloseTo(1.9, 9);
+    expect(stat(lin, "b")).toBeCloseTo(0, 9);
+    expect(stat(lin, "r²")).toBeCloseTo(0.9627, 4);
+    expect(lin.graphs[0]?.type).toBe("fx");
+
+    const q = run([tableK(1, xs, xs.map((x) => 2 * x * x - 3 * x + 1)), expr(regressionLatex(["x_{1}", "y_{1}"], "quadratic"))])[1];
+    expect([stat(q, "a"), stat(q, "b"), stat(q, "c")].map((v) => Math.round(v! * 1e6) / 1e6)).toEqual([2, -3, 1]);
+
+    const e = run([tableK(1, xs, xs.map((x) => 3 * 1.5 ** x)), expr(regressionLatex(["x_{1}", "y_{1}"], "exponential"))])[1];
+    expect(stat(e, "a")).toBeCloseTo(3, 6);
+    expect(stat(e, "b")).toBeCloseTo(1.5, 6);
+  });
+
+  it("a second table's regression gets its own names, so both work at once", () => {
+    const rows = [
+      tableK(1, [0, 1, 2], [1, 3, 5]),
+      expr(regressionLatex(["x_{1}", "y_{1}"], "linear")),
+      tableK(2, [0, 1, 2], [10, 7, 4]),
+      expr(regressionLatex(["x_{2}", "y_{2}"], "linear")),
+    ];
+    expect(regressionLatex(["x_{2}", "y_{2}"], "linear")).toBe("y_{2}\\sim m_{2}x_{2}+b_{2}");
+    const r = run(rows);
+    expect(stat(r[1], "m")).toBeCloseTo(2, 9);
+    expect(r[3].stats?.map((s) => s.label)).toContain("m_2");
+    expect(r[3].stats?.find((s) => s.label === "m_2")?.value).toBeCloseTo(-3, 9);
+    expect(r[3].error).toBeUndefined();
   });
 });

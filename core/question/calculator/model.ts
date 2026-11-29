@@ -8,7 +8,8 @@ import { fit, linear } from "./regression";
  */
 
 export type ExprRow = { id: string; kind: "expr"; latex: string; color: string; hidden?: boolean };
-export type TableRow = { id: string; kind: "table"; headers: string[]; cells: string[][]; color: string; hidden?: boolean };
+/** A table: columns named by their headers (x_1, y_1). `points` (default on) and `lines` (joins the points in order) are set from the column's menu. */
+export type TableRow = { id: string; kind: "table"; headers: string[]; cells: string[][]; color: string; hidden?: boolean; points?: boolean; lines?: boolean };
 export type Row = ExprRow | TableRow;
 
 export type Ineq = "<" | ">" | "<=" | ">=";
@@ -19,7 +20,7 @@ export type Graphable =
   | { type: "fy"; f: (y: number) => number; ineq?: Ineq }
   /** F(x, y) = 0; with ineq, the region F ineq 0 */
   | { type: "implicit"; F: (x: number, y: number) => number; ineq?: Ineq }
-  | { type: "points"; pts: [number, number][] };
+  | { type: "points"; pts: [number, number][]; dots?: boolean; lines?: boolean };
 
 export type RowResult = {
   /** Short message shown under the row (unknown name, not finished...). */
@@ -243,7 +244,8 @@ export function analyze(rows: Row[], angle: AngleMode): RowResult[] {
       const [hx, hy] = r.headers;
       const xs = lists.get(nameOf(hx) ?? "")?.values;
       const ys = lists.get(nameOf(hy) ?? "")?.values;
-      if (xs && ys) res.graphs.push({ type: "points", pts: xs.slice(0, ys.length).map((x, k) => [x, ys[k]] as [number, number]) });
+      if (xs && ys && (r.points !== false || r.lines))
+        res.graphs.push({ type: "points", pts: xs.slice(0, ys.length).map((x, k) => [x, ys[k]] as [number, number]), dots: r.points !== false, lines: r.lines === true });
       return;
     }
     const s = parsed[i];
@@ -394,3 +396,18 @@ function nameOf(latex: string | undefined): string | null {
 }
 
 export { formatNumber };
+
+export type RegressionKind = "linear" | "quadratic" | "exponential";
+
+/**
+ * The row "Add regression" puts under a table, like the testing calculator's button: y₁ ~ mx₁ + b and so on.
+ * Tables after the first get their own parameter names (m₂, b₂) so two regressions don't clash.
+ */
+export function regressionLatex(headers: string[], kind: RegressionKind): string {
+  const [x, y] = headers;
+  const k = /_\{?(\d+)\}?$/.exec(x)?.[1];
+  const p = (name: string) => (k && k !== "1" ? `${name}_{${k}}` : name);
+  if (kind === "quadratic") return `${y}\\sim ${p("a")}${x}^{2}+${p("b")}${x}+${p("c")}`;
+  if (kind === "exponential") return `${y}\\sim ${p("a")}\\cdot ${p("b")}^{${x}}`;
+  return `${y}\\sim ${p("m")}${x}+${p("b")}`;
+}

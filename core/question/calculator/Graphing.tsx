@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode, type Ref } from "react";
 import { flushSync } from "react-dom";
 import type { MathfieldElement } from "mathlive";
 import { cn } from "@/core/design/ui";
@@ -9,7 +9,7 @@ import { pointsOfInterest, snap, type Poi, type View } from "./curves";
 import { formatStat, type AngleMode } from "./evaluate";
 import { Keypad, KeyboardIcon } from "./Keypad";
 import { focusField, MathInput } from "./MathInput";
-import { analyze, type Graphable, type Row, type RowResult } from "./model";
+import { analyze, regressionLatex, type Graphable, type RegressionKind, type Row, type RowResult } from "./model";
 import { distanceTo, render, type Drawn, type Theme } from "./plot";
 
 /**
@@ -67,6 +67,9 @@ export default function Graphing({ visible }: { visible: boolean }) {
   /** The row just added: its box takes the cursor as soon as it exists. */
   const [fresh, setFresh] = useState<string | null>(null);
   const field = useRef<MathfieldElement | null>(null);
+  /** What the keypad's Enter does: a new row after an expression, the next cell down in a table. */
+  const enterAction = useRef<() => void>(() => {});
+  const graph = useRef<GraphControls>(null);
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
@@ -180,6 +183,17 @@ export default function Graphing({ visible }: { visible: boolean }) {
     });
   };
   const addSlider = (name: string) => addAfter(rows[rows.length - 1]?.id ?? null, newExpr(nextColor.current++ % 6, `${name}=1`));
+  /** "Add regression" on a table: a row like y₁ ~ mx₁ + b right under it, drawn in black like the testing calculator. */
+  const addRegression = (t: Extract<Row, { kind: "table" }>, kind: RegressionKind) => {
+    const latex = regressionLatex(t.headers, kind);
+    const existing = rows.find((r) => r.kind === "expr" && r.latex === latex);
+    if (existing) return focusRow(existing.id);
+    addAfter(t.id, newExpr(5, latex));
+  };
+  const fitTable = (i: number) => {
+    const pts = results[i]?.graphs.flatMap((g) => (g.type === "points" ? g.pts : [])) ?? [];
+    graph.current?.fit(pts);
+  };
 
   const items = useMemo(
     () =>
@@ -222,7 +236,10 @@ export default function Graphing({ visible }: { visible: boolean }) {
                     result={results[i]}
                     selected={selected === r.id}
                     onChange={(latex) => update(r.id, { latex })}
-                    onFocus={() => setSelected(r.id)}
+                    onFocus={() => {
+                      setSelected(r.id);
+                      enterAction.current = () => addAfter(r.id);
+                    }}
                     onEnter={() => addAfter(r.id)}
                     onDelete={() => remove(r.id)}
                     onToggle={() => update(r.id, { hidden: !r.hidden })}
@@ -241,9 +258,18 @@ export default function Graphing({ visible }: { visible: boolean }) {
                     row={r}
                     n={i + 1}
                     color={palette[Number(r.color) % palette.length]}
+                    palette={palette}
+                    selected={selected === r.id}
                     onCells={(cells) => update(r.id, { cells })}
                     onDelete={() => remove(r.id)}
-                    onToggle={() => update(r.id, { hidden: !r.hidden })}
+                    onStyle={(patch) => update(r.id, patch)}
+                    onRegression={(kind) => addRegression(r, kind)}
+                    onFit={() => fitTable(i)}
+                    onCellFocus={(enter) => {
+                      setSelected(r.id);
+                      enterAction.current = enter;
+                    }}
+                    register={(mf) => (field.current = mf)}
                   />
                 ),
               )}
@@ -284,7 +310,7 @@ export default function Graphing({ visible }: { visible: boolean }) {
               </svg>
             </button>
           ) : null}
-          <GraphView items={items} rows={rows} selected={selected} onSelect={setSelected} theme={theme} visible={visible} settings={{ angle, setAngle, grid, setGrid, numbers, setNumbers }} />
+          <GraphView controls={graph} items={items} rows={rows} selected={selected} onSelect={setSelected} theme={theme} visible={visible} settings={{ angle, setAngle, grid, setGrid, numbers, setNumbers }} />
           {!listOpen && !keypad ? (
             <button
               type="button"
@@ -298,7 +324,7 @@ export default function Graphing({ visible }: { visible: boolean }) {
           ) : null}
         </div>
       </div>
-      {keypad ? <Keypad field={() => field.current} onEnter={() => addAfter(selected)} compact={narrow} onClose={() => setKeypad(false)} /> : null}
+      {keypad ? <Keypad field={() => field.current} onEnter={() => (field.current ? enterAction.current() : addAfter(selected))} compact={narrow} onClose={() => setKeypad(false)} /> : null}
     </div>
   );
 }
@@ -323,7 +349,8 @@ function BarButton({ label, onClick, disabled, children, pressed }: { label: str
   );
 }
 
-function Popup({ open, onClose, className, children }: { open: boolean; onClose: () => void; className?: string; children: ReactNode }) {
+/** A small menu. `at` places it on the screen itself (for menus inside the scrolling list, which would cut them off). */
+function Popup({ open, onClose, className, children, at }: { open: boolean; onClose: () => void; className?: string; children: ReactNode; at?: { left: number; top: number } }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -342,8 +369,10 @@ function Popup({ open, onClose, className, children }: { open: boolean; onClose:
   return (
     <div
       ref={ref}
+      style={at}
       className={cn(
-        "absolute z-30 overflow-hidden rounded-[6px] border border-[color:var(--calc-line)] bg-paper py-1 font-[Arial,Helvetica,sans-serif] text-[14px] text-ink shadow-[0_6px_24px_rgb(0_0_0/0.2)]",
+        at ? "fixed" : "absolute",
+        "z-30 overflow-hidden rounded-[6px] border border-[color:var(--calc-line)] bg-paper py-1 font-[Arial,Helvetica,sans-serif] text-[14px] text-ink shadow-[0_6px_24px_rgb(0_0_0/0.2)]",
         className,
       )}
     >
@@ -514,7 +543,7 @@ function ExprRowView({
           <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 font-[Times_New_Roman,Times,serif] text-[16px]">
             {result.stats.map((s) => (
               <div key={s.label} className="contents">
-                <dt className="italic text-[color:var(--calc-row-ink)]">{s.label}</dt>
+                <dt className="italic text-[color:var(--calc-row-ink)]">{s.label.replace(/_\{?(\d+)\}?/, (_, d: string) => d.replace(/\d/g, (c) => "₀₁₂₃₄₅₆₇₈₉"[Number(c)]))}</dt>
                 <dd>= {formatStat(s.value)}</dd>
               </div>
             ))}
@@ -576,23 +605,45 @@ function Slider({ name, value, color, onChange }: { name: string; value: number;
   );
 }
 
+/**
+ * A table (owner request 29 Nov 2026, like the testing calculator's): cells are math boxes, so the keypad
+ * types into them; Enter goes down a row. The dot on the y column opens Points, Lines (joins the points in
+ * order), colors and Add regression. The magnifier in the margin zooms the graph to the table's points.
+ */
 function TableView({
   row,
   n,
   color,
+  palette,
+  selected,
   onCells,
   onDelete,
-  onToggle,
+  onStyle,
+  onRegression,
+  onFit,
+  onCellFocus,
+  register,
 }: {
   row: Extract<Row, { kind: "table" }>;
   n: number;
   color: string;
+  palette: string[];
+  selected: boolean;
   onCells: (cells: string[][]) => void;
   onDelete: () => void;
-  onToggle: () => void;
+  onStyle: (patch: Partial<Extract<Row, { kind: "table" }>>) => void;
+  onRegression: (kind: RegressionKind) => void;
+  onFit: () => void;
+  onCellFocus: (enter: () => void) => void;
+  register: (mf: MathfieldElement | null) => void;
 }) {
   const sub = (h: string) => h.replace(/_\{?(\w+)\}?/, (_, d: string) => d.replace(/\d/g, (c) => "₀₁₂₃₄₅₆₇₈₉"[Number(c)]));
+  const box = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<{ left: number; top: number } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
   const cells = row.cells;
+  const points = row.points !== false;
+  const lines = row.lines === true;
   const set = (r: number, c: number, v: string) => {
     const next = cells.map((x) => [...x]);
     next[r][c] = v;
@@ -601,16 +652,103 @@ function TableView({
     while (next.length > 1 && next[next.length - 1].every((x) => !x.trim()) && next[next.length - 2].every((x) => !x.trim())) next.pop();
     onCells(next);
   };
+  const focusCell = (r: number, c: number) => requestAnimationFrame(() => focusField(box.current?.querySelector(`[data-cell="${r}-${c}"]`) as HTMLElement | null));
+  // Enter goes down a row (a new row appears once the last one has something in it).
+  const down = (r: number, c: number) => focusCell(r + 1, c);
+  const colorIndex = Number(row.color) % palette.length;
   return (
-    <div data-row={row.id} className="group relative flex border-b border-[color:var(--calc-line)]">
-      <Gutter n={n} color={color} hidden={row.hidden} onToggle={onToggle} graphs points />
+    <div data-row={row.id} ref={box} className={cn("group relative flex border-b border-[color:var(--calc-line)]", selected && "outline outline-1 -outline-offset-1 outline-pine")}>
+      <div className={cn("relative flex w-[38px] shrink-0 flex-col items-center", selected ? "bg-pine text-pine-ink" : "bg-[color:var(--calc-gutter)] text-[color:var(--calc-row-ink)]")}>
+        <span className="absolute left-[3px] top-[2px] font-[Arial,Helvetica,sans-serif] text-[10.5px] leading-none">{n}</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="mt-5" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="1.5" />
+          <path d="M3 9h18M12 4v16" />
+        </svg>
+        <span className="flex-1" />
+        <button type="button" onClick={onFit} aria-label="Zoom to fit the table" title="Zoom to fit" className="mb-2 rounded p-1 hover:bg-black/10">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6" />
+          </svg>
+        </button>
+      </div>
       <div className="min-w-0 flex-1 py-3 pl-3 pr-9">
-        <table className="w-full border-collapse font-[Times_New_Roman,Times,serif] text-[17px]">
+        <table className="qt-table w-full border-collapse font-[Times_New_Roman,Times,serif] text-[17px]">
           <thead>
             <tr>
-              {row.headers.map((h) => (
-                <th key={h} className="border border-[color:var(--calc-line)] bg-[color:var(--calc-gutter)] px-2 py-1 text-left font-normal italic">
-                  {sub(h)}
+              {row.headers.map((h, c) => (
+                <th key={h} className={cn("border-b-2 border-[color:var(--calc-ink)] px-2 py-1 font-normal italic", c === 0 ? "w-1/2 border-r border-r-[color:var(--calc-ink)] text-center" : "text-left")}>
+                  {c === 1 ? (
+                    <span className="relative inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label={`Points, lines and regression for ${sub(h)}`}
+                        aria-expanded={!!menu}
+                        title="Points, lines, regression"
+                        onClick={(e) => {
+                          const r = e.currentTarget.getBoundingClientRect();
+                          setMenu((m) => (m ? null : { left: Math.max(8, Math.min(r.left, window.innerWidth - 256)), top: Math.min(r.bottom + 6, window.innerHeight - 260) }));
+                        }}
+                        className="flex h-[26px] w-[26px] items-center justify-center rounded-full border-2"
+                        style={{ borderColor: color, background: points || lines ? color : "var(--gb-paper)" }}
+                      >
+                        {points ? (
+                          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                            <circle cx="4" cy="9.5" r="1.8" fill="#fff" />
+                            <circle cx="7.5" cy="4.5" r="1.8" fill="#fff" />
+                            <circle cx="10.5" cy="9" r="1.8" fill="#fff" />
+                          </svg>
+                        ) : lines ? (
+                          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                            <path d="M2 11l4-6 3 4 3-6" />
+                          </svg>
+                        ) : null}
+                      </button>
+                      {sub(h)}
+                      <Popup open={!!menu} at={menu ?? undefined} onClose={closeMenu} className="w-60 px-3 pb-3 pt-2 not-italic">
+                        <TableSwitch label="Points" on={points} onChange={(v) => onStyle({ points: v })} />
+                        <TableSwitch label="Lines" on={lines} onChange={(v) => onStyle({ lines: v })} />
+                        <div className="mt-2 flex gap-1.5 border-t border-[color:var(--calc-line)] pt-2.5" role="radiogroup" aria-label="Color">
+                          {palette.map((p, k) => (
+                            <button
+                              key={p}
+                              type="button"
+                              role="radio"
+                              aria-checked={colorIndex === k}
+                              aria-label={`Color ${k + 1}`}
+                              onClick={() => onStyle({ color: String(k) })}
+                              className={cn("h-7 flex-1 rounded-[4px]", colorIndex === k && "ring-2 ring-[color:var(--calc-ink)] ring-offset-1")}
+                              style={{ background: p }}
+                            />
+                          ))}
+                        </div>
+                        <p className="mt-3 border-t border-[color:var(--calc-line)] pt-2.5 text-[13px] font-semibold">Add regression</p>
+                        <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                          {(
+                            [
+                              ["linear", "Linear"],
+                              ["quadratic", "Quadratic"],
+                              ["exponential", "Exponential"],
+                            ] as const
+                          ).map(([k, label]) => (
+                            <button
+                              key={k}
+                              type="button"
+                              onClick={() => {
+                                setMenu(null);
+                                onRegression(k);
+                              }}
+                              className="rounded-[4px] border border-[color:var(--calc-line)] bg-[image:var(--calc-btn)] px-1 py-1.5 text-[12px] font-semibold text-[color:var(--calc-ink)] hover:brightness-95"
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      </Popup>
+                    </span>
+                  ) : (
+                    sub(h)
+                  )}
                 </th>
               ))}
             </tr>
@@ -619,13 +757,16 @@ function TableView({
             {cells.map((cr, r) => (
               <tr key={r}>
                 {cr.map((v, c) => (
-                  <td key={c} className="border border-[color:var(--calc-line)] p-0">
-                    <input
+                  <td key={c} data-cell={`${r}-${c}`} className={cn("qt-cell border-b border-[color:var(--calc-line)] px-2 py-0.5", c === 0 && "border-r border-r-[color:var(--calc-ink)]")}>
+                    <MathInput
                       value={v}
-                      inputMode="decimal"
-                      aria-label={`${sub(row.headers[c])} row ${r + 1}`}
-                      onChange={(e) => set(r, c, e.target.value)}
-                      className="w-full min-w-0 bg-transparent px-2 py-1 outline-none focus:bg-pine-tint"
+                      onChange={(latex) => set(r, c, latex)}
+                      onFocus={() => onCellFocus(() => down(r, c))}
+                      onEnter={() => down(r, c)}
+                      onMoveOut={(d) => (d === "up" ? r > 0 && focusCell(r - 1, c) : down(r, c))}
+                      register={register}
+                      label={`${sub(row.headers[c])} row ${r + 1}`}
+                      className="min-h-[28px]"
                     />
                   </td>
                 ))}
@@ -648,9 +789,23 @@ function TableView({
   );
 }
 
+function TableSwitch({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex w-full items-center justify-between py-1.5 text-[14px]">
+      {label}
+      <span className={cn("relative h-5 w-9 rounded-full transition-colors", on ? "bg-pine" : "bg-[color:var(--calc-key2-bd)]")}>
+        <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-[left]", on ? "left-[18px]" : "left-0.5")} />
+      </span>
+    </button>
+  );
+}
+
 // ---------------------------------------------------------------- graph
 
+export type GraphControls = { fit: (pts: [number, number][]) => void };
+
 function GraphView({
+  controls,
   items,
   rows,
   selected,
@@ -673,6 +828,7 @@ function GraphView({
     numbers: boolean;
     setNumbers: (b: boolean) => void;
   };
+  controls: Ref<GraphControls>;
 }) {
   const [wrench, setWrench] = useState(false);
   /** The view was zoomed or dragged: the home button brings back the first view. */
@@ -773,6 +929,24 @@ function GraphView({
     x: ((x - view.xmin) / (view.xmax - view.xmin)) * size.w,
     y: size.h - ((y - view.ymin) / (view.ymax - view.ymin)) * size.h,
   });
+
+  // The table's magnifier: show all its points with some room around them.
+  useImperativeHandle(
+    controls,
+    () => ({
+      fit(pts) {
+        if (!pts.length || !size.w || !size.h) return;
+        const xs = pts.map((p) => p[0]);
+        const ys = pts.map((p) => p[1]);
+        let [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        if (x1 - x0 < 1e-9) [x0, x1] = [x0 - 1, x1 + 1];
+        if (y1 - y0 < 1e-9) [y0, y1] = [y0 - 1, y1 + 1];
+        setMoved(true);
+        setCam({ cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, upp: Math.max((x1 - x0) / size.w, (y1 - y0) / size.h) * 1.35 });
+      },
+    }),
+    [size.w, size.h],
+  );
 
   const zoom = useCallback((factor: number, at?: { x: number; y: number }) => {
     setMoved(true);

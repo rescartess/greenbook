@@ -1706,7 +1706,13 @@ html[data-theme="dark"] .qt-disc {
     --calc-btn: linear-gradient(#353b41, #2d3338);
   }
 }
-/* Math rows type at 20px, like the testing calculator. */
+/* Math rows type at 20px, like the testing calculator; table cells a little smaller, columns equal. */
 .qt-calc .qt-mathfield {
   font-size: 20px;
+}
+.qt-calc .qt-cell .qt-mathfield {
+  font-size: 17px;
+}
+.qt-calc .qt-table {
+  table-layout: fixed;
 }

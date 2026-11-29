@@ -132,7 +132,17 @@ export function render(ctx: CanvasRenderingContext2D, view: View, w: number, h: 
   items.forEach((it) => {
     for (const g of it.graphs) {
       if (g.type !== "points") continue;
-      for (const [x, y] of g.pts) dot(ctx, px(x), py(y), it.color, theme.bg, it.selected ? 5.5 : 4.5);
+      // a table's "Lines": the points joined in table order
+      if (g.lines && g.pts.length > 1) {
+        ctx.strokeStyle = it.color;
+        ctx.lineWidth = it.selected ? 3.5 : 2.5;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        g.pts.forEach(([x, y], k) => (k ? ctx.lineTo(clampX(px(x)), clampY(py(y))) : ctx.moveTo(clampX(px(x)), clampY(py(y)))));
+        ctx.stroke();
+      }
+      if (g.dots !== false) for (const [x, y] of g.pts) dot(ctx, px(x), py(y), it.color, theme.bg, it.selected ? 5.5 : 4.5);
     }
   });
 
