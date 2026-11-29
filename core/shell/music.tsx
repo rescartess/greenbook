@@ -10,6 +10,7 @@ import { useDesign } from "@/core/design/theme";
  * taps the record. Test and practice screens are outside it, so they are always silent. Browsers don't let
  * a page make sound before the person has clicked or typed once, so until then the record says
  * "Tap to play" and the first click anywhere starts it. A student who stops it stays stopped (this device).
+ * It pauses whenever the site is hidden or closed (another tab or app, a locked phone) and resumes on return.
  */
 
 type State = "off" | "waiting" | "playing";
@@ -40,6 +41,7 @@ function createPlayer(onState: (s: State) => void, onEnded: () => void) {
   let song: Song | null = null;
   let count = 0;
   let unarm: (() => void) | null = null;
+  let hiddenPause = false;
 
   const start = () => {
     if (!song) return;
@@ -88,9 +90,22 @@ function createPlayer(onState: (s: State) => void, onEnded: () => void) {
     },
     stop() {
       want = false;
+      hiddenPause = false;
       unarm?.();
       audio?.pause();
       onState("off");
+    },
+    /** The site is hidden (another tab or app, the phone locked) or being closed: go quiet. */
+    hide() {
+      if (audio && !audio.paused) {
+        audio.pause();
+        hiddenPause = true;
+      }
+    },
+    /** Back on the site: carry on if the music was playing before. */
+    show() {
+      if (hiddenPause && want) start();
+      hiddenPause = false;
     },
   };
 }
@@ -110,6 +125,21 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (wantsMusic()) player.play();
     return () => player.stop();
+  }, [player]);
+
+  // Leaving the site, switching tabs or apps, or locking the phone pauses it (owner, 29 Nov 2026: "the
+  // song is still playing when I close the website"); coming back resumes it.
+  useEffect(() => {
+    const onVisibility = () => (document.visibilityState === "hidden" ? player.hide() : player.show());
+    const onLeave = () => player.hide();
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onLeave);
+    window.addEventListener("pageshow", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onLeave);
+      window.removeEventListener("pageshow", onVisibility);
+    };
   }, [player]);
 
   const toggle = useCallback(() => {
