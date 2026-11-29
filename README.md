@@ -1,6 +1,6 @@
-# GreenBook
+# QuantumTest
 
-Free SAT practice with a Bluebook-style test screen. Built with Next.js, Tailwind CSS and (from milestone 2) Supabase.
+Free SAT practice with a Bluebook-style test screen, live at https://www.quantumtest.xyz. Built with Next.js, Tailwind CSS and Supabase. (The repository keeps its first name, greenbook.)
 
 ## Run it on your Mac
 
@@ -14,7 +14,7 @@ Useful pages:
 | Page | Address |
 | --- | --- |
 | Homepage | http://localhost:3000 |
-| Log in (design only until milestone 2) | http://localhost:3000/login |
+| Log in | http://localhost:3000/login |
 | Dashboard | http://localhost:3000/english/dashboard |
 | Design system | http://localhost:3000/dev/design |
 
