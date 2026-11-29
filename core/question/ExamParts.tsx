@@ -7,6 +7,7 @@ import { HIGHLIGHT_COLORS, type HighlightColor } from "./highlights";
 import { cn } from "@/core/design/ui";
 import type { DirectionExample } from "@/core/config/subjects";
 import { RichLine, RichText } from "./RichText";
+import { cleanTypedAnswer, TYPED_ANSWER_INPUT } from "./typed-answer";
 
 /*
  * The pieces of the Bluebook-style exam screen, shared by the timed test and by practice.
@@ -547,12 +548,10 @@ export function TypedAnswer({
       <span className="text-[15px] font-bold">Your answer</span>
       <input
         value={value}
-        inputMode="decimal"
-        maxLength={6}
-        autoComplete="off"
+        {...TYPED_ANSWER_INPUT}
         disabled={disabled}
         onChange={(e) => {
-          const next = e.target.value.replace(/[^0-9./-]/g, "");
+          const next = cleanTypedAnswer(e.target.value);
           setValue(next);
           window.clearTimeout(timer.current);
           timer.current = window.setTimeout(() => onCommit(next), 600);

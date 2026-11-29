@@ -5,6 +5,7 @@ import { Button, cn } from "@/core/design/ui";
 import type { QuestionChoice } from "./choices";
 import { QuestionView } from "./QuestionView";
 import { RichText } from "./RichText";
+import { cleanTypedAnswer, TYPED_ANSWER_INPUT } from "./typed-answer";
 
 export type CheckFeedback = {
   answer: string | null;
@@ -82,11 +83,8 @@ export function AnswerCheck({
                 <input
                   value={typed}
                   disabled={Boolean(feedback)}
-                  inputMode="decimal"
-                  maxLength={6}
-                  onChange={(e) =>
-                    setTyped(e.target.value.replace(/[^0-9./-]/g, ""))
-                  }
+                  {...TYPED_ANSWER_INPUT}
+                  onChange={(e) => setTyped(cleanTypedAnswer(e.target.value))}
                   className="rounded-choice border-[1.5px] border-control bg-paper px-4 py-3 text-lg tabular-nums outline-none focus:border-pine"
                 />
                 {feedback ? (
