@@ -33,8 +33,20 @@ export const CLASS_CODE_LOGIN = false;
 /** Where a signed-in student lands by default. */
 export const HOME_AFTER_LOGIN = "/english/dashboard";
 
-/** Only allow redirects to our own pages (blocks "?next=https://evil.example"). */
+/**
+ * Only allow redirects to our own pages (blocks "?next=https://evil.example").
+ * Browsers read "\\" as "/" and drop tabs and line breaks inside an address, so "/\\evil.example" and
+ * "/<tab>/evil.example" also mean another site (found 30 Nov 2026). Those characters are refused, and the
+ * address must still point at this site once a browser has read it.
+ */
 export function safeNextPath(next: string | null | undefined): string {
   if (!next || !next.startsWith("/") || next.startsWith("//")) return HOME_AFTER_LOGIN;
+  if (/[\\\u0000-\u001f\u007f]/.test(next)) return HOME_AFTER_LOGIN;
+  try {
+    const base = "https://site.invalid";
+    if (new URL(next, base).origin !== base) return HOME_AFTER_LOGIN;
+  } catch {
+    return HOME_AFTER_LOGIN;
+  }
   return next;
 }

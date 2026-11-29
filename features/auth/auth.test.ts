@@ -30,6 +30,16 @@ describe("safeNextPath", () => {
     expect(safeNextPath("//evil.example")).toBe(HOME_AFTER_LOGIN);
     expect(safeNextPath(null)).toBe(HOME_AFTER_LOGIN);
   });
+
+  it("blocks addresses that browsers read as another site", () => {
+    // Browsers treat "\\" like "/" and drop tabs and line breaks, so each of these means "//evil.example".
+    for (const tricky of ["/\\evil.example", "/\t/evil.example", "/\n/evil.example", "/\\\\evil.example", "/\r/evil.example"]) {
+      expect(safeNextPath(tricky)).toBe(HOME_AFTER_LOGIN);
+      expect(new URL(safeNextPath(tricky), "https://www.quantumtest.xyz").origin).toBe("https://www.quantumtest.xyz");
+    }
+    // Ordinary pages with a search part still work.
+    expect(safeNextPath("/english/results?filter=finished")).toBe("/english/results?filter=finished");
+  });
 });
 
 describe("parseCodeForm", () => {
