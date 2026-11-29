@@ -68,4 +68,5 @@ export {
   ReferenceTool,
   CALCULATOR_AVAILABLE,
 } from "./MathTools";
-export { BreakScreen, BREAK_MS } from "./BreakScreen";
+export { BreakScreen } from "./BreakScreen";
+export { BREAK_MS } from "./break-time";

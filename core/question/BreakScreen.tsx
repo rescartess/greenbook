@@ -4,9 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { formatClock } from "./ExamParts";
 import { useMounted } from "./exam-hooks";
 
-/** Length of the break between Reading and Writing and Math, like the real SAT. */
-export const BREAK_MS = 10 * 60 * 1000;
-
 /**
  * Bluebook's break between the two sections (owner request 28 Nov 2026): dark in light and dark
  * mode, the clock and Resume Testing on the left, what the break is like on test day on the right.
