@@ -3,8 +3,18 @@ export const NAME_MAX = 40;
 export const TARGET_MIN = 400;
 export const TARGET_MAX = 1600;
 
-/** Names that look like staff (matched on letters only, like the database's check in migration 0031). */
+/** Staff words (the database's check, migrations 0031 and 0034, uses the same list). */
 const RESERVED = new Set(["admin", "administrator", "moderator", "mod", "support", "staff", "owner", "system", "root", "quantumtest"]);
+
+/**
+ * True for a name that looks like staff: the whole name (letters only) is a staff word, one of its words
+ * is, or the site's name appears anywhere in it. "Admina" and "Badminton fan" are fine.
+ */
+export function looksLikeStaff(name: string): boolean {
+  const lower = name.toLowerCase();
+  const letters = lower.replace(/[^a-z]/g, "");
+  return RESERVED.has(letters) || letters.includes("quantumtest") || lower.split(/[^a-z]+/).some((word) => RESERVED.has(word));
+}
 
 export type ProfileFormState = { ok: boolean; message: string | null };
 
@@ -13,7 +23,7 @@ export function parseName(raw: unknown): { ok: true; name: string } | { ok: fals
   const name = String(raw ?? "").replace(/\s+/g, " ").trim();
   if (!name) return { ok: false, message: "Type a name." };
   if (name.length > NAME_MAX) return { ok: false, message: `Use ${NAME_MAX} characters or fewer.` };
-  if (RESERVED.has(name.toLowerCase().replace(/[^a-z]/g, ""))) return { ok: false, message: "That name isn’t allowed. Try another one." };
+  if (looksLikeStaff(name)) return { ok: false, message: "That name isn’t allowed. Try another one." };
   return { ok: true, name };
 }
 

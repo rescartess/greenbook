@@ -9,6 +9,9 @@ describe("profile rules", () => {
     expect(parseName("Quantum Test").ok).toBe(false);
     expect(parseName("A.d.m.i.n").ok).toBe(false);
     expect(parseName("Admina").ok).toBe(true);
+    // A staff word as one of the words, or the site's name anywhere (same rule as the database, migration 0034).
+    for (const bad of ["QuantumTest Admin", "Admin Team", "admin_2", "The Moderator", "QuantumTestOfficial"]) expect(parseName(bad).ok).toBe(false);
+    for (const good of ["Badminton fan", "Modesto", "Mustaffa", "Roots"]) expect(parseName(good).ok).toBe(true);
   });
 
   it("accepts a target from 400 to 1600 in steps of 10, or empty to clear it", () => {

@@ -48,6 +48,14 @@ describe("names (0031)", () => {
     for (const bad of ["Admin", "a.d.m.i.n", "Quantum Test", "Support!"]) {
       await expect(t.db.query(`update public.profiles set display_name = $1 where id = $2`, [bad, S2])).rejects.toThrow(/profiles_display_name_reserved/);
     }
+    // 0034: a staff word as one of the words, or the site's name anywhere, is refused too.
+    for (const bad of ["QuantumTest Admin", "Admin Team", "admin_2", "The Moderator", "QuantumTestOfficial", "Support Quantum-Test"]) {
+      await expect(t.db.query(`update public.profiles set display_name = $1 where id = $2`, [bad, S2])).rejects.toThrow(/profiles_display_name_reserved/);
+    }
+    // Ordinary names that only contain those letters stay fine.
+    for (const good of ["Admina", "Badminton fan", "Modesto", "Mustaffa", "Roots"]) {
+      await t.db.query(`update public.profiles set display_name = $1 where id = $2`, [good, S2]);
+    }
     await expect(t.db.query(`update public.profiles set display_name = ' Spaced' where id = $1`, [S2])).rejects.toThrow(/profiles_display_name_trimmed/);
     await t.db.query(`update public.profiles set display_name = 'Madina 2' where id = $1`, [S2]);
   });
