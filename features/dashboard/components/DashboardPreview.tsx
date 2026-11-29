@@ -76,6 +76,7 @@ export function DashboardPreview() {
             score={SAMPLE.score}
             banner={{ joined: "2026-11-24T10:00:00Z", bio: "Faster than the speed of light.", correct: 6450, seconds: 232184, answered: 9010, bestScore: 610, rank: 3, students: 41 }}
             bio={<BioEditor initial="Faster than the speed of light." />}
+            profileHref="/dev/profile"
           />
         }
         design={<ColorSettings initial={{ main: null, background: null }} compact />} />

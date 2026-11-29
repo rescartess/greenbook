@@ -55,6 +55,7 @@ async function DashboardContent({ subject }: { subject: SubjectSlug }) {
           banner={banner}
           score={data.score}
           bio={<BioEditor initial={banner.bio} />}
+          profileHref={`/${subject}/profile`}
         />
       }
       design={<ColorSettings initial={look.colors} compact />}

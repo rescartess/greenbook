@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/core/design/ui";
 import { ordinal, practiceTime, topPercent } from "../banner";
@@ -22,6 +23,7 @@ export function ProfileBanner({
   scoreLabel = "latest",
   bio,
   subjectLabel,
+  profileHref,
 }: {
   /** "English" or "Math": the ranking counts correct answers in this subject. */
   subjectLabel: string;
@@ -33,26 +35,38 @@ export function ProfileBanner({
   /** Word next to the score bar: "latest" on your own dashboard, "best" on someone else's profile. */
   scoreLabel?: string;
   bio: ReactNode;
+  /** Your own dashboard: the photo and name open the profile settings (owner request 29 Nov 2026). */
+  profileHref?: string;
 }) {
   const share = score ? (score.value - SCALE_MIN) / (SCALE_MAX - SCALE_MIN) : 0;
+  // Photo and name; on your own dashboard they are one link to the profile settings.
+  const identity = (
+    <>
+      <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mist text-[24px] font-bold text-ink-soft ring-2 ring-pine/60 transition-shadow group-hover:ring-pine">
+        {avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- small public photo
+          <img src={avatarUrl} alt="" width={80} height={80} className="h-full w-full object-cover" />
+        ) : (
+          initials
+        )}
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-[26px] leading-tight text-ink decoration-2 underline-offset-4 group-hover:underline sm:text-[30px]">{name}</p>
+        {banner.joined ? <p className="mt-1 text-[13px] text-graphite">Joined {joinedText(banner.joined)}</p> : null}
+      </div>
+    </>
+  );
   return (
     <div className="grid gap-4 lg:col-span-2">
       <section className="grid gap-6 rounded-[14px] bg-paper p-5 font-mono sm:p-7 lg:grid-cols-[minmax(0,1.15fr)_auto_minmax(0,0.9fr)_auto_minmax(0,1.1fr)] lg:gap-8">
         <div className="min-w-0">
-          <div className="flex items-center gap-4">
-            <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mist text-[24px] font-bold text-ink-soft ring-2 ring-pine/60">
-              {avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- small public photo
-                <img src={avatarUrl} alt="" width={80} height={80} className="h-full w-full object-cover" />
-              ) : (
-                initials
-              )}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-[26px] leading-tight text-ink sm:text-[30px]">{name}</p>
-              {banner.joined ? <p className="mt-1 text-[13px] text-graphite">Joined {joinedText(banner.joined)}</p> : null}
-            </div>
-          </div>
+          {profileHref ? (
+            <Link href={profileHref} title="Profile settings" className="group flex items-center gap-4 rounded-[12px] outline-offset-4">
+              {identity}
+            </Link>
+          ) : (
+            <div className="flex items-center gap-4">{identity}</div>
+          )}
           <div className="mt-6 flex items-center gap-3 text-[14px] tabular-nums">
             <span className="text-[18px] text-ink">{score ? score.value : "–"}</span>
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-mist" role="img" aria-label={score ? `Latest score ${score.value} of 800` : "No full test yet"}>

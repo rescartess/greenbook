@@ -41,7 +41,7 @@ export function QuestionsOverview({
       sort.key === "number" ? i : sort.key === "answer" ? (q.isCorrect ? 0 : q.answer ? 1 : 2) : (q.domain ?? "~");
     const rows = items.map((q, i) => ({ q, i, v: value(q, i) }));
     rows.sort((a, b) => (a.v < b.v ? -1 : a.v > b.v ? 1 : a.i - b.i) * (sort.up ? 1 : -1));
-    return rows.map((r) => ({ q: r.q, n: r.i + 1 }));
+    return rows.map((r) => ({ q: r.q }));
   }, [items, sort]);
 
   const pages = size === "all" ? 1 : Math.max(1, Math.ceil(total / size));
@@ -107,12 +107,18 @@ export function QuestionsOverview({
             </tr>
           </thead>
           <tbody>
-            {shown.map(({ q, n }) => {
+            {shown.map(({ q }) => {
               const s = reviewState(q);
               return (
                 <tr key={q.id} className="border-b border-control">
-                  <td className="px-3 py-5 tabular-nums">{n}</td>
-                  <td className="hidden px-3 py-5 md:table-cell">{q.section}</td>
+                  <td className="px-3 py-5 tabular-nums">
+                    {q.number}
+                    {q.group ? <span className="block text-[12px] text-graphite md:hidden">{q.group}</span> : null}
+                  </td>
+                  <td className="hidden px-3 py-5 md:table-cell">
+                    {q.section}
+                    {q.group ? <span className="block text-[14px] text-graphite">{q.group}</span> : null}
+                  </td>
                   <td className="bg-mist px-3 py-5 font-semibold">{show ? (q.correctAnswer ?? "") : ""}</td>
                   <td className={cn("px-3 py-5", s === "correct" ? "text-correct" : "text-incorrect")}>
                     {s === "correct" ? "Correct" : s === "wrong" ? "Incorrect" : "Omitted"}
