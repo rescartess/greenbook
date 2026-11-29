@@ -22,6 +22,12 @@ export function loadMathLive() {
   return ready;
 }
 
+/**
+ * The box that was just given the cursor. MathLive takes about 100 ms to move the browser's focus to a
+ * new box; keys typed in that gap would land in the old one, so they are passed on to this box instead.
+ */
+let pending: MathfieldElement | null = null;
+
 const SHORTCUTS: Record<string, string> = {
   mean: "\\operatorname{mean}",
   median: "\\operatorname{median}",
@@ -72,9 +78,23 @@ export function MathInput({
   const mf = useRef<MathfieldElement | null>(null);
   /** What the box last reported; a `value` equal to it is just React catching up, not a new value. */
   const emitted = useRef(value);
-  const handlers = useRef({ onChange, onFocus, onEnter, onDeleteEmpty, onMoveOut, register });
+  const handlers = useRef({
+    onChange,
+    onFocus,
+    onEnter,
+    onDeleteEmpty,
+    onMoveOut,
+    register,
+  });
   useEffect(() => {
-    handlers.current = { onChange, onFocus, onEnter, onDeleteEmpty, onMoveOut, register };
+    handlers.current = {
+      onChange,
+      onFocus,
+      onEnter,
+      onDeleteEmpty,
+      onMoveOut,
+      register,
+    };
   });
 
   const focusFirst = useRef(autoFocus);
@@ -102,11 +122,29 @@ export function MathInput({
         handlers.current.onFocus?.();
         handlers.current.register?.(el);
       });
-      el.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
+      // Enter is caught before MathLive sees it (capture), so MathLive doesn't take the cursor back
+      // from the row that Enter just made.
+      el.addEventListener(
+        "keydown",
+        (e) => {
+          if (pending && pending !== el && pending.isConnected && pending.hasFocus() && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            e.stopPropagation();
+            pending.executeCommand(["typedText", e.key] as unknown as Parameters<MathfieldElement["executeCommand"]>[0]);
+            return;
+          }
+          if (e.key !== "Enter") return;
           e.preventDefault();
+          e.stopPropagation();
           handlers.current.onEnter?.();
-        } else if (e.key === "Backspace" && !el.value) {
+        },
+        true,
+      );
+      el.addEventListener("focusin", () => {
+        if (pending === el) pending = null;
+      });
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && !el.value) {
           e.preventDefault();
           handlers.current.onDeleteEmpty?.();
         }
@@ -121,7 +159,14 @@ export function MathInput({
       // MathLive's own menu: hidden (no menu items)
       el.menuItems = [];
       mf.current = el;
-      if (focusFirst.current) el.focus();
+      if (focusFirst.current) {
+        pending = el;
+        el.focus();
+        // A brand-new box can miss that first focus while it sets itself up; try again next frame.
+        requestAnimationFrame(() => {
+          if (!gone && !el.hasFocus()) el.focus();
+        });
+      }
     };
     if (loaded) make(loaded);
     else loadMathLive().then(make);

@@ -1503,3 +1503,52 @@ html[data-theme="dark"] .qt-disc {
 .qt-mathfield:focus-within {
   outline: none;
 }
+/* Proportions and shades measured on the testing calculator (29 Nov 2026); our own colors for accents. */
+.qt-calc {
+  --calc-bar: linear-gradient(#fbfbfb, #eeeeee);
+  --calc-gutter: #eeeeee;
+  --calc-line: rgb(0 0 0 / 0.2);
+  --calc-kp: #f0f0f0;
+  --calc-key: linear-gradient(#ffffff, #fafafa);
+  --calc-key-bd: #d8d8d8;
+  --calc-key2: linear-gradient(rgb(0 0 0 / 0.13), rgb(0 0 0 / 0.16));
+  --calc-key2-bd: #bbbbbb;
+  --calc-key2-solid: #d2d2d2;
+  --calc-ink: #000000;
+  --calc-row-ink: rgb(0 0 0 / 0.65);
+  --calc-btn: linear-gradient(#fdfdfd, #f1f1f1);
+}
+[data-theme="dark"] .qt-calc {
+  --calc-bar: linear-gradient(#2b3035, #24292d);
+  --calc-gutter: #2a2f34;
+  --calc-line: rgb(255 255 255 / 0.16);
+  --calc-kp: #1d2125;
+  --calc-key: linear-gradient(#3b4248, #363c42);
+  --calc-key-bd: #4a5259;
+  --calc-key2: linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.05));
+  --calc-key2-bd: #30363c;
+  --calc-key2-solid: #2a2f34;
+  --calc-ink: #eef1f3;
+  --calc-row-ink: rgb(255 255 255 / 0.6);
+  --calc-btn: linear-gradient(#353b41, #2d3338);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .qt-calc {
+    --calc-bar: linear-gradient(#2b3035, #24292d);
+    --calc-gutter: #2a2f34;
+    --calc-line: rgb(255 255 255 / 0.16);
+    --calc-kp: #1d2125;
+    --calc-key: linear-gradient(#3b4248, #363c42);
+    --calc-key-bd: #4a5259;
+    --calc-key2: linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.05));
+    --calc-key2-bd: #30363c;
+    --calc-key2-solid: #2a2f34;
+    --calc-ink: #eef1f3;
+    --calc-row-ink: rgb(255 255 255 / 0.6);
+    --calc-btn: linear-gradient(#353b41, #2d3338);
+  }
+}
+/* Math rows type at 20px, like the testing calculator. */
+.qt-calc .qt-mathfield {
+  font-size: 20px;
+}

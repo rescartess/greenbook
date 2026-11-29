@@ -3,7 +3,8 @@ import type { Graphable, Ineq } from "./model";
 
 /** Draws the graph paper, every graph and the selected graph's key points onto a canvas. */
 
-export type Theme = { bg: string; minor: string; major: string; axis: string; label: string; poi: string; tag: string; tagInk: string };
+/** Shades measured on the testing calculator: minor lines 12% ink, major 40%, axes 90% at 1.5px, curves 2.5px. */
+export type Theme = { bg: string; minor: string; major: string; axis: string; label: string; poi: string; tag: string; tagInk: string; tagLine: string; grid?: boolean; numbers?: boolean };
 export type Item = { color: string; graphs: Graphable[]; selected: boolean };
 export type Drawn = { item: number; graph: Graphable; lines: Line[] | [Pt, Pt][]; implicit: boolean };
 
@@ -50,8 +51,10 @@ export function render(ctx: CanvasRenderingContext2D, view: View, w: number, h: 
     }
     ctx.stroke();
   };
-  lines(minor, theme.minor, 1);
-  lines(major, theme.major, 1);
+  if (theme.grid !== false) {
+    lines(minor, theme.minor, 1);
+    lines(major, theme.major, 1);
+  }
 
   // axes
   const ax = Math.round(px(0)) + 0.5, ay = Math.round(py(0)) + 0.5;
@@ -69,23 +72,24 @@ export function render(ctx: CanvasRenderingContext2D, view: View, w: number, h: 
   ctx.stroke();
 
   // numbers on the axes (pinned to the edge when an axis is off screen)
-  ctx.font = "12px Roboto, system-ui, sans-serif";
+  ctx.font = "14px Arial, Helvetica, sans-serif";
   ctx.fillStyle = theme.label;
-  const labelY = Math.min(Math.max(ay + 4, 2), h - 16);
+  const showNumbers = theme.numbers !== false;
+  const labelY = Math.min(Math.max(ay + 4, 2), h - 18);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  for (let x = Math.ceil(view.xmin / major) * major; x <= view.xmax; x += major) {
+  for (let x = Math.ceil(view.xmin / major) * major; showNumbers && x <= view.xmax; x += major) {
     if (Math.abs(x) < major / 2) continue;
     halo(ctx, tickLabel(x, major), px(x), labelY, theme.bg);
   }
   const labelX = Math.min(Math.max(ax - 6, 30), w - 4);
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
-  for (let y = Math.ceil(view.ymin / major) * major; y <= view.ymax; y += major) {
+  for (let y = Math.ceil(view.ymin / major) * major; showNumbers && y <= view.ymax; y += major) {
     if (Math.abs(y) < major / 2) continue;
     halo(ctx, tickLabel(y, major), labelX, py(y), theme.bg);
   }
-  if (ax >= 0 && ax <= w && ay >= 0 && ay <= h) {
+  if (showNumbers && ax >= 0 && ax <= w && ay >= 0 && ay <= h) {
     ctx.textAlign = "right";
     ctx.textBaseline = "top";
     halo(ctx, "0", ax - 6, ay + 4, theme.bg);
@@ -107,7 +111,7 @@ export function render(ctx: CanvasRenderingContext2D, view: View, w: number, h: 
     const ineq = d.graph.type === "points" ? undefined : d.graph.ineq;
     const strict = !!ineq && !ineq.includes("=");
     ctx.strokeStyle = it.color;
-    ctx.lineWidth = it.selected ? 3.25 : 2.5;
+    ctx.lineWidth = it.selected ? 3.5 : 2.5;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     ctx.setLineDash(strict ? [8, 6] : []);
@@ -133,29 +137,43 @@ export function render(ctx: CanvasRenderingContext2D, view: View, w: number, h: 
   });
 
   // key points of the selected graph
-  for (const p of pois) dot(ctx, px(p.x), py(p.y), theme.poi, theme.bg, 4.5);
+  for (const p of pois) dot(ctx, px(p.x), py(p.y), theme.poi, null, 4);
 
   if (tag) {
     const text = `(${formatCoord(tag.x)}, ${formatCoord(tag.y)})`;
     const X = px(tag.x), Y = py(tag.y);
-    dot(ctx, X, Y, theme.axis, theme.bg, 5);
-    ctx.font = "600 13px Roboto, system-ui, sans-serif";
-    const tw = ctx.measureText(text).width + 14;
-    let bx = X + 10, by = Y - 32;
-    if (bx + tw > w - 4) bx = X - tw - 10;
-    if (by < 4) by = Y + 10;
+    dot(ctx, X, Y, theme.poi, null, 4.5);
+    ctx.font = "14px Arial, Helvetica, sans-serif";
+    const tw = ctx.measureText(text).width + 12;
+    let bx = X + 8, by = Y - 30;
+    if (bx + tw > w - 4) bx = X - tw - 8;
+    if (by < 4) by = Y + 8;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.18)";
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 1;
     ctx.fillStyle = theme.tag;
-    roundRect(ctx, bx, by, tw, 24, 6);
+    roundRect(ctx, bx, by, tw, 22, 3);
     ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = theme.tagLine;
+    ctx.lineWidth = 1;
+    roundRect(ctx, bx + 0.5, by + 0.5, tw - 1, 21, 3);
+    ctx.stroke();
     ctx.fillStyle = theme.tagInk;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, bx + 7, by + 12.5);
+    ctx.fillText(text, bx + 6, by + 11.5);
   }
   return drawn;
 }
 
 function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, bg: string) {
+  // keep the number inside the graph (the testing calculator never cuts "-10" in half)
+  const w = ctx.measureText(text).width;
+  const W = ctx.canvas.width / (ctx.getTransform().a || 1);
+  if (ctx.textAlign === "center") x = Math.min(Math.max(x, w / 2 + 3), W - w / 2 - 3);
+  else if (ctx.textAlign === "right") x = Math.max(x, w + 3);
   ctx.save();
   ctx.strokeStyle = bg;
   ctx.lineWidth = 3;
@@ -165,11 +183,12 @@ function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   ctx.fillText(text, x, y);
 }
 
-function dot(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, ring: string, r: number) {
+function dot(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, ring: string | null, r: number) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fillStyle = color;
   ctx.fill();
+  if (!ring) return;
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = ring;
   ctx.stroke();
