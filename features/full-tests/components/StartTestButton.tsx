@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { cn } from "@/core/design/ui";
 import { Btn } from "@/core/shell";
 import { startTest, type StartState } from "../actions";
@@ -16,6 +16,14 @@ const size = (p: PartSize | null) => (p ? `${p.questions} questions · ${p.minut
 export function StartTestButton({ test, title }: { test: FullTestRow; title: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [tier, setTier] = useState<"harder" | "easier">("harder");
+
+  // Next.js keeps this page in the document (hidden) after the test opens. A window opened with
+  // showModal() would stay open in there and block every click on the test screen until a reload
+  // (bug found 29 Nov 2026). Hiding the page runs this cleanup, which closes the window.
+  useEffect(() => {
+    const d = dialog.current;
+    return () => d?.close();
+  }, []);
 
   if (test.inProgressId) return <PartForm setId={test.id} part="full" label="Continue exam" solid />;
 

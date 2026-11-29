@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { BreakScreen } from "@/core/question";
+import { BreakScreen, useCloseHiddenDialogs } from "@/core/question";
 import { startNextSection } from "../actions";
 
 /** The break screen wired to "Resume Testing" (starts the same month's Math test). */
@@ -18,6 +18,7 @@ export function BreakRunner({
 }) {
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
+  useCloseHiddenDialogs();
   const resume = () => {
     if (pending) return;
     start(async () => {

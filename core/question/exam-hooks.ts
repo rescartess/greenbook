@@ -33,6 +33,21 @@ export function useMounted(): boolean {
   );
 }
 
+/**
+ * Closes any pop-up window (a `<dialog>` opened with showModal) left open on a page that Next.js keeps
+ * hidden in the background. Such a window can't be seen but makes everything else on the page
+ * unclickable, so the exam screen would not respond until a reload (bug found 29 Nov 2026: the Full
+ * tests start window). Runs when an exam screen opens; only windows nobody can see are closed.
+ */
+export function useCloseHiddenDialogs() {
+  useEffect(() => {
+    for (const d of document.querySelectorAll<HTMLDialogElement>("dialog[open]")) {
+      const seen = typeof d.checkVisibility === "function" ? d.checkVisibility() : d.getClientRects().length > 0;
+      if (!seen) d.close();
+    }
+  }, []);
+}
+
 /** Where highlights can go: the passage, and the question itself. */
 type Area = "passage" | "prompt";
 const AREAS: Area[] = ["passage", "prompt"];

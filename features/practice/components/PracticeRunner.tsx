@@ -30,6 +30,7 @@ import {
   TypedAnswer,
   useHighlights,
   useMathTools,
+  useCloseHiddenDialogs,
   useMounted,
   type CheckFeedback,
   type MapItem,
@@ -111,6 +112,7 @@ export function PracticeRunner({
   const [exiting, setExiting] = useState<null | "save" | "delete">(null);
   const mainRef = useRef<HTMLElement>(null);
   const mounted = useMounted();
+  useCloseHiddenDialogs();
   const subject = isSubjectSlug(state.subject) ? SUBJECTS[state.subject] : null;
   const math = useMathTools({
     calculator: subject?.tools.includes("calculator") ?? false,

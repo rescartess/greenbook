@@ -28,6 +28,7 @@ import {
   TypedAnswer,
   useHighlights,
   useMathTools,
+  useCloseHiddenDialogs,
   useMounted,
   type MapItem,
 } from "@/core/question";
@@ -123,6 +124,7 @@ export function TestRunner({
   };
   const mainRef = useRef<HTMLElement>(null);
   const mounted = useMounted();
+  useCloseHiddenDialogs();
   // ---- clock: the server's deadline, corrected for this computer's clock ----
   const [offset] = useState(
     () => new Date(module.serverNow).getTime() - Date.now(),
