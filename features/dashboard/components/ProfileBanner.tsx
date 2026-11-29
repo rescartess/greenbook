@@ -51,15 +51,18 @@ export function ProfileBanner({
         )}
       </span>
       <div className="min-w-0">
-        <p className="truncate text-[26px] leading-tight text-ink decoration-2 underline-offset-4 group-hover:underline sm:text-[30px]">{name}</p>
+        {/* Long names take a second line (and a slightly smaller size beside the stats) rather than being cut short. */}
+        <p title={name} className="line-clamp-2 text-[26px] leading-tight text-ink decoration-2 underline-offset-4 [overflow-wrap:anywhere] group-hover:underline sm:text-[30px] xl:max-2xl:text-[24px]">{name}</p>
         {banner.joined ? <p className="mt-1 text-[13px] text-graphite">Joined {joinedText(banner.joined)}</p> : null}
       </div>
     </>
   );
   return (
     <div className="grid gap-4 lg:col-span-2">
-      <section className="grid gap-6 rounded-[14px] bg-paper p-5 font-mono sm:p-7 lg:grid-cols-[minmax(0,1.15fr)_auto_minmax(0,0.9fr)_auto_minmax(0,1.1fr)] lg:gap-8">
-        <div className="min-w-0">
+      {/* Three columns need about 1000 px. On small laptops (1024 to 1279 px wide, next to the side menu) the photo and
+          name take a row of their own, with the numbers and the bio under them; side by side the name was cut to "res…". */}
+      <section className="grid gap-6 rounded-[14px] bg-paper p-5 font-mono sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[minmax(0,1.15fr)_auto_minmax(0,0.9fr)_auto_minmax(0,1.1fr)]">
+        <div className="min-w-0 lg:max-xl:col-span-3">
           {profileHref ? (
             <Link href={profileHref} title="Profile settings" className="group flex items-center gap-4 rounded-[12px] outline-offset-4">
               {identity}
@@ -69,7 +72,7 @@ export function ProfileBanner({
           )}
           <div className="mt-6 flex items-center gap-3 text-[14px] tabular-nums">
             <span className="text-[18px] text-ink">{score ? score.value : "–"}</span>
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-mist" role="img" aria-label={score ? `Latest score ${score.value} of 800` : "No full test yet"}>
+            <div className="h-2 min-w-10 flex-1 overflow-hidden rounded-full bg-mist" role="img" aria-label={score ? `Latest score ${score.value} of 800` : "No full test yet"}>
               <div className="h-full rounded-full bg-pine" style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }} />
             </div>
             <span className="text-graphite">
@@ -78,7 +81,7 @@ export function ProfileBanner({
           </div>
         </div>
 
-        <Divider />
+        <Divider wideOnly />
 
         <dl className="grid content-center gap-4">
           <Stat label="time practicing" value={practiceTime(banner.seconds)} />
@@ -111,8 +114,8 @@ export function ProfileBanner({
   );
 }
 
-function Divider() {
-  return <span aria-hidden="true" className={cn("hidden w-1.5 rounded-full bg-canvas lg:block")} />;
+function Divider({ wideOnly = false }: { wideOnly?: boolean }) {
+  return <span aria-hidden="true" className={cn("hidden w-1.5 rounded-full bg-canvas", wideOnly ? "xl:block" : "lg:block")} />;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
