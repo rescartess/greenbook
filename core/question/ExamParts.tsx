@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTheme } from "@/core/design/theme";
 import type { ActiveHighlight } from "./exam-hooks";
 import { HIGHLIGHT_COLORS, type HighlightColor } from "./highlights";
@@ -830,6 +830,18 @@ export function QuestionMapPopover({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  // Esc closes it, like the Directions panel (keyboard users had no way out but the X; found 30 Nov 2026).
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <div className="fixed bottom-[96px] left-[calc(var(--exam-left,0px)+12px)] right-3 z-40 mx-auto max-w-[760px] font-sans">
       <div
