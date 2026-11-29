@@ -76,18 +76,36 @@ describe("leaderboard", () => {
     expect(b.rows.map((r) => r.id)).toEqual([S1, S3]);
   });
 
-  it("ranks Math separately: English answers don't count there, and ties share a rank", async () => {
+  it("ranks Math separately: only students with Math answers are listed, English time doesn't count", async () => {
     await t.actAs(S3);
     const b = (await t.one<{ b: Board }>(`select public.list_leaderboard('math') b`)).b;
-    expect(b.rows.every((r) => r.correct === 0 && r.rank === 1)).toBe(true);
-    // Equal on correct answers: more time practicing comes first.
-    expect(b.rows.map((r) => r.id)).toEqual([S2, S1, S3]);
+    // Nobody has answered Math yet: the board holds only the caller (migration 0032).
+    expect(b.students).toBe(1);
+    expect(b.rows).toHaveLength(1);
+    expect(b.rows[0]).toMatchObject({ id: S3, rank: 1, correct: 0, seconds: 0, me: true });
+    await t.actAs(S2);
+    const b2 = (await t.one<{ b: Board }>(`select public.list_leaderboard('math') b`)).b;
+    expect(b2.rows.map((r) => r.id)).toEqual([S2]);
+    expect(b2.rows[0]).toMatchObject({ seconds: 0, answered: 0 });
+  });
+
+  it("lists only students who answered in the subject, plus the caller", async () => {
+    await t.actAs(S1);
+    const b = await board();
+    // S3 has no English answers, so S1 sees only S1 and S2.
+    expect(b.students).toBe(2);
+    expect(b.rows.map((r) => r.id)).toEqual([S1, S2]);
+    await t.actAsOwner();
+    await t.addUser("bbbbbbbb-0000-4000-8000-0000000000d5");
+    await t.actAs(S1);
+    // A new student with no English answers is not listed for others either.
+    expect((await board()).students).toBe(2);
   });
 
   it("opens a student's public profile, but not an admin's", async () => {
     await t.actAs(S1);
     const p = (await t.one<{ p: Record<string, unknown> }>(`select public.get_student_profile($1, 'english') p`, [S2])).p;
-    expect(p).toMatchObject({ name: "Aziza", bio: "Faster than light.", rank: 2, correct: 1, students: 3, answered: 4, me: false });
+    expect(p).toMatchObject({ name: "Aziza", bio: "Faster than light.", rank: 2, correct: 1, students: 2, answered: 4, me: false });
     expect(p).not.toHaveProperty("email");
     expect(p).not.toHaveProperty("role");
     const admin = (await t.one<{ p: unknown }>(`select public.get_student_profile($1, 'english') p`, [ADMIN])).p;

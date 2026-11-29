@@ -36,7 +36,7 @@ const banner = async () => (await t.one<{ b: Banner }>(`select public.get_my_ban
 describe("dashboard banner", () => {
   it("starts empty", async () => {
     await t.actAs(S1);
-    expect(await banner()).toMatchObject({ bio: null, seconds: 0, answered: 0, bestScore: null, students: 2 });
+    expect(await banner()).toMatchObject({ bio: null, seconds: 0, answered: 0, bestScore: null, students: 1 });
   });
 
   it("counts answers and time, and ranks students by correct answers in the subject", async () => {
@@ -55,6 +55,7 @@ describe("dashboard banner", () => {
     expect(b.seconds).toBe(25 * 60);
     expect(b.rank).toBe(1);
     await t.actAs(S2);
+    // S2 has no answers yet: counted as the caller, ranked below S1 (only students with answers, plus you).
     expect(await banner()).toMatchObject({ rank: 2, students: 2, seconds: 0, correct: 0 });
     // Math has its own ranking: no one has a Math answer right yet, so both are first.
     const math = (await t.one<{ b: Banner }>(`select public.get_my_banner('math') b`)).b;
