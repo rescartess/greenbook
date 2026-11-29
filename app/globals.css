@@ -1446,6 +1446,164 @@ html[data-theme="dark"] .qt-disc {
   }
 }
 
+/* ---------- Home page as one 3D journey (Journey.tsx, owner request 29 Nov 2026) ----------
+   The screen stays put (sticky stage) while the page scrolls; each part moves through depth. */
+.fp-journey {
+  height: calc((var(--journey-end) + 1) * 100svh);
+  margin-top: -88px;
+}
+@media (min-width: 640px) {
+  .fp-journey {
+    margin-top: -96px;
+  }
+}
+.fp-journey-mark {
+  position: absolute;
+  left: 0;
+  top: calc(var(--at) * 100svh);
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.fp-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  perspective: 1100px;
+  perspective-origin: 50% 46%;
+  background:
+    radial-gradient(60% 50% at 50% 50%, color-mix(in srgb, var(--gb-pine) 10%, transparent), transparent 75%),
+    var(--gb-canvas);
+}
+.fp-stage > .fp-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.fp-station {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 92px 20px 28px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform-origin: 50% 50%;
+}
+@media (min-width: 640px) {
+  .fp-station {
+    padding: 104px 32px 36px;
+  }
+}
+/* Words stay readable when keys drift behind them. */
+.fp-station p,
+.fp-station h1,
+.fp-station h2 {
+  text-shadow: 0 2px 28px color-mix(in srgb, var(--gb-canvas) 85%, transparent);
+}
+.fp-station[data-first] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.fp-station-back {
+  z-index: 1;
+  padding: 0;
+  display: block;
+}
+.fp-station.fp-station-full {
+  padding: 0;
+  display: block;
+}
+.fp-fit {
+  width: 100%;
+  transform: scale(var(--fit, 1));
+  transform-origin: 50% 50%;
+}
+.fp-station-full > .fp-fit {
+  height: 100%;
+}
+/* "Why us?": six tiles on a ring that turns while you scroll. */
+.fp-ring-view {
+  perspective: 1500px;
+  height: clamp(330px, 50svh, 430px);
+  display: flex;
+  justify-content: center;
+}
+.fp-ring {
+  --w: min(84vw, 420px);
+  --r: calc(var(--w) * 0.93);
+  position: relative;
+  width: var(--w);
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--r) * -1)) rotateY(var(--ring-turn, 0deg));
+}
+.fp-ring-item {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(var(--r));
+  backface-visibility: hidden;
+}
+.fp-ring-item > * {
+  height: 100%;
+  box-shadow: 0 30px 70px -30px rgb(0 0 0 / 0.7);
+}
+/* Less motion: the plain page, one part after another. */
+@media (prefers-reduced-motion: reduce) {
+  .fp-journey {
+    height: auto;
+  }
+  .fp-stage {
+    position: relative;
+    height: auto;
+    overflow: visible;
+    perspective: none;
+  }
+  .fp-stage > .fp-scene,
+  .fp-station.fp-station-back {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 100svh;
+  }
+  .fp-station {
+    position: relative;
+    inset: auto;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    padding-block: 72px;
+  }
+  .fp-station.fp-station-full {
+    height: 100svh;
+  }
+  .fp-fit {
+    transform: none;
+  }
+  .fp-ring-view {
+    height: auto;
+    perspective: none;
+  }
+  .fp-ring {
+    width: auto;
+    height: auto;
+    transform: none;
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+  .fp-ring-item {
+    position: relative;
+    transform: none;
+  }
+}
+
 /* The hanging pass in the closing banner (HangingPass). */
 .fp-pass-box {
   --cord: 64px;

@@ -1,27 +1,34 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { JOURNEY_END, PATH_STOPS } from "./path";
 
 /**
- * The home page's 3D hero (owner request 28 Nov 2026: "3D moving, premium, cold, mysterious", ideas from a
- * reference video). Answer keys (A, B, C, D, ✓ and blanks) fly in and lock into a sphere around a chrome Q,
- * our logo; two thin orbits carry a particle each, like the logo's. The pointer pushes keys out, a press
- * sinks one and sends a ripple, and scrolling away scatters them. Plain three.js, loaded only on the home page.
+ * The home page's 3D world (owner request 28 Nov 2026: "3D moving, premium, cold, mysterious"; 29 Nov 2026:
+ * "you move inside, outside or sideways as if you are moving in a 3D place ... completely rebuild it into 3D").
+ * At the start, answer keys (A, B, C, D, ✓ and blanks) fly in and lock into a sphere around a chrome Q, our
+ * logo; the pointer pushes keys out and a press sinks one and sends a ripple. Scrolling flies the camera into
+ * the sphere (the keys burst around you), out the other side and on through space, swinging left and right
+ * past drifting answer keys and dust, through chrome rings, to a big chrome Q at the end. Plain three.js,
+ * loaded only on the home page.
  */
 
-export type HeroColors = { accent: string; ink: string };
+export type HeroColors = { accent: string; ink: string; bg: string };
 export type HeroOptions = { reducedMotion: boolean; small: boolean; font: string };
 export type HeroEngine = {
-  /** Where the sphere should sit, in pixels inside the canvas box (its centre and diameter). */
+  /** Where the sphere should sit at the start, in pixels inside the canvas box (its centre and diameter). */
   place(cx: number, cy: number, size: number): void;
   resize(width: number, height: number): void;
   pointer(x: number | null, y?: number): boolean;
   press(x: number, y: number): boolean;
-  scroll(progress: number): void;
+  /** How far along the journey the page is, in stations (0 = the start). */
+  travel(u: number): void;
   colors(c: HeroColors): void;
   running(on: boolean): void;
   dispose(): void;
 };
+
+export { JOURNEY_END, PATH_STOPS } from "./path";
 
 const GLYPHS = ["", "A", "B", "C", "D", "✓"] as const;
 const RADIUS = 3;
@@ -99,7 +106,10 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
   scene.environment = envTex;
   scene.environmentIntensity = 0.55;
 
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  // Far things fade into the page's dark (the fog takes the page's own background color).
+  scene.fog = new THREE.Fog(0x0b101c, 24, 78);
+
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 160);
   const CAM_Z = 16;
   camera.position.set(0, 0, CAM_Z);
 
@@ -214,6 +224,135 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
     return m;
   });
 
+  // ---- The journey: a path for the camera, and what floats along it ----
+  const small = opts.small;
+  const FIELD = small ? 130 : 300;
+  const DUST = small ? 700 : 1800;
+  const pathPts: THREE.Vector3[] = [];
+  const pathU: number[] = [];
+  let curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, CAM_Z), new THREE.Vector3(0, 0, 0)]);
+  /** Camera position at journey position u. */
+  const camAt = (u: number, out = new THREE.Vector3()) => {
+    const uu = Math.min(JOURNEY_END, Math.max(0, u));
+    let k = 0;
+    while (k < pathU.length - 2 && uu > pathU[k + 1]) k++;
+    const local = (uu - pathU[k]) / Math.max(1e-6, pathU[k + 1] - pathU[k]);
+    return curve.getPoint(Math.min(1, (k + Math.min(1, Math.max(0, local))) / (pathPts.length - 1)), out);
+  };
+
+  // Drifting answer keys along the way (their own instanced meshes, same look as the sphere's keys).
+  const fieldBodies = new THREE.InstancedMesh(bodyGeo, bodyMat, FIELD);
+  scene.add(fieldBodies);
+  type Floater = { u: number; off: THREE.Vector3; q: THREE.Quaternion; axis: THREE.Vector3; speed: number; scale: number; glyph: number; slot: number; tone: number };
+  const floaters: Floater[] = [];
+  const fieldCounts = new Array(GLYPHS.length).fill(0);
+  for (let i = 0; i < FIELD; i++) {
+    const roll = rng();
+    const glyph = roll < 0.35 ? 0 : roll < 0.9 ? 1 + Math.floor(rng() * 4) : 5;
+    const ang = rng() * Math.PI * 2;
+    const rad = 2.6 + Math.pow(rng(), 0.8) * 10;
+    const t = rng();
+    floaters.push({
+      u: 0.9 + rng() * (JOURNEY_END + 0.4 - 0.9),
+      off: new THREE.Vector3(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.75, (rng() - 0.5) * 6),
+      q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rng() * 6, rng() * 6, rng() * 6)),
+      axis: new THREE.Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5).normalize(),
+      speed: (0.15 + rng() * 0.5) * (rng() < 0.5 ? -1 : 1),
+      scale: 0.7 + rng() * 1.1,
+      glyph,
+      slot: fieldCounts[glyph]++,
+      tone: t < 0.62 ? 0 : t < 0.86 ? 1 : 2,
+    });
+  }
+  const fieldGlyphs = GLYPHS.map((_, gi) => {
+    if (gi === 0 || fieldCounts[gi] === 0) return null;
+    const m = new THREE.InstancedMesh(glyphGeo, new THREE.MeshBasicMaterial({ map: textures[gi], transparent: true, depthWrite: false, toneMapped: false, fog: true }), fieldCounts[gi]);
+    scene.add(m);
+    return m;
+  });
+  const fieldBase = floaters.map(() => new THREE.Vector3());
+
+  // Dust: tiny lights in a long tube around the path, for depth.
+  const dustGeo = new THREE.BufferGeometry();
+  const dustPos = new Float32Array(DUST * 3);
+  dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+  const dustMat = new THREE.PointsMaterial({ size: small ? 0.07 : 0.055, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+  const dust = new THREE.Points(dustGeo, dustMat);
+  scene.add(dust);
+  const dustSeed = Array.from({ length: DUST }, () => [rng() * (JOURNEY_END + 1.2) - 0.4, rng() * Math.PI * 2, 1.2 + rng() * 16, (rng() - 0.5) * 8]);
+
+  // Chrome rings the camera flies through, one between each pair of stops.
+  const gateGeo = new THREE.TorusGeometry(3.3, 0.045, 10, 160);
+  const gateMat = new THREE.MeshPhysicalMaterial({ color: 0xd7dde7, metalness: 1, roughness: 0.2, clearcoat: 1 });
+  const gateU = [0.95, 2.1, 3.9, 5.4, 6.55];
+  const gates = gateU.map((u, i) => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(gateGeo, gateMat));
+    const bead = new THREE.Mesh(beadGeo, glowMat);
+    bead.scale.setScalar(1.6);
+    g.add(bead);
+    scene.add(g);
+    return { g, u, bead, phase: i * 1.7 };
+  });
+
+  // At the end: the Q again, big, with its orbits.
+  const endQ = new THREE.Group();
+  const endRing = new THREE.Mesh(ringGeo, chrome);
+  const endTail = new THREE.Mesh(tailGeo, chrome);
+  endTail.position.copy(tail.position);
+  endTail.rotation.copy(tail.rotation);
+  endQ.add(endRing, endTail);
+  const endOrbits = [new THREE.Euler(1.3, 0.4, 0.1), new THREE.Euler(1.8, -0.5, -0.5)].map((rot) => {
+    const g = new THREE.Group();
+    g.rotation.copy(rot);
+    g.add(new THREE.Mesh(orbitGeo, orbitMat));
+    g.scale.setScalar(0.62);
+    endQ.add(g);
+    return g;
+  });
+  endQ.scale.setScalar(2.1);
+  scene.add(endQ);
+
+  const lookAt = new THREE.Vector3();
+  const tmpV = new THREE.Vector3();
+  const tmpV2 = new THREE.Vector3();
+  const buildPath = () => {
+    const c = world.position;
+    const sc = world.scale.x;
+    pathPts.length = 0;
+    pathU.length = 0;
+    const push = (u: number, x: number, y: number, z: number) => {
+      pathU.push(u);
+      pathPts.push(new THREE.Vector3(x, y, z));
+    };
+    push(0, 0, 0, CAM_Z);
+    push(0.38, c.x * 0.75, c.y * 0.75, c.z + 6 * sc);
+    push(0.72, c.x, c.y, c.z); // through the middle of the sphere
+    let z = c.z - 10;
+    PATH_STOPS.forEach((st, i) => {
+      z -= i === 0 ? 4 : 17;
+      push(st.u, st.side * 3.2, i % 2 ? 0.7 : -0.5, z);
+    });
+    push(JOURNEY_END + 0.6, PATH_STOPS[PATH_STOPS.length - 1].side * 2.4, 0.2, z - 8);
+    curve = new THREE.CatmullRomCurve3(pathPts, false, "catmullrom", 0.35);
+    floaters.forEach((f, i) => fieldBase[i].copy(camAt(f.u, tmpV)).add(f.off));
+    dustSeed.forEach(([u, ang, rad, dz], i) => {
+      camAt(u, tmpV);
+      dustPos[i * 3] = tmpV.x + Math.cos(ang) * rad;
+      dustPos[i * 3 + 1] = tmpV.y + Math.sin(ang) * rad * 0.7;
+      dustPos[i * 3 + 2] = tmpV.z + dz;
+    });
+    dustGeo.attributes.position.needsUpdate = true;
+    dustGeo.computeBoundingSphere();
+    gates.forEach((gt) => {
+      camAt(gt.u, tmpV);
+      gt.g.position.copy(tmpV);
+      gt.g.lookAt(camAt(gt.u + 0.05, tmpV2));
+    });
+    camAt(JOURNEY_END, tmpV);
+    endQ.position.set(tmpV.x + PATH_STOPS[PATH_STOPS.length - 1].side * 3.6, tmpV.y + 0.4, tmpV.z - 17);
+  };
+
   // ---- Colors ----
   const tones = [new THREE.Color(0x15171c), new THREE.Color(0xe7eaef), new THREE.Color(0x4f6bff)];
   const glyphOn = [new THREE.Color(0xe7eaef), new THREE.Color(0x15171c), new THREE.Color(0xffffff)];
@@ -232,11 +371,19 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
     keys.forEach(paint);
     if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
     glyphMeshes.forEach((m) => m?.instanceColor && (m.instanceColor.needsUpdate = true));
+    floaters.forEach((f, i) => {
+      fieldBodies.setColorAt(i, tones[f.tone]);
+      fieldGlyphs[f.glyph]?.setColorAt(f.slot, glyphOn[f.tone]);
+    });
+    if (fieldBodies.instanceColor) fieldBodies.instanceColor.needsUpdate = true;
+    fieldGlyphs.forEach((m) => m?.instanceColor && (m.instanceColor.needsUpdate = true));
   };
 
   // ---- State ----
   let width = 1;
   let height = 1;
+  let u = 0;
+  /** The sphere's part of the journey: 0 at the start, 1 once the camera is through it. */
   let scrollP = 0;
   let pointerLocal: THREE.Vector3 | null = null;
   let tiltX = 0;
@@ -245,7 +392,16 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
   let tiltTY = 0;
   let spinY = 0.6;
   const ripples: { normal: THREE.Vector3; t0: number }[] = [];
-  const clock = new THREE.Clock();
+  // seconds since the last frame (three.js's Clock is deprecated)
+  let last = performance.now();
+  const clock = {
+    getDelta() {
+      const now = performance.now();
+      const d = (now - last) / 1000;
+      last = now;
+      return d;
+    },
+  };
   let elapsed = opts.reducedMotion ? 10 : 0;
   let raf = 0;
   let on = false;
@@ -302,8 +458,17 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
       o.bead.position.set(Math.cos(t) * 4.25, Math.sin(t) * 4.25, 0);
     });
 
-    const explode = smooth(0.04, 0.85, scrollP);
-    camera.position.z = CAM_Z - scrollP * 3.5;
+    const explode = smooth(0.12, 0.8, scrollP);
+    // The camera: on its path, looking straight ahead at the start, then a little ahead along the path.
+    camAt(u, camera.position);
+    camAt(u + 0.35, lookAt);
+    lookAt.z -= 4;
+    tmpV.copy(camera.position).add(new THREE.Vector3(0, 0, -10));
+    lookAt.lerp(tmpV, 1 - smooth(0.02, 0.4, u));
+    // a slow sway, so standing still is never quite still
+    lookAt.x += Math.sin(elapsed * 0.25) * 0.25 * motion * smooth(0.5, 1.2, u);
+    lookAt.y += Math.cos(elapsed * 0.2) * 0.18 * motion * smooth(0.5, 1.2, u);
+    camera.lookAt(lookAt);
     let recolor = false;
 
     for (let i = 0; i < n; i++) {
@@ -348,9 +513,39 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
     if (recolor) applyColors();
     while (ripples.length && elapsed - ripples[0].t0 > 3) ripples.shift();
 
+    // the far world only matters once the journey starts
+    const far = u > 0.05;
+    fieldBodies.visible = far;
+    dust.visible = true;
+    if (far) {
+      floaters.forEach((f, i) => {
+        quat.copy(f.q).premultiply(spinQ.setFromAxisAngle(f.axis, elapsed * f.speed * motion));
+        pos.copy(fieldBase[i]);
+        pos.y += Math.sin(elapsed * 0.4 + i) * 0.25 * motion;
+        tmpV2.setScalar(f.scale);
+        m4.compose(pos, quat, tmpV2);
+        fieldBodies.setMatrixAt(i, m4);
+        fieldGlyphs[f.glyph]?.setMatrixAt(f.slot, m4.multiply(lift));
+      });
+      fieldBodies.instanceMatrix.needsUpdate = true;
+      fieldGlyphs.forEach((m) => m && (m.instanceMatrix.needsUpdate = true));
+    }
+    fieldGlyphs.forEach((m) => m && (m.visible = far));
+    gates.forEach((gt) => {
+      const a = elapsed * 0.35 * motion + gt.phase;
+      gt.bead.position.set(Math.cos(a) * 3.3, Math.sin(a) * 3.3, 0);
+      gt.g.rotateZ(dt * 0.05 * motion);
+    });
+    endQ.rotation.y = Math.sin(elapsed * 0.3) * 0.6 * motion;
+    endQ.rotation.x = Math.sin(elapsed * 0.2) * 0.15 * motion;
+    endOrbits.forEach((o, i) => (o.rotation.z += dt * (i ? -0.15 : 0.2) * motion));
+    // the sphere stays lit and turning only while it can be seen
+    world.visible = u < 1.6;
+
     renderer.render(scene, camera);
   };
 
+  buildPath();
   applyColors();
 
   const engine: HeroEngine = {
@@ -367,6 +562,7 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
       const viewW = viewH * camera.aspect;
       world.position.set((cx / width - 0.5) * viewW, -(cy / height - 0.5) * viewH, 0);
       world.scale.setScalar(((size / height) * viewH) / SPAN);
+      buildPath();
       if (!on) frame();
     },
     pointer(x, y) {
@@ -401,17 +597,20 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
       if (!on) frame();
       return true;
     },
-    scroll(p) {
-      scrollP = p;
+    travel(next) {
+      u = Math.max(0, next);
+      scrollP = Math.min(1, u / 0.85);
       if (!on) frame();
     },
-    colors({ accent, ink }) {
+    colors({ accent, ink, bg }) {
       const a = new THREE.Color(accent);
       tones[2].copy(a);
       glyphOn[2].set(ink);
       particleLight.color.copy(a);
       glowMat.color.copy(a).lerp(new THREE.Color(0xffffff), 0.35);
       rim.color.copy(a);
+      dustMat.color.copy(a).lerp(new THREE.Color(0xffffff), 0.5);
+      if (bg) (scene.fog as THREE.Fog).color.set(bg);
       applyColors();
       if (!on) frame();
     },
@@ -428,8 +627,13 @@ export function createHeroEngine(host: HTMLElement, opts: HeroOptions): HeroEngi
     },
     dispose() {
       engine.running(false);
-      [ringGeo, tailGeo, orbitGeo, beadGeo, bodyGeo, glyphGeo, particle.geometry].forEach((g) => g.dispose());
-      [chrome, glowMat, orbitMat, bodyMat].forEach((m) => m.dispose());
+      [ringGeo, tailGeo, orbitGeo, beadGeo, bodyGeo, glyphGeo, particle.geometry, dustGeo, gateGeo].forEach((g) => g.dispose());
+      [chrome, glowMat, orbitMat, bodyMat, dustMat, gateMat].forEach((m) => m.dispose());
+      fieldGlyphs.forEach((m) => {
+        (m?.material as THREE.Material | undefined)?.dispose();
+        m?.dispose();
+      });
+      fieldBodies.dispose();
       glyphMeshes.forEach((m) => (m?.material as THREE.Material | undefined)?.dispose());
       textures.forEach((t) => t.dispose());
       envTex.dispose();

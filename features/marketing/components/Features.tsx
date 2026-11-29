@@ -86,14 +86,12 @@ export function HeroStack() {
           {BOARD.map(([rank, name, initials, correct, me]) => (
             <li
               key={rank}
-              className={cn(
-                "flex items-center gap-3 rounded-[12px] px-3 py-1.5",
-                me && "bg-pine-tint ring-1 ring-inset ring-pine-soft",
-                rank === 2 && "mt-1 border-t border-hairline pt-2",
-              )}
+              className={cn("flex items-center gap-3 rounded-[12px] px-3 py-1.5", me && "bg-pine-tint ring-1 ring-inset ring-pine-soft", rank === 2 && "mt-1 border-t border-hairline pt-2")}
             >
               <span className={cn("w-4 shrink-0 text-right text-[13px] font-bold tabular-nums", rank <= 3 ? "text-pine" : "text-graphite")}>{rank}</span>
-              <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1 ring-hairline", me ? "fp-avatar" : "bg-mist text-ink-soft")}>{initials}</span>
+              <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1 ring-hairline", me ? "fp-avatar" : "bg-mist text-ink-soft")}>
+                {initials}
+              </span>
               <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
                 {name}
                 {me ? <span className="ml-1.5 text-[11px] font-semibold text-pine">you</span> : null}
@@ -125,7 +123,7 @@ function Route({ big = false }: { big?: boolean }) {
 
 function Tile({ title, line, className, children }: { title: string; line: string; className?: string; children: React.ReactNode }) {
   return (
-    <article className={cn("fp-tile flex flex-col justify-between gap-8 rounded-[24px] border border-hairline bg-paper p-6 sm:p-7", className)}>
+    <article className={cn("fp-tile flex flex-col justify-between gap-6 overflow-hidden rounded-[24px] border border-hairline bg-paper p-6 sm:p-7", className)}>
       <div aria-hidden="true">{children}</div>
       <div>
         <h3 className="text-[26px] font-extrabold leading-[1.05] tracking-[-0.035em] sm:text-[30px]">{title}</h3>
@@ -143,73 +141,71 @@ const MISSED = [
   ["Inferences", "Hard"],
 ];
 
-/** "Why us?": six things the site does, each with a small real piece of it. */
-export function FeatureGrid() {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-      <Tile title="Bluebook. Cloned." line="Same screen. Same tools. Same clock." className="sm:col-span-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {TOOLS.map((t, i) => (
-            <span key={t} className={cn("rounded-[8px] border border-hairline px-3 py-1.5 text-[13px] font-semibold", i === 0 ? "underline decoration-2 underline-offset-[6px]" : "text-ink-soft")}>
-              {t}
-            </span>
-          ))}
-          <span className="ml-auto rounded-[8px] bg-mist px-3 py-1.5 text-[18px] font-bold tabular-nums">31:42</span>
-        </div>
-        <p className="mt-5 font-serif text-[17px] leading-relaxed text-ink-soft">
-          The ants judge distance by <span className="fp-hl rounded-[3px] bg-hl-yellow px-0.5">counting steps</span>, a method that is ______.
-        </p>
-      </Tile>
-
-      <Tile title="Adaptive." line="Module 1 decides Module 2.">
-        <Route big />
-      </Tile>
-
-      <Tile title="200 to 800." line="Every full test, scored.">
-        <p className="text-[44px] font-extrabold leading-none tracking-[-0.04em] tabular-nums">690</p>
-        <div className="mt-4">
-          <ScoreScale value={690} earlier={610} />
-        </div>
-      </Tile>
-
-      <Tile title="College Board questions." line="The official question bank. Credited.">
-        <div className="flex flex-wrap gap-1.5">
-          {TOPICS.map((t) => (
-            <span key={t} className="rounded-full border border-hairline px-3 py-1 text-[13px] text-ink-soft">
-              {t}
-            </span>
-          ))}
-        </div>
-      </Tile>
-
-      <Tile title="Mistakes don’t leave." line="Every miss, saved. Until you fix it.">
-        <ul className="flex flex-col gap-2">
-          {MISSED.map(([topic, level]) => (
-            <li key={topic} className="flex items-center gap-3 rounded-[12px] bg-mist px-3 py-2 text-[14px]">
-              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-incorrect text-[11px] font-bold text-paper">✕</span>
-              <span className="min-w-0 flex-1 truncate font-semibold">{topic}</span>
-              <span className="text-graphite">{level}</span>
-            </li>
-          ))}
-        </ul>
-      </Tile>
-
-      <Tile title="Full tests. By month." line="All of it, or one module." className="sm:col-span-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="flex rounded-[var(--fp-r-btn)] border border-pine-soft bg-pine-tint p-1">
-            {["2024", "2025", "2026"].map((y) => (
-              <span key={y} className={cn("rounded-[var(--fp-r-btn)] px-4 py-1.5 text-[14px] font-extrabold tabular-nums", y === "2025" ? "rp-btn-primary bg-pine text-pine-ink" : "text-pine")}>
-                {y}
-              </span>
-            ))}
+/** "Why us?": six things the site does, each with a small real piece of it (they sit on a turning ring). */
+export function featureTiles() {
+  return [
+    <Tile key="bluebook" title="Bluebook. Cloned." line="Same screen. Same tools. Same clock.">
+      <div className="flex flex-wrap items-center gap-2">
+        {TOOLS.map((t, i) => (
+          <span key={t} className={cn("rounded-[8px] border border-hairline px-3 py-1.5 text-[13px] font-semibold", i === 0 ? "underline decoration-2 underline-offset-[6px]" : "text-ink-soft")}>
+            {t}
           </span>
-          {["Full test", "Module 1 only", "Module 2 only"].map((p, i) => (
-            <span key={p} className={cn("rounded-[10px] border px-3 py-2 text-[14px] font-semibold", i === 0 ? "border-pine-soft" : "border-hairline text-ink-soft")}>
-              {p}
+        ))}
+        <span className="ml-auto rounded-[8px] bg-mist px-3 py-1.5 text-[18px] font-bold tabular-nums">31:42</span>
+      </div>
+      <p className="mt-5 font-serif text-[17px] leading-relaxed text-ink-soft">
+        The ants judge distance by <span className="fp-hl rounded-[3px] bg-hl-yellow px-0.5">counting steps</span>, a method that is ______.
+      </p>
+    </Tile>,
+
+    <Tile key="adaptive" title="Adaptive." line="Module 1 decides Module 2.">
+      <Route big />
+    </Tile>,
+
+    <Tile key="score" title="200 to 800." line="Every full test, scored.">
+      <p className="text-[44px] font-extrabold leading-none tracking-[-0.04em] tabular-nums">690</p>
+      <div className="mt-4">
+        <ScoreScale value={690} earlier={610} />
+      </div>
+    </Tile>,
+
+    <Tile key="sqb" title="College Board questions." line="The official question bank. Credited.">
+      <div className="flex flex-wrap gap-1.5">
+        {TOPICS.map((t) => (
+          <span key={t} className="rounded-full border border-hairline px-3 py-1 text-[13px] text-ink-soft">
+            {t}
+          </span>
+        ))}
+      </div>
+    </Tile>,
+
+    <Tile key="mistakes" title="Mistakes don’t leave." line="Every miss, saved. Until you fix it.">
+      <ul className="flex flex-col gap-2">
+        {MISSED.map(([topic, level]) => (
+          <li key={topic} className="flex items-center gap-3 rounded-[12px] bg-mist px-3 py-2 text-[14px]">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-incorrect text-[11px] font-bold text-paper">✕</span>
+            <span className="min-w-0 flex-1 truncate font-semibold">{topic}</span>
+            <span className="text-graphite">{level}</span>
+          </li>
+        ))}
+      </ul>
+    </Tile>,
+
+    <Tile key="months" title="Full tests. By month." line="All of it, or one module.">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="flex rounded-[var(--fp-r-btn)] border border-pine-soft bg-pine-tint p-1">
+          {["2024", "2025", "2026"].map((y) => (
+            <span key={y} className={cn("rounded-[var(--fp-r-btn)] px-4 py-1.5 text-[14px] font-extrabold tabular-nums", y === "2025" ? "rp-btn-primary bg-pine text-pine-ink" : "text-pine")}>
+              {y}
             </span>
           ))}
-        </div>
-      </Tile>
-    </div>
-  );
+        </span>
+        {["Full test", "Module 1 only", "Module 2 only"].map((p, i) => (
+          <span key={p} className={cn("rounded-[10px] border px-3 py-2 text-[14px] font-semibold", i === 0 ? "border-pine-soft" : "border-hairline text-ink-soft")}>
+            {p}
+          </span>
+        ))}
+      </div>
+    </Tile>,
+  ];
 }
