@@ -30,6 +30,16 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except static files and images.
-  matcher: ["/((?!_next/static|_next/image|icon.svg|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|woff2?)$).*)"],
+  matcher: [
+    // Everything except static files and images.
+    "/((?!_next/static|_next/image|icon.svg|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|woff2?)$).*)",
+    // The app's own areas always pass the gate, whatever the address ends in. Without these lines
+    // "/admin/questions/x.png" counted as an image and skipped the login wall (found 30 Nov 2026).
+    // Keep this list the same as `inApp` above (tests/unit/login-gate.test.ts checks it).
+    "/english/:path*",
+    "/math/:path*",
+    "/admin/:path*",
+    "/test/:path*",
+    "/practice/:path*",
+  ],
 };
