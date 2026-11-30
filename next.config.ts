@@ -15,6 +15,10 @@ const SECURITY_HEADERS = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)" },
 ];
 
+/** Any address Vercel gives the project ("greenbook-alpha.vercel.app", "greenbook-abc123-….vercel.app"). */
+export const VERCEL_HOST = "(?<vercel>.+)\\.vercel\\.app";
+const SITE_URL = "https://www.quantumtest.xyz";
+
 const nextConfig: NextConfig = {
   // Don't announce which framework runs the site ("X-Powered-By: Next.js").
   poweredByHeader: false,
@@ -30,6 +34,13 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
+  // Every Vercel address (greenbook-alpha.vercel.app and the per-build ones) sends visitors to the real
+  // address, keeping the page and query (owner request 30 Nov 2026: Microsoft Edge flagged the old
+  // vercel.app address as unsafe; the site itself is clean). The addresses can't be deleted without
+  // breaking old links, so they point here instead.
+  async redirects() {
+    return [{ source: "/:path*", has: [{ type: "host", value: VERCEL_HOST }], destination: `${SITE_URL}/:path*`, permanent: true }];
   },
 };
 
