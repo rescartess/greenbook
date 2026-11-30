@@ -1,7 +1,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { cn } from "@/core/design/ui";
 import type { QuestionChoice } from "./choices";
-import { questionImageUrl } from "./image";
+import { QuestionPicture } from "./QuestionPicture";
 import { RichLine, RichText } from "./RichText";
 
 export type QuestionContent = {
@@ -94,15 +94,7 @@ export function QuestionView({
                 fillHeight && "@2xl:overflow-y-auto @2xl:overscroll-contain",
               )}
             >
-              {question.image ? (
-                // eslint-disable-next-line @next/next/no-img-element -- stored pictures of any size; no resizing service needed
-                <img
-                  src={questionImageUrl(question.image)}
-                  alt="Table or graph for this question"
-                  className="mb-6 h-auto w-full rounded-md bg-white"
-                  loading="eager"
-                />
-              ) : null}
+              {question.image ? <QuestionPicture path={question.image} /> : null}
               {question.passage?.trim() ? (
                 <RichText source={question.passage} data-passage />
               ) : null}
