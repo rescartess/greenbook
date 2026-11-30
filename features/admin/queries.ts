@@ -156,7 +156,7 @@ export async function getQuestionPreview(
   const { data: q, error } = await supabase
     .from("questions")
     .select(
-      "external_id, subject, type, skill_id, passage, prompt, choices, difficulty, status, version, skills(name, domains(name)), question_answers(correct_answer, explanation), module_questions(position, module_id, modules(module_number, tier, question_sets(id, title)))",
+      "external_id, subject, type, skill_id, passage, prompt, choices, image_path, difficulty, status, version, skills(name, domains(name)), question_answers(correct_answer, explanation), module_questions(position, module_id, modules(module_number, tier, question_sets(id, title)))",
     )
     .eq("external_id", externalId)
     .maybeSingle();
@@ -200,6 +200,8 @@ export async function getQuestionPreview(
       passage: q.passage,
       prompt: q.prompt,
       choices: parseChoices(q.choices),
+      // The picture too: without it the admin saw "In the figure above" with no figure (found 30 Nov 2026).
+      image: q.image_path,
     },
     correctId: q.question_answers?.correct_answer ?? null,
     explanation: q.question_answers?.explanation ?? null,
