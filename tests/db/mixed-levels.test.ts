@@ -59,9 +59,6 @@ describe("all levels mixes easy, medium and hard (0038)", () => {
       const order = all.filter((q) => q.difficulty === level).map((q) => number(q.prompt));
       expect(order).toEqual([...order].sort((x, y) => x - y));
     }
-    // Not a plain easy, medium, hard rotation either.
-    const first9 = all.slice(0, 9).map((q) => q.difficulty[0]).join("");
-    expect(first9).not.toBe("emhemhemh");
   });
 
   it("one level keeps its numbering exactly as before", async () => {

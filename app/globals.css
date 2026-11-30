@@ -159,7 +159,10 @@
 }
 
 /* Exam screens in light mode swap the pine accent for blue, like Bluebook
-   (owner request, 26 Nov 2026). Dark mode keeps the pine colors. */
+   (owner request, 26 Nov 2026). In dark mode they are neutral black and grey with a light
+   blue accent (owner request 30 Nov 2026: "inside the test mode when u press dark mode its
+   green", it should be the black dark mode other sites use). Only exam screens; the rest of
+   the site keeps its own dark colors. */
 .exam {
   --gb-pine: #2e46b8;
   --gb-pine-ink: #ffffff;
@@ -167,17 +170,39 @@
   --gb-pine-tint: #e6ebf5;
 }
 [data-theme="dark"] .exam {
-  --gb-pine: #7fb5a8;
-  --gb-pine-ink: #0f1716;
-  --gb-pine-soft: #4f7f74;
-  --gb-pine-tint: #1b2b28;
+  --gb-paper: #141416;
+  --gb-mist: #1c1c1f;
+  --gb-canvas: #0b0b0c;
+  --gb-ink: #ececee;
+  --gb-ink-soft: #c8c8cd;
+  --gb-graphite: #a1a1a8;
+  --gb-hairline: #2a2a2e;
+  --gb-control: #3a3a3f;
+  --gb-pine: #8ea3ff;
+  --gb-pine-ink: #0b0b0c;
+  --gb-pine-soft: #3e4f8f;
+  --gb-pine-tint: #1d1e24;
+  --gb-wash: rgba(255, 255, 255, 0.08);
+  --gb-mark: rgba(142, 163, 255, 0.4);
+  --gb-glass-bg: rgba(28, 28, 31, 0.6);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .exam {
-    --gb-pine: #7fb5a8;
-    --gb-pine-ink: #0f1716;
-    --gb-pine-soft: #4f7f74;
-    --gb-pine-tint: #1b2b28;
+    --gb-paper: #141416;
+    --gb-mist: #1c1c1f;
+    --gb-canvas: #0b0b0c;
+    --gb-ink: #ececee;
+    --gb-ink-soft: #c8c8cd;
+    --gb-graphite: #a1a1a8;
+    --gb-hairline: #2a2a2e;
+    --gb-control: #3a3a3f;
+    --gb-pine: #8ea3ff;
+    --gb-pine-ink: #0b0b0c;
+    --gb-pine-soft: #3e4f8f;
+    --gb-pine-tint: #1d1e24;
+    --gb-wash: rgba(255, 255, 255, 0.08);
+    --gb-mark: rgba(142, 163, 255, 0.4);
+    --gb-glass-bg: rgba(28, 28, 31, 0.6);
   }
 }
 

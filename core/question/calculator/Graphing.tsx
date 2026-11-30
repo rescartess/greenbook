@@ -892,7 +892,7 @@ function GraphView({
     const ctx = c.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const bg = getComputedStyle(c).getPropertyValue("--gb-paper").trim() || (theme === "dark" ? "#0f1716" : "#ffffff");
+    const bg = getComputedStyle(c).getPropertyValue("--gb-paper").trim() || (theme === "dark" ? "#141416" : "#ffffff");
     const raf = requestAnimationFrame(() => {
       drawn.current = render(ctx, view, size.w, size.h, items, pois, tag, {
         bg,

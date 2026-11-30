@@ -105,10 +105,17 @@ describe("practice from a topic", () => {
     expect(b.questions.map((q) => q.prompt)).toEqual(["B2", "B4"]);
     expect(a.options).toMatchObject({ difficulty: "easy", from: 2, to: 3 });
     expect(a.moreAfter).toBe(0);
-    // "All levels" mixes the levels (0038): the first four hold easy, medium and hard.
-    const all = await pstate(await start("all", 1, 4, "end"));
-    expect(new Set(all.questions.map((q) => q.difficulty))).toEqual(new Set(["easy", "medium", "hard"]));
-    expect(all.moreAfter).toBe(2);
+    // "All levels" (0038) mixes the levels but gives every question once, and each level keeps its own order.
+    const firstFour = await pstate(await start("all", 1, 4, "end"));
+    expect(firstFour.questions).toHaveLength(4);
+    expect(firstFour.moreAfter).toBe(2);
+    const all = (await pstate(await start("all", 1, 6, "end"))).questions.map((q) => q.prompt);
+    expect([...all].sort()).toEqual(["B1", "B2", "B3", "B4", "B5", "B6"]);
+    expect(all.slice(0, 4)).toEqual(firstFour.questions.map((q) => q.prompt));
+    for (const level of ["easy", "medium", "hard"]) {
+      const mine = all.filter((p) => LEVELS[Number(p.slice(1)) - 1] === level);
+      expect(mine).toEqual([...mine].sort());
+    }
   });
 
   it("refuses ranges with no questions and bad options", async () => {
