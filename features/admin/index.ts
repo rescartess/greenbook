@@ -7,5 +7,6 @@ export { AdminQuestionEditPage } from "./components/AdminQuestionEditPage";
 export { AdminNewTestPage, AdminAddQuestionPage, AdminImportPage } from "./components/AdminModulePages";
 export { ImportBookPage } from "./components/ImportBookPage";
 export { BackupPage } from "./components/BackupPage";
+export { PicturesPage } from "./components/PicturesPage";
 export { StudentsPage } from "./components/StudentsPage";
 export { StudentDetailPage } from "./components/StudentDetailPage";

@@ -65,5 +65,6 @@ describe("import files", () => {
     expect(batches([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
     expect(imageType("a/b.webp")).toBe("image/webp");
     expect(imageType("a/b.PNG")).toBe("image/png");
+    expect(imageType("cb/afc3fa59.svg")).toBe("image/svg+xml");
   });
 });

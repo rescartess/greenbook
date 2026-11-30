@@ -630,6 +630,8 @@ export type Database = {
         Returns: undefined
       }
       admin_remove_from_module: { Args: { p_module_id: string; p_question_id: string }; Returns: undefined }
+      admin_replace_picture: { Args: { p_new_path: string; p_question_id: string }; Returns: string }
+      admin_restore_picture: { Args: { p_question_id: string }; Returns: string }
       abandon_test: { Args: { p_attempt_id: string }; Returns: undefined }
       finish_module: { Args: { p_attempt_module_id: string }; Returns: string }
       pause_test: { Args: { p_attempt_module_id: string }; Returns: undefined }

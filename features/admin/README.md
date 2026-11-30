@@ -27,6 +27,8 @@ Writes go through database functions (`supabase/migrations/..._admin_tools.sql`)
 
 ## Backup (28 Nov 2026)
 `/admin/backup`: one button downloads `QuantumTest backup <date>.zip` with every question, answer, explanation, picture, topic and full test (no student data).
+
+`/admin/pictures`: swaps SQB picture crops for College Board's own drawings. "Check pictures" reads our SQB pictures and College Board's question bank in the admin's browser and shows ours next to theirs; "Swap" uploads each drawing to `question-images/cb/` and points the question at it (`admin_replace_picture`, migration 0037, which writes down the old path); "Put the old pictures back" undoes it (`admin_restore_picture`). Logic: `cb-pictures.ts` (tested), `svg-dom.ts` (browser step). Wording and answers are never touched.
 - `<Subject> topics (QuantumTest).json`, `<Subject> topics (SQB).json`, `<Subject> full tests.json`: import files that `/admin/import` loads back (topics first, then tests; tests come back hidden, publish the ones listed in manifest.json).
 - `raw.json`: the exact rows (ids, drafts, questions in no set). `manifest.json`: counts and what was published. `README.txt`: restore steps.
 - `backup.ts` arranges the rows (tested in `backup.test.ts`, which also checks the files pass the import checker); `BackupPanel.tsx` reads the tables 1,000 rows at a time, copies the pictures and zips with fflate.

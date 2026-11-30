@@ -144,5 +144,6 @@ export function batches<T>(list: readonly T[], size: number): T[][] {
 /** "image/webp" for "x.webp", and so on. */
 export function imageType(path: string): string {
   const ext = path.split(".").pop()?.toLowerCase();
+  if (ext === "svg") return "image/svg+xml";
   return ext === "png" ? "image/png" : ext === "jpg" || ext === "jpeg" ? "image/jpeg" : "image/webp";
 }

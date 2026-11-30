@@ -13,9 +13,10 @@ const LINKS = [
   },
   { href: "/admin/import", label: "Import", match: (p: string) => p.startsWith("/admin/import") },
   { href: "/admin/backup", label: "Backup", match: (p: string) => p.startsWith("/admin/backup") },
+  { href: "/admin/pictures", label: "Pictures", match: (p: string) => p.startsWith("/admin/pictures") },
 ];
 
-/** The admin's main menu: Students, Tests, Import, Backup. */
+/** The admin's main menu: Students, Tests, Import, Backup, Pictures. */
 export function AdminNav() {
   return <AdminNavLinks path={usePathname()} />;
 }
