@@ -78,6 +78,11 @@ export async function saveAvatar(formData: FormData): Promise<ProfileFormState &
   const { supabase, id } = await userId();
   if (!id) return { ok: false, message: "Log in again to save." };
   const { data: before } = await supabase.from("profiles").select("avatar_path").eq("id", id).maybeSingle();
+  // The database keeps at most 3 files per student (migration 0035). Clear leftovers from a save that was
+  // cut short, so an honest student never runs into that limit: everything except the photo in use goes.
+  const { data: files } = await supabase.storage.from("avatars").list(id);
+  const leftovers = (files ?? []).map((f) => `${id}/${f.name}`).filter((p) => p !== before?.avatar_path);
+  if (leftovers.length > 0) await supabase.storage.from("avatars").remove(leftovers);
   const path = `${id}/${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}.${ext}`;
   const up = await supabase.storage.from("avatars").upload(path, file, { contentType: file.type });
   if (up.error) return { ok: false, message: "The photo couldn’t be uploaded. Try again." };
