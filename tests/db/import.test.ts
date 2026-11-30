@@ -72,6 +72,7 @@ describe("importing a book", () => {
     await t.actAs(S1);
     const id = (await t.one<{ id: string }>(`select public.start_topic_practice($1, 'all', 1, 3, 'each', null) id`, [topic])).id;
     const s = (await t.one<{ s: { questions: { image: string | null }[] } }>(`select public.get_practice_state($1) s`, [id])).s;
-    expect(s.questions.map((q) => q.image)).toEqual(["dovudprep/ii/001.webp", null, null]);
+    // The order of "all" mixes levels (0038); what matters here is that the picture comes along.
+    expect(s.questions.map((q) => q.image).sort()).toEqual(["dovudprep/ii/001.webp", null, null].sort());
   });
 });

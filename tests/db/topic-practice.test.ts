@@ -89,7 +89,8 @@ describe("topics", () => {
     const [b] = await topics();
     expect(b).toMatchObject({ title: "Boundaries", easy: 3, medium: 2, hard: 1, done: 0, open: 0 });
     const topic = (await t.one<{ t: { items: { d: string; r: string | null }[] } }>(`select public.get_topic($1) t`, [boundaries])).t;
-    expect(topic.items.map((i) => i.d)).toEqual(LEVELS.slice(0, 6));
+    // Same six questions; "all" lists them with the levels mixed (0038).
+    expect(topic.items.map((i) => i.d).sort()).toEqual(LEVELS.slice(0, 6).sort());
     expect(JSON.stringify(topic)).not.toContain("B1");
   });
 });
@@ -104,8 +105,9 @@ describe("practice from a topic", () => {
     expect(b.questions.map((q) => q.prompt)).toEqual(["B2", "B4"]);
     expect(a.options).toMatchObject({ difficulty: "easy", from: 2, to: 3 });
     expect(a.moreAfter).toBe(0);
+    // "All levels" mixes the levels (0038): the first four hold easy, medium and hard.
     const all = await pstate(await start("all", 1, 4, "end"));
-    expect(all.questions.map((q) => q.prompt)).toEqual(["B1", "B2", "B3", "B4"]);
+    expect(new Set(all.questions.map((q) => q.difficulty))).toEqual(new Set(["easy", "medium", "hard"]));
     expect(all.moreAfter).toBe(2);
   });
 
