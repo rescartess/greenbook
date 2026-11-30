@@ -1009,28 +1009,9 @@ html[data-design="winter"] .fp-dial {
   box-shadow: 0 0 5px currentColor;
   animation: wm-twinkle 2.4s ease-in-out infinite;
 }
-/* Snow: falls slowly and sways. */
-@keyframes wm-fall {
-  from { transform: translate3d(0, -6vh, 0); }
-  to { transform: translate3d(0, 106vh, 0); }
-}
-@keyframes wm-sway {
-  0%, 100% { translate: -10px 0; }
-  50% { translate: 10px 0; }
-}
+/* Snow: drawn on one canvas by core/shell/snow.tsx (falls, drifts from the pointer, piles up). */
 .wm-snowfall {
   z-index: 30;
-}
-.wm-flake {
-  position: absolute;
-  top: 0;
-  border-radius: 999px;
-  background: var(--wm-snow);
-  box-shadow: 0 0 2px var(--wm-snow-edge);
-  animation-name: wm-fall, wm-sway;
-  animation-timing-function: linear, ease-in-out;
-  animation-iteration-count: infinite, infinite;
-  will-change: transform;
 }
 /* Fireworks: twelve rays shoot out, then fade. */
 .wm-burst {
@@ -1877,4 +1858,57 @@ html[data-theme="dark"] .qt-disc {
 }
 .qt-calc .qt-table {
   table-layout: fixed;
+}
+
+/* Switching designs turns the page like a book (core/design/theme.ts, owner request 30 Nov 2026).
+   Only while `data-page-turn` is on <html>, so no other page change is touched. The old page
+   swings away from its left edge, shading as it turns; the new design waits underneath and
+   brightens as it is revealed. */
+html[data-page-turn]::view-transition-group(root) {
+  animation-duration: 0.9s;
+}
+html[data-page-turn]::view-transition-image-pair(root) {
+  isolation: auto;
+}
+html[data-page-turn]::view-transition-old(root) {
+  z-index: 2;
+  transform-origin: 0 50%;
+  mix-blend-mode: normal;
+  animation: qt-page-turn 0.9s cubic-bezier(0.6, 0.02, 0.32, 1) both;
+}
+html[data-page-turn]::view-transition-new(root) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  animation: qt-page-under 0.9s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+@keyframes qt-page-turn {
+  0% {
+    transform: perspective(2400px) rotateY(0deg);
+    filter: brightness(1);
+    box-shadow: 0 0 0 rgb(0 0 0 / 0);
+  }
+  35% {
+    box-shadow: 24px 0 60px rgb(0 0 0 / 0.35);
+  }
+  100% {
+    transform: perspective(2400px) rotateY(-92deg);
+    filter: brightness(0.55);
+    box-shadow: 40px 0 80px rgb(0 0 0 / 0.2);
+  }
+}
+@keyframes qt-page-under {
+  from {
+    filter: brightness(0.72);
+    transform: scale(0.985);
+  }
+  to {
+    filter: brightness(1);
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-page-turn]::view-transition-old(root),
+  html[data-page-turn]::view-transition-new(root) {
+    animation: none;
+  }
 }

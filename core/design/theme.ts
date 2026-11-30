@@ -56,13 +56,44 @@ export function useDesign(): { design: Design; setDesign: (d: Design) => void } 
   const design = useSyncExternalStore<Design>(subscribeDesign, currentDesign, () => "default");
   const setDesign = (next: Design) => {
     const root = document.documentElement;
-    if (next === "default") root.removeAttribute("data-design");
-    else root.setAttribute("data-design", next);
+    const apply = () => {
+      if (next === "default") root.removeAttribute("data-design");
+      else root.setAttribute("data-design", next);
+    };
     try {
       localStorage.setItem("design", next);
     } catch {
       // Storage can be blocked (private mode); the design still changes for this visit.
     }
+    turnPage(next === currentDesign() ? null : apply);
   };
   return { design, setDesign };
+}
+
+/**
+ * Switching designs turns the page like a book (owner request 30 Nov 2026: "a smooth animation,
+ * almost like a page opening"): the browser takes a picture of the page, the new design is put in
+ * place underneath, and the old picture swings away from its left edge (CSS: `data-page-turn` in
+ * globals.css). Browsers without page transitions, and people who ask for less motion, get the new
+ * design at once. While the page turns (under a second) the page doesn't take clicks.
+ */
+function turnPage(change: (() => void) | null) {
+  if (!change) return;
+  const root = document.documentElement;
+  const doc = document as Document & { startViewTransition?: (update: () => void) => { finished: Promise<void> } };
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (typeof doc.startViewTransition !== "function" || calm || root.hasAttribute("data-page-turn")) {
+    change();
+    return;
+  }
+  root.setAttribute("data-page-turn", "");
+  try {
+    doc
+      .startViewTransition(change)
+      .finished.catch(() => {})
+      .finally(() => root.removeAttribute("data-page-turn"));
+  } catch {
+    root.removeAttribute("data-page-turn");
+    change();
+  }
 }

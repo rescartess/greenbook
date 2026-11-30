@@ -42,7 +42,7 @@ export function SideNav({
 }) {
   const { subject, activePath } = useNavState();
   return (
-    <aside className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col border-r border-hairline bg-paper px-2 pb-5 pt-7 sm:flex nav:w-[248px] nav:px-3">
+    <aside data-snow-wall className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col border-r border-hairline bg-paper px-2 pb-5 pt-7 sm:flex nav:w-[248px] nav:px-3">
       <Link
         href={`/${subject}/dashboard`}
         aria-label="QuantumTest dashboard"
@@ -155,6 +155,7 @@ export function BottomTabs() {
   return (
     <nav
       aria-label="Main"
+      data-snow-floor
       className="fixed inset-x-0 bottom-0 z-30 flex border-t border-hairline bg-paper px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 sm:hidden"
     >
       {ENABLED_FEATURES.map((f) => {
@@ -182,6 +183,6 @@ export function BottomTabs() {
 /** Shown while the side panel loads: the same panel, without links. */
 export function SideNavPlaceholder() {
   return (
-    <aside aria-hidden="true" className="sticky top-0 hidden h-dvh w-16 shrink-0 border-r border-hairline bg-paper sm:block nav:w-[248px]" />
+    <aside aria-hidden="true" data-snow-wall className="sticky top-0 hidden h-dvh w-16 shrink-0 border-r border-hairline bg-paper sm:block nav:w-[248px]" />
   );
 }

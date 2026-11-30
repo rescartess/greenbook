@@ -1,11 +1,13 @@
 import type { CSSProperties } from "react";
 import { cn } from "@/core/design/ui";
+import { Snowfall } from "./snow";
 import { Sticker } from "./stickers";
 
 /**
  * Winter design (owner request 28 Nov 2026: Christmas and New Year, balanced): a garland of lights
  * along the top, slow snow, a few stickers in the wide margins (tree, gifts, snowman, deer, Santa,
- * Snegurochka), fireworks and a snowy village on the home page. Everything here carries `wm-only`,
+ * Snegurochka), fireworks and a snowy village on the home page. The snow (snow.tsx) can be pushed
+ * around and piles up along the bottom. Everything here carries `wm-only`,
  * so it exists only in the Winter design, and it all stops moving for people who ask for less motion
  * (globals.css). Decoration only: hidden from screen readers.
  */
@@ -41,26 +43,6 @@ export function Lights({ className }: { className?: string }) {
           <span className="wm-bulb block h-[10px] w-[7px] rounded-b-full rounded-t-[3px]" style={{ background: b.color, color: b.color, animationDelay: b.delay }} />
         </span>
       ))}
-    </div>
-  );
-}
-
-/** Slow snow falling behind everything. Fewer flakes on phones. */
-export function Snowfall({ count = 28 }: { count?: number }) {
-  return (
-    <div aria-hidden="true" className="wm-only wm-snowfall pointer-events-none fixed inset-0 overflow-hidden">
-      {Array.from({ length: count }, (_, i) => {
-        const size = 3 + Math.round(seeded(i, 1) * 5);
-        const style = {
-          left: `${Math.round(seeded(i, 2) * 1000) / 10}%`,
-          width: size,
-          height: size,
-          animationDuration: `${12 + Math.round(seeded(i, 3) * 14)}s, ${3 + Math.round(seeded(i, 4) * 4)}s`,
-          animationDelay: `${-Math.round(seeded(i, 5) * 26)}s, ${-Math.round(seeded(i, 6) * 6)}s`,
-          opacity: 0.35 + Math.round(seeded(i, 8) * 45) / 100,
-        } as CSSProperties;
-        return <span key={i} className={cn("wm-flake", i >= 14 && "hidden sm:block")} style={style} />;
-      })}
     </div>
   );
 }
