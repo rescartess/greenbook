@@ -1,5 +1,5 @@
 import { cn } from "@/core/design/ui";
-import { ScoreScale } from "@/core/shell";
+import { avatarUrl, ScoreScale } from "@/core/shell";
 
 /**
  * The home page's product pieces (owner request 28 Nov 2026: the founder's photos came off the home page,
@@ -7,10 +7,34 @@ import { ScoreScale } from "@/core/shell";
  * are a sample student's, marked as a sample for screen readers. Desmos is not shown until its key is set.
  */
 
+/**
+ * The owner's own name and photo on the hero card (owner request 1 Dec 2026: "put my own profile there,
+ * my name and my profile photo"; it was the sample student "Aziza K."). The photo is the one on the owner's
+ * profile, loaded from the public "avatars" bucket, so it is not copied into this public repo. Changing the
+ * photo on the profile page gives it a new file name: update OWNER_PHOTO then, or the initials show instead.
+ * The numbers, bio and rank on the card are still a sample.
+ */
+export const OWNER_NAME = "rescartess";
+const OWNER_INITIALS = "R";
+const OWNER_PHOTO = avatarUrl("66d69f33-a69a-49f0-a558-52c49b5919b3/3f835e646b76438a.jpg");
+
+/** Round photo with the initials underneath (they show if the photo can't load). */
+export function OwnerPhoto({ className }: { className: string }) {
+  return (
+    <span className={cn("fp-avatar relative flex shrink-0 items-center justify-center overflow-hidden rounded-full font-bold", className)}>
+      {OWNER_INITIALS}
+      {OWNER_PHOTO ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={OWNER_PHOTO} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      ) : null}
+    </span>
+  );
+}
+
 const BOARD: [number, string, string, number, boolean][] = [
   [1, "Madina Y.", "MY", 11420, false],
   [2, "Timur A.", "TA", 8375, false],
-  [3, "Aziza K.", "AK", 6450, true],
+  [3, OWNER_NAME, OWNER_INITIALS, 6450, true],
   [4, "Dilnoza R.", "DR", 5283, false],
   [5, "Sardor Y.", "SY", 4192, false],
 ];
@@ -24,15 +48,15 @@ export function HeroStack() {
   return (
     <div
       role="img"
-      aria-label="A sample student's dashboard: photo, name, latest score, time practicing, questions answered, best full test, bio, all-time ranking and the leaderboard"
+      aria-label="The founder's dashboard with sample numbers: photo, name, latest score, time practicing, questions answered, best full test, bio, all-time ranking and the leaderboard"
       className="fp-stack relative mx-auto w-full max-w-[700px] sm:pb-24 xl:pb-16"
     >
       <div className="fp-tilt grid gap-2.5 rounded-[18px] font-mono">
         <section className="rounded-[14px] border border-hairline bg-paper p-5 sm:p-6">
           <div className="flex items-center gap-4">
-            <span className="fp-avatar flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full text-[22px] font-bold ring-2 ring-pine/60 ring-offset-2 ring-offset-paper">AK</span>
+            <OwnerPhoto className="h-[72px] w-[72px] text-[22px] ring-2 ring-pine/60 ring-offset-2 ring-offset-paper" />
             <div className="min-w-0">
-              <p className="truncate text-[26px] leading-tight text-ink sm:text-[30px]">Aziza K.</p>
+              <p className="truncate text-[26px] leading-tight text-ink sm:text-[30px]">{OWNER_NAME}</p>
               <p className="mt-1 text-[13px] text-graphite">Joined 24 Nov 2026</p>
             </div>
           </div>
@@ -89,9 +113,11 @@ export function HeroStack() {
               className={cn("flex items-center gap-3 rounded-[12px] px-3 py-1.5", me && "bg-pine-tint ring-1 ring-inset ring-pine-soft", rank === 2 && "mt-1 border-t border-hairline pt-2")}
             >
               <span className={cn("w-4 shrink-0 text-right text-[13px] font-bold tabular-nums", rank <= 3 ? "text-pine" : "text-graphite")}>{rank}</span>
-              <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1 ring-hairline", me ? "fp-avatar" : "bg-mist text-ink-soft")}>
-                {initials}
-              </span>
+              {me ? (
+                <OwnerPhoto className="h-7 w-7 text-[10px] ring-1 ring-hairline" />
+              ) : (
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-mist text-[10px] font-bold text-ink-soft ring-1 ring-hairline">{initials}</span>
+              )}
               <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
                 {name}
                 {me ? <span className="ml-1.5 text-[11px] font-semibold text-pine">you</span> : null}

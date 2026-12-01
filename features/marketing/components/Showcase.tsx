@@ -1,3 +1,5 @@
+import { OWNER_NAME, OwnerPhoto } from "./Features";
+
 /**
  * "Make it yours." on the home page: the profile pieces a student sets, laid over each other like a
  * collage: photo, bio (being edited), all-time rank, design and colors, and a roast. Since 28 Nov 2026
@@ -5,16 +7,16 @@
  */
 export function Showcase() {
   return (
-    <div role="img" aria-label="A sample student profile: photo, bio being edited, all-time rank, design and colors, and a roast" className="relative mx-auto w-full max-w-[600px] lg:h-[470px]">
+    <div role="img" aria-label="The founder's profile: photo, bio being edited, all-time rank, design and colors, and a roast" className="relative mx-auto w-full max-w-[600px] lg:h-[470px]">
       {/* Profile, the centerpiece */}
       <div className="fp-float relative z-10 rounded-[22px] border border-hairline bg-paper p-6 font-mono lg:absolute lg:left-0 lg:top-12 lg:w-[400px]">
         <div className="flex items-center gap-4">
-          <span className="fp-avatar relative flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full text-[22px] font-bold">
-            AK
+          <span className="relative shrink-0">
+            <OwnerPhoto className="h-[72px] w-[72px] text-[22px]" />
             <span className="absolute bottom-0.5 right-0.5 h-4 w-4 rounded-full border-[3px] border-paper bg-correct" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[24px] leading-tight">Aziza K.</p>
+            <p className="truncate text-[24px] leading-tight">{OWNER_NAME}</p>
             <p className="mt-1 text-[12px] text-graphite">joined Nov 2026</p>
           </div>
         </div>
