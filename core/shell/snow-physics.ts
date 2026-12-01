@@ -148,21 +148,3 @@ export function makeShakeDetector(turns = 4, windowMs = 1200, minMove = 18) {
     return false;
   };
 }
-
-/** Where the pile sits (`y`, top of the floor in pixels) and how fast it is falling (`v`, pixels a second). */
-export type PileFall = { y: number; v: number };
-
-/**
- * The floor under the pile moved to `floor` (on phones the browser's toolbar slides in and out while
- * scrolling, which moves the bottom of the screen). Like snow on a hand (owner request 1 Dec 2026):
- * when the floor rises, the pile rises with it at once; when the floor drops away, the pile is left
- * behind and falls after it, speeding up, until it lands on the floor again. `landed` is the speed it
- * landed with this step (0 if it didn't land).
- */
-export function followFloor(pile: PileFall, floor: number, dt: number, gravity = 1200): PileFall & { landed: number } {
-  if (floor <= pile.y) return { y: floor, v: 0, landed: 0 };
-  const v = pile.v + gravity * dt;
-  const y = pile.y + v * dt;
-  if (y >= floor) return { y: floor, v: 0, landed: v };
-  return { y, v, landed: 0 };
-}
