@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blowAway, COLUMN, deposit, dust, heightAt, makePile, makeShakeDetector, resize, settle, sweep, total } from "./snow-physics";
+import { blowAway, COLUMN, deposit, dust, followFloor, heightAt, makePile, makeShakeDetector, resize, settle, sweep, total, type PileFall } from "./snow-physics";
 
 describe("the snow pile", () => {
   it("grows where flakes land and never past its top", () => {
@@ -97,5 +97,48 @@ describe("shaking the pointer over the pile", () => {
     expect([30, -30, 30, -30, 30].map((dx, i) => slow(dx, i * 900)).some(Boolean)).toBe(false);
     const small = makeShakeDetector();
     expect([5, -5, 5, -5, 5, -5].map((dx, i) => small(dx, i * 50)).some(Boolean)).toBe(false);
+  });
+});
+
+describe("the pile when the bottom of the screen moves", () => {
+  const run = (start: PileFall, floor: number, seconds: number) => {
+    let p: PileFall = start;
+    const trail: number[] = [];
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      p = followFloor(p, floor, 1 / 60);
+      trail.push(p.y);
+    }
+    return { p, trail };
+  };
+
+  it("rises with the floor at once", () => {
+    const next = followFloor({ y: 800, v: 0 }, 720, 1 / 60);
+    expect(next).toEqual({ y: 720, v: 0, landed: 0 });
+  });
+
+  it("is left behind when the floor drops, then falls after it, faster and faster", () => {
+    const { trail } = run({ y: 720, v: 0 }, 800, 0.6);
+    expect(trail[0]).toBeLessThan(721); // barely moved after one frame
+    expect(trail[5]).toBeLessThan(760); // still in the air after ~0.1 s
+    const steps = trail.slice(1, 12).map((y, i) => y - trail[i]);
+    for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeGreaterThan(steps[i - 1]);
+    expect(trail.at(-1)).toBe(800); // landed
+  });
+
+  it("lands on the floor without going through it, and says how hard", () => {
+    let p: PileFall = { y: 700, v: 0 };
+    let landed = 0;
+    for (let i = 0; i < 60 && !landed; i++) {
+      const next = followFloor(p, 800, 1 / 60);
+      expect(next.y).toBeLessThanOrEqual(800);
+      landed = next.landed;
+      p = next;
+    }
+    expect(landed).toBeGreaterThan(300);
+    expect([p.y, p.v]).toEqual([800, 0]);
+  });
+
+  it("stays put while the floor does", () => {
+    expect(followFloor({ y: 800, v: 0 }, 800, 1 / 60)).toEqual({ y: 800, v: 0, landed: 0 });
   });
 });

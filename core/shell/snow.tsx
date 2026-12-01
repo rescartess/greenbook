@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { blowAway, COLUMN, deposit, dust, heightAt, makePile, makeShakeDetector, resize, settle, sweep, total, type Pile } from "./snow-physics";
+import { blowAway, COLUMN, deposit, dust, followFloor, heightAt, makePile, makeShakeDetector, resize, settle, sweep, total, type Pile, type PileFall } from "./snow-physics";
 
 /**
  * Winter design snow you can touch (owner request 30 Nov 2026): flakes drift away from the pointer or
  * a finger, land and pile up along the bottom, and the pile can be pushed left or right with the
  * pointer. Snow pushed off either edge is gone; a quick back-and-forth shake over the pile blows it
- * all away.
+ * all away. When the bottom of the screen drops (on phones the browser's toolbar slides away while
+ * scrolling), the pile is left behind for a moment and falls after it, like snow on a hand pulled
+ * down; when the bottom rises, the pile rises with it.
  *
  * Safe for the page underneath: the canvas never takes clicks or taps (`pointer-events: none`), the
  * listeners only watch (passive, never cancel anything), and the pile stops at the side menu on
@@ -40,6 +42,8 @@ export function Snowfall() {
     let H = 0;
     let dpr = 1;
     let floor = 0;
+    let fall: PileFall = { y: 0, v: 0 };
+    let bar: HTMLElement | null = null;
     let wall = 0;
     let maxH = 20;
     let pile: Pile = makePile(1, 1);
@@ -72,15 +76,23 @@ export function Snowfall() {
       edge = cs.getPropertyValue("--wm-snow-edge").trim() || "rgba(40, 80, 130, 0.28)";
     };
 
+    /** Top of the phone tab bar, or the bottom of the screen. Read every frame: it moves while scrolling on phones. */
+    const floorNow = () => {
+      const r = bar?.isConnected ? bar.getBoundingClientRect() : null;
+      return r && r.width > 0 && r.height > 0 ? r.top : window.innerHeight;
+    };
+
     /** Where the floor and the side menu are, how big the canvas is. */
     const measure = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth;
-      H = window.innerHeight;
+      // The canvas is as tall as the screen gets with the browser's toolbars hidden, so it never
+      // stretches while they slide; the pile is drawn wherever the bottom of the screen really is.
+      H = Math.max(window.innerHeight, Math.round(canvas.getBoundingClientRect().height));
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
-      const bar = document.querySelector<HTMLElement>("[data-snow-floor]")?.getBoundingClientRect();
-      floor = bar && bar.width > 0 && bar.height > 0 ? bar.top : H;
+      bar = document.querySelector<HTMLElement>("[data-snow-floor]");
+      floor = floorNow();
       const side = document.querySelector<HTMLElement>("[data-snow-wall]")?.getBoundingClientRect();
       wall = side && side.width > 0 && side.height > 0 ? side.right : 0;
       maxH = W < 640 ? 14 : 22;
@@ -104,6 +116,12 @@ export function Snowfall() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const pushing = now - pointer.t < 260;
+      floor = floorNow();
+      const step = followFloor(fall, floor, dt);
+      fall = { y: step.y, v: step.v };
+      // A hard landing spreads the pile a little.
+      if (step.landed > 300) for (let k = 0; k < 6; k++) settle(pile);
+      const base = fall.y;
       const damp = Math.exp(-1.8 * dt);
 
       for (const f of flakes) {
@@ -127,7 +145,7 @@ export function Snowfall() {
         else if (f.x > W + 12) f.x -= W + 24;
         if (f.y < -60) f.y = -60;
         const onPile = f.x >= wall;
-        const ground = floor - (onPile ? heightAt(pile, f.x - wall) : 0);
+        const ground = base - (onPile ? heightAt(pile, f.x - wall) : 0);
         if (f.y + f.r >= ground) {
           if (onPile && clearing === 0) deposit(pile, f.x - wall, Math.PI * f.r * f.r * 2.5);
           Object.assign(f, spawn(false));
@@ -156,10 +174,10 @@ export function Snowfall() {
       if (total(pile) > 0.5) {
         const h = pile.heights;
         ctx.beginPath();
-        ctx.moveTo(wall, floor + 1);
-        for (let i = 0; i < h.length; i++) ctx.lineTo(wall + i * COLUMN, floor - h[i]);
-        ctx.lineTo(W, floor - h[h.length - 1]);
-        ctx.lineTo(W, floor + 1);
+        ctx.moveTo(wall, base + 1);
+        for (let i = 0; i < h.length; i++) ctx.lineTo(wall + i * COLUMN, base - h[i]);
+        ctx.lineTo(W, base - h[h.length - 1]);
+        ctx.lineTo(W, base + 1);
         ctx.closePath();
         ctx.globalAlpha = 0.97;
         ctx.fill();
@@ -167,8 +185,8 @@ export function Snowfall() {
         ctx.beginPath();
         for (let i = 0; i < h.length; i++) {
           const x = wall + i * COLUMN;
-          if (i === 0) ctx.moveTo(x, floor - h[i]);
-          else ctx.lineTo(x, floor - h[i]);
+          if (i === 0) ctx.moveTo(x, base - h[i]);
+          else ctx.lineTo(x, base - h[i]);
         }
         ctx.lineWidth = 1;
         ctx.stroke();
@@ -180,6 +198,7 @@ export function Snowfall() {
     const sync = () => {
       if (active() && !running) {
         measure();
+        fall = { y: floor, v: 0 };
         running = true;
         last = performance.now();
         raf = requestAnimationFrame(frame);
@@ -208,7 +227,7 @@ export function Snowfall() {
       pointer.y = y;
       pointer.t = now;
       if (!running || dx === 0) return;
-      const nearPile = x >= wall && y >= floor - maxH - 36 && y <= floor + 10;
+      const nearPile = x >= wall && y >= fall.y - maxH - 36 && y <= fall.y + 10;
       if (!nearPile) return;
       sweep(pile, x - wall, dx);
       if (shaken(dx, now) && total(pile) > 1) clearing = 50;
@@ -257,5 +276,5 @@ export function Snowfall() {
     };
   }, []);
 
-  return <canvas ref={ref} aria-hidden="true" className="wm-only wm-snowfall pointer-events-none fixed inset-0 h-full w-full" />;
+  return <canvas ref={ref} aria-hidden="true" className="wm-only wm-snowfall pointer-events-none fixed top-0 left-0 h-lvh w-full" />;
 }
