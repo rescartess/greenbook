@@ -14,7 +14,9 @@ export type Node =
   | { t: "list"; items: Node[] }
   | { t: "point"; x: Node; y: Node }
   | { t: "fact"; a: Node }
-  | { t: "pct"; a: Node };
+  | { t: "pct"; a: Node }
+  /** 30° : degrees, whatever the radians/degrees setting (like Desmos). */
+  | { t: "deg"; a: Node };
 
 export type Rel = "=" | "<" | ">" | "<=" | ">=" | "~";
 export type Statement = { lhs: Node; rel: Rel | null; rhs: Node | null };
@@ -44,6 +46,8 @@ type Tok =
   | { k: "word"; v: string }; // a multi-letter name from \operatorname{...}
 
 function tokenize(src: string): Tok[] {
+  // the degree sign, however MathLive writes it: 30^{\circ}, 30^\circ, 30\degree, 30°
+  src = src.replace(/\^\{\s*\\circ\s*\}|\^\\circ\b|\\degree\b/g, "°");
   const out: Tok[] = [];
   let i = 0;
   while (i < src.length) {
@@ -99,6 +103,53 @@ function tokenize(src: string): Tok[] {
     }
     out.push({ k: "sym", v: c });
     i++;
+  }
+  return joinSpelledNames(out);
+}
+
+/**
+ * Names typed as plain letters. MathLive normally turns "pi", "sqrt", "mean" into symbols as they are
+ * typed, but a fast typist can beat it (right after Enter), leaving p·i. Desmos always reads these as the
+ * names, so we do too: "pi" and "theta" anywhere in a run of letters, a function name at the end of a run
+ * when "(" follows ("mean(1,2,3)", "sqrt(9)").
+ */
+const SPELLED_CONSTANTS = ["theta", "pi"];
+const BARE_FNS = new Set(["sqrt", "sin", "cos", "tan", "ln", "log"]);
+function joinSpelledNames(toks: Tok[]): Tok[] {
+  const out: Tok[] = [];
+  let i = 0;
+  while (i < toks.length) {
+    if (toks[i].k !== "letter") {
+      out.push(toks[i++]);
+      continue;
+    }
+    let j = i;
+    while (j < toks.length && toks[j].k === "letter") j++;
+    const run = toks.slice(i, j).map((t) => t.v).join("");
+    const next = toks[j];
+    // "sqrt9", "ln5": a one-input function can take a number without brackets
+    const callFollows = next !== undefined && ((next.k === "sym" && next.v === "(") || (next.k === "num" && BARE_FNS.has(run.slice(-4).replace(/^.*?(sqrt|sin|cos|tan|ln|log)$/, "$1"))));
+    // a function name that ends the run, longest first
+    let fnStart = run.length;
+    if (callFollows) {
+      for (let k = 0; k < run.length - 1; k++) {
+        const name = run.slice(k);
+        if (BUILTINS.has(name) || ALIASES[name]) {
+          fnStart = k;
+          break;
+        }
+      }
+    }
+    const head = run.slice(0, fnStart);
+    for (let k = 0; k < head.length; ) {
+      const c = SPELLED_CONSTANTS.find((w) => head.startsWith(w, k));
+      if (c) {
+        out.push({ k: "cmd", v: c });
+        k += c.length;
+      } else out.push({ k: "letter", v: head[k++] });
+    }
+    if (fnStart < run.length) out.push({ k: "word", v: run.slice(fnStart) });
+    i = j;
   }
   return out;
 }
@@ -266,6 +317,17 @@ class Parser {
       } else if (this.isSym("%")) {
         this.p++;
         n = { t: "pct", a: n };
+        // "20% of 50", like Desmos
+        const a = this.peek(), b = this.peek(1);
+        const ofWord = a?.k === "word" && a.v === "of";
+        const ofLetters = a?.k === "letter" && a.v === "o" && b?.k === "letter" && b.v === "f";
+        if (ofWord || ofLetters) {
+          this.p += ofWord ? 1 : 2;
+          n = { t: "bin", op: "*", a: n, b: this.term() };
+        }
+      } else if (this.isSym("°")) {
+        this.p++;
+        n = { t: "deg", a: n };
       } else return n;
     }
   }
@@ -488,6 +550,7 @@ export function variablesOf(n: Node, out = new Set<string>()): Set<string> {
     case "neg":
     case "fact":
     case "pct":
+    case "deg":
       variablesOf(n.a, out);
       break;
     case "call":
@@ -512,7 +575,7 @@ export function callsOf(n: Node, out = new Set<string>()): Set<string> {
   } else if (n.t === "bin") {
     callsOf(n.a, out);
     callsOf(n.b, out);
-  } else if (n.t === "neg" || n.t === "fact" || n.t === "pct") callsOf(n.a, out);
+  } else if (n.t === "neg" || n.t === "fact" || n.t === "pct" || n.t === "deg") callsOf(n.a, out);
   else if (n.t === "list") n.items.forEach((a) => callsOf(a, out));
   else if (n.t === "point") {
     callsOf(n.x, out);

@@ -75,7 +75,7 @@ describe("calculator: definitions and graphs", () => {
     expect(fxAt(rows, 4, 1)).toBe(5);
   });
   it("asks for a slider for unknown letters", () => {
-    expect(run([expr("y=mx+b")])[0].missing).toEqual(["m"]);
+    expect(run([expr("y=mx+b")])[0].missing).toEqual(["m", "b"]);
   });
   it("finds the line of best fit like Desmos", () => {
     const rows = [table([1, 2, 3, 4, 5], [2.1, 3.9, 6.2, 7.8, 10.1]), expr("y_{1}\\sim mx_{1}+b")];
@@ -182,5 +182,29 @@ describe("tables (owner request 29 Nov 2026: keypad in cells, lines, Add regress
     expect(r[3].stats?.map((s) => s.label)).toContain("m_2");
     expect(r[3].stats?.find((s) => s.label === "m_2")?.value).toBeCloseTo(-3, 9);
     expect(r[3].error).toBeUndefined();
+  });
+});
+
+describe("calculator: student test of 1 Dec 2026 (typed fast, like a student)", () => {
+  it("reads names that arrive as plain letters", () => {
+    expect(value("pi")).toBe(formatNumber(Math.PI));
+    expect(value("2pi")).toBe(formatNumber(2 * Math.PI));
+    expect(value("mean\\left(1,2,3\\right)")).toBe("2");
+    expect(value("sqrt\\left(16\\right)")).toBe("4");
+    expect(value("sqrt9")).toBe("3");
+    expect(run([expr("y=pix")])[0].graphs[0].type).toBe("fx");
+    // ordinary letters stay letters
+    expect(run([expr("y=ax")])[0].missing).toEqual(["a"]);
+  });
+  it("knows the degree sign in either angle mode, and 20% of 50", () => {
+    expect(value("\\sin\\left(30^{\\circ}\\right)")).toBe("0.5");
+    expect(value("\\sin\\left(30^{\\circ}\\right)", "deg")).toBe("0.5");
+    expect(value("20\\%of50")).toBe("10");
+    expect(value("20\\%\\operatorname{of}50")).toBe("10");
+  });
+  it("offers a slider for every unknown letter", () => {
+    expect(run([expr("y=mx+b")])[0].missing).toEqual(["m", "b"]);
+    expect(run([expr("y=a\\left(x-h\\right)^{2}+k")])[0].missing).toEqual(["a", "h", "k"]);
+    expect(run([expr("y=mx+b"), expr("m=2")])[0].missing).toEqual(["b"]);
   });
 });

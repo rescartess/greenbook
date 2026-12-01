@@ -8,7 +8,7 @@ import { useTheme } from "@/core/design/theme";
 import { pointsOfInterest, snap, type Poi, type View } from "./curves";
 import { formatStat, type AngleMode } from "./evaluate";
 import { Keypad, KeyboardIcon } from "./Keypad";
-import { focusField, MathInput } from "./MathInput";
+import { focusField, giveCursor, MathInput } from "./MathInput";
 import { analyze, regressionLatex, type Graphable, type RegressionKind, type Row, type RowResult } from "./model";
 import { distanceTo, render, type Drawn, type Theme } from "./plot";
 
@@ -130,6 +130,41 @@ export default function Graphing({ visible }: { visible: boolean }) {
     setCanRedo(h.future.length > 0);
   };
 
+  // Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or Ctrl+Y) undo and redo the whole list, like Desmos, wherever the
+  // cursor is inside the calculator (MathLive's own per-box undo is skipped).
+  const undoRedo = useRef({ undo: () => {}, redo: () => {} });
+  useEffect(() => {
+    undoRedo.current = { undo, redo };
+  });
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k !== "z" && k !== "y") return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (k === "y" || e.shiftKey) undoRedo.current.redo();
+      else undoRedo.current.undo();
+    };
+    el.addEventListener("keydown", onKey, true);
+    return () => el.removeEventListener("keydown", onKey, true);
+  }, []);
+
+  // Opening the calculator puts the cursor in the last row, like Desmos, so typing starts there.
+  useEffect(() => {
+    if (!visible) return;
+    let tries = 0;
+    const t = window.setInterval(() => {
+      const boxes = list.current?.querySelectorAll("[data-row] math-field");
+      const last = boxes?.[boxes.length - 1] as MathfieldElement | undefined;
+      if (last || ++tries > 30) window.clearInterval(t);
+      if (last && !root.current?.contains(document.activeElement)) giveCursor(last);
+    }, 50);
+    return () => window.clearInterval(t);
+  }, [visible]);
+
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -209,7 +244,7 @@ export default function Graphing({ visible }: { visible: boolean }) {
     <div ref={root} className="qt-calc absolute inset-0 flex flex-col bg-paper text-ink" aria-hidden={!visible}>
       <div className={cn("relative flex min-h-0 flex-1", narrow ? "flex-col" : "flex-row")}>
         {listOpen ? (
-          <div className={cn("relative flex min-h-0 flex-col border-[color:var(--calc-line)]", narrow ? "max-h-[48%] border-b" : "w-[clamp(220px,58%,360px)] shrink-0 border-r")}>
+          <div className={cn("relative flex min-h-0 flex-col border-[color:var(--calc-line)]", narrow ? "max-h-[48%] border-b" : "w-[clamp(220px,46%,340px)] shrink-0 border-r")}>
             <div className="flex h-12 shrink-0 items-center gap-0.5 border-b border-[color:var(--calc-line)] bg-[image:var(--calc-bar)] px-1.5">
               <AddMenu onExpr={() => addAfter(null)} onTable={addTable} />
               <span className="flex-1" />
@@ -562,6 +597,15 @@ function ExprRowView({
                 {m.replace(/_\{?(\w+)\}?/, "₍$1₎")}
               </button>
             ))}
+            {result.missing.length > 1 ? (
+              <button
+                type="button"
+                onClick={() => [...result.missing!].reverse().forEach((m) => onAddSlider(m))}
+                className="rounded-[3px] border border-[color:var(--calc-line)] bg-[image:var(--calc-btn)] px-2 py-0.5 text-[12px] text-[color:var(--calc-ink)]"
+              >
+                all
+              </button>
+            ) : null}
           </div>
         ) : null}
         {result?.error ? <p className="mt-1 font-[Arial,Helvetica,sans-serif] text-[12px] text-incorrect">{result.error}</p> : null}
@@ -990,11 +1034,22 @@ function GraphView({
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
+  /** A key point (gray dot) within reach of a screen position. */
+  const poiNear = (sx: number, sy: number, reach = 12) =>
+    pois
+      .map((q) => ({ q, d: Math.hypot(toPx(q.x, q.y).x - sx, toPx(q.x, q.y).y - sy) }))
+      .filter((h) => h.d < reach)
+      .sort((a, b) => a.d - b.d)[0]?.q;
+
   const traceAt = (g: Graphable, x: number) => {
     if (g.type !== "fx") return;
     const p = toPlane(x, 0);
     const y = g.f(p.x);
-    if (Number.isFinite(y)) setTag({ x: snap(p.x), y: snap(y) });
+    if (!Number.isFinite(y)) return;
+    // passing over a gray dot stops on it, with its exact value (like Desmos): (2, 5), not (2.0579, 4.9421)
+    const at = toPx(p.x, y);
+    const dot = poiNear(at.x, at.y, 8);
+    setTag(dot ? { x: dot.x, y: dot.y } : { x: snap(p.x), y: snap(y) });
   };
 
   const down = (e: RPointerEvent<HTMLDivElement>) => {
@@ -1009,6 +1064,12 @@ function GraphView({
     if (g.pointers.size === 2) {
       const [a, b] = [...g.pointers.values()];
       g.pinch = Math.hypot(a.x - b.x, a.y - b.y);
+      return;
+    }
+    // pressing on a gray dot shows its exact value, even on the selected curve
+    const dot = poiNear(p.x, p.y);
+    if (dot) {
+      setTag({ x: dot.x, y: dot.y });
       return;
     }
     // pressing on the selected curve traces along it
@@ -1055,10 +1116,7 @@ function GraphView({
     }
     // a click: a key point, a plotted point, a curve, or empty space
     const p = local(e);
-    const hit = pois.find((q) => {
-      const s = toPx(q.x, q.y);
-      return Math.hypot(s.x - p.x, s.y - p.y) < 12;
-    });
+    const hit = poiNear(p.x, p.y);
     if (hit) return setTag({ x: hit.x, y: hit.y });
     for (let k = items.length - 1; k >= 0; k--) {
       for (const gr of items[k].graphs) {

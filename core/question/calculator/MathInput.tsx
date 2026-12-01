@@ -27,7 +27,6 @@ export function loadMathLive() {
  * new box; keys typed in that gap would land in the old one, so they are passed on to this box instead.
  */
 let pending: MathfieldElement | null = null;
-
 const SHORTCUTS: Record<string, string> = {
   mean: "\\operatorname{mean}",
   median: "\\operatorname{median}",
@@ -45,7 +44,8 @@ const SHORTCUTS: Record<string, string> = {
   "~": "\\sim",
   ans: "\\operatorname{ans}",
 };
-for (const v of ["x", "y"]) for (let d = 1; d <= 9; d++) SHORTCUTS[`${v}${d}`] = `${v}_{${d}}`;
+for (const v of ["x", "y"])
+  for (let d = 1; d <= 9; d++) SHORTCUTS[`${v}${d}`] = `${v}_{${d}}`;
 
 export function MathInput({
   value,
@@ -127,10 +127,22 @@ export function MathInput({
       el.addEventListener(
         "keydown",
         (e) => {
-          if (pending && pending !== el && pending.isConnected && pending.hasFocus() && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          if (
+            pending &&
+            pending !== el &&
+            pending.isConnected &&
+            pending.hasFocus() &&
+            e.key.length === 1 &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            !e.altKey
+          ) {
             e.preventDefault();
             e.stopPropagation();
-            pending.executeCommand(["typedText", e.key] as unknown as Parameters<MathfieldElement["executeCommand"]>[0]);
+            pending.executeCommand([
+              "typedText",
+              e.key,
+            ] as unknown as Parameters<MathfieldElement["executeCommand"]>[0]);
             return;
           }
           if (e.key !== "Enter") return;
@@ -143,8 +155,18 @@ export function MathInput({
       el.addEventListener("focusin", () => {
         if (pending === el) pending = null;
       });
+      // Was the box already empty before this Backspace? (MathLive has removed the last character by
+      // the time the event reaches us, and one Backspace must not also remove the row.)
+      let emptyBefore = false;
+      el.addEventListener(
+        "keydown",
+        (e) => {
+          if (e.key === "Backspace") emptyBefore = !el.value;
+        },
+        true,
+      );
       el.addEventListener("keydown", (e) => {
-        if (e.key === "Backspace" && !el.value) {
+        if (e.key === "Backspace" && emptyBefore && !el.value) {
           e.preventDefault();
           handlers.current.onDeleteEmpty?.();
         }
@@ -161,10 +183,10 @@ export function MathInput({
       mf.current = el;
       if (focusFirst.current) {
         pending = el;
-        el.focus();
+        giveCursor(el);
         // A brand-new box can miss that first focus while it sets itself up; try again next frame.
         requestAnimationFrame(() => {
-          if (!gone && !el.hasFocus()) el.focus();
+          if (!gone && document.activeElement !== el) giveCursor(el);
         });
       }
     };
@@ -192,5 +214,15 @@ export function MathInput({
 /** Focus a row's field from outside (after adding a row, or moving with the arrows). */
 export function focusField(container: HTMLElement | null) {
   const el = container?.querySelector("math-field") as MathfieldElement | null;
-  el?.focus();
+  if (el) giveCursor(el);
+}
+
+/**
+ * Really move the browser's cursor into a box. MathLive's focus() does nothing when the box still
+ * believes it has the cursor (after a click on a button elsewhere, for example), so the keys then went
+ * to that button and were lost. Blurring first makes MathLive take the cursor for real.
+ */
+export function giveCursor(el: MathfieldElement) {
+  if (document.activeElement !== el) el.blur();
+  el.focus();
 }

@@ -152,7 +152,8 @@ function useWide() {
 type Box = { x: number; y: number; w: number; h: number };
 const MIN_W = 320;
 const MIN_H = 320;
-const defaultWidth = () => Math.round(Math.min(520, Math.max(360, window.innerWidth * 0.33)));
+// owner, 1 Dec 2026: the graph was squeezed to ~200 px next to the list; a wider panel gives it room
+const defaultWidth = () => Math.round(Math.min(640, Math.max(360, window.innerWidth * 0.4)));
 const expandedWidth = () => Math.round(Math.min(960, Math.max(MIN_W, window.innerWidth * 0.62)));
 const maxWidth = () => Math.round(window.innerWidth * 0.8);
 

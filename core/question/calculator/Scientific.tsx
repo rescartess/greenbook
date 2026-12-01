@@ -6,7 +6,7 @@ import type { MathfieldElement } from "mathlive";
 import { cn } from "@/core/design/ui";
 import { formatNumber, type AngleMode } from "./evaluate";
 import { Keypad, type Page } from "./Keypad";
-import { focusField, MathInput } from "./MathInput";
+import { focusField, giveCursor, MathInput } from "./MathInput";
 import { analyze, type Row } from "./model";
 
 /**
@@ -90,7 +90,7 @@ export default function Scientific({ visible }: { visible: boolean }) {
       },
     ]);
     setLatex("");
-    field.current?.focus();
+    if (field.current) giveCursor(field.current);
   };
 
   return (

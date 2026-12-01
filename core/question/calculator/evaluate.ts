@@ -192,6 +192,11 @@ export function compile(node: Node, look: (name: string) => Lookup | null, angle
       const a = c(node.a);
       return (p) => map1(a(p), (x) => -x);
     }
+    case "deg": {
+      const a = c(node.a);
+      // in degree mode the trig functions already read degrees
+      return angle === "deg" ? a : (p) => map1(a(p), (x) => (x * Math.PI) / 180);
+    }
     case "pct": {
       const a = c(node.a);
       return (p) => map1(a(p), (x) => x / 100);

@@ -255,7 +255,14 @@ export function analyze(rows: Row[], angle: AngleMode): RowResult[] {
     } catch (e) {
       if (e instanceof EvalError) {
         res.error = e.missing ? "" : e.message;
-        if (e.missing && !XY.has(e.missing)) res.missing = [e.missing];
+        if (e.missing && !XY.has(e.missing)) {
+          // every letter that needs a slider, in the order typed ("y=mx+b": m and b), like Desmos
+          const own = definedFunctionName(r.latex);
+          const unknown = [...variablesOf(s.lhs), ...(s.rhs ? variablesOf(s.rhs) : [])].filter(
+            (n) => !consts.has(n) && !lists.has(n) && !fns.has(n) && !regParams.has(n) && !(n in CONSTANTS) && !XY.has(n) && !own?.params.includes(n),
+          );
+          res.missing = [...new Set([e.missing, ...unknown])];
+        }
         else if (e.missing) res.error = "Can’t graph this";
       } else res.error = "Can’t work this out";
       res.graphs = [];
