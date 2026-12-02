@@ -408,8 +408,31 @@ export function MoreTool({
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const toggle = useRef(onToggle);
+  useEffect(() => {
+    toggle.current = onToggle;
+  });
+
+  // Close on a click or tap anywhere outside the button and menu, or on Escape.
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(e: PointerEvent) {
+      if (box.current && !box.current.contains(e.target as Node)) toggle.current();
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") toggle.current();
+    }
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
   return (
-    <div className="relative">
+    <div ref={box} className="relative">
       <ToolButton label="More" pressed={open} onClick={onToggle}>
         <circle cx="12" cy="5" r="1.3" fill="currentColor" />
         <circle cx="12" cy="12" r="1.3" fill="currentColor" />
