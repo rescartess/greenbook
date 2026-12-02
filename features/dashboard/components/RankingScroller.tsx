@@ -21,8 +21,9 @@ const RETURN_MS = 1400;
  *
  * Smoothness: one step per screen refresh (60, 120, 144 Hz alike), moved by elapsed time; whole
  * pixels go to scrollTop and the leftover fraction is a GPU transform, so a slow drift glides.
- * The drift never writes while the student scrolls (momentum included). It sleeps off screen,
- * in a hidden tab, and with reduced motion on.
+ * The drift never writes while the student scrolls (momentum included). It pauses under the
+ * pointer, for a moment after a scroll, click or tap, and while a name has keyboard focus. It
+ * sleeps off screen, in a hidden tab, and with reduced motion on.
  */
 export function RankingScroller({ moving, className, children }: { moving: boolean; className?: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
@@ -75,7 +76,10 @@ export function RankingScroller({ moving, className, children }: { moving: boole
       frame = 0;
       const dt = last ? Math.min(now - last, 64) : 16;
       last = now;
-      const busy = hover || now < restUntil || el.contains(document.activeElement);
+      // Keyboard focus inside pauses it (a name being tabbed to must not slide away). A mouse click or
+      // tap leaves focus on the name it hit; that must not freeze the drift for good (fixed 2 Dec 2026).
+      const focused = document.activeElement;
+      const busy = hover || now < restUntil || (el.contains(focused) && Boolean(focused?.matches(":focus-visible")));
 
       if (!busy && max > 0) {
         if (phase === "hold" && now >= holdUntil) {
@@ -146,6 +150,7 @@ export function RankingScroller({ moving, className, children }: { moving: boole
     el.addEventListener("scroll", onScroll, { passive: true });
     el.addEventListener("wheel", rest, { passive: true });
     el.addEventListener("touchstart", rest, { passive: true });
+    el.addEventListener("pointerdown", rest, { passive: true });
     el.addEventListener("keydown", rest);
     el.addEventListener("pointerenter", enter);
     el.addEventListener("pointerleave", leave);
@@ -159,6 +164,7 @@ export function RankingScroller({ moving, className, children }: { moving: boole
       el.removeEventListener("scroll", onScroll);
       el.removeEventListener("wheel", rest);
       el.removeEventListener("touchstart", rest);
+      el.removeEventListener("pointerdown", rest);
       el.removeEventListener("keydown", rest);
       el.removeEventListener("pointerenter", enter);
       el.removeEventListener("pointerleave", leave);
