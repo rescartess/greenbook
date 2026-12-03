@@ -31,7 +31,7 @@ Writes go through database functions (`supabase/migrations/..._admin_tools.sql`)
   what they opened and answered in the last 24 hours and 7 days, with "Open student" and "Mark as checked".
   Below: what gets an account flagged, and the ones checked earlier.
 - A red number next to Flagged in the menu and a red line on top of the other admin pages show while a flag waits.
-- Nobody is blocked. Marking as checked closes the student's flags; counting for them starts again from then.
+- Flags block nobody (the limits of migration 0042 do that). Marking as checked closes the student's flags; counting for them starts again from then.
 - Data: `admin_count_flags`, `admin_list_flags`, `admin_check_flags` (migration 0039), admin only. The rules run in the
   database when a student opens or finishes a test or practice. Wording in `flag-format.ts` (tested), loading in `flags.ts`.
 - Preview with made-up accounts: `/dev/pages/flags`.

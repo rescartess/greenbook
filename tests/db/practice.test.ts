@@ -101,8 +101,9 @@ describe("mistakes", () => {
   });
 
   it("clears a mistake after two right answers in a row", async () => {
-    await t.actAs(S1);
+    await t.actAsOwner(); // since 0041 a student can't look a question up in the table
     const q = (await t.one<{ id: string }>(`select id from public.questions where prompt = 'T1'`)).id;
+    await t.actAs(S1);
     expect((await t.one<{ f: Feedback }>(`select public.retry_mistake($1, 'A') f`, [q])).f).toMatchObject({ isCorrect: true, mastered: false });
     expect((await t.one<{ f: Feedback }>(`select public.retry_mistake($1, 'A') f`, [q])).f).toMatchObject({ isCorrect: true, mastered: true });
     expect((await t.one<{ m: unknown[] }>(`select public.get_mistakes('english') m`)).m).toEqual([]);

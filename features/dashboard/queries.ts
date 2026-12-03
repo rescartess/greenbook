@@ -45,18 +45,9 @@ export async function getDashboard(subject: SubjectSlug): Promise<DashboardData>
       .eq("user_id", userId)
       .eq("subject", subject)
       .order("started_at", { ascending: true }),
-    supabase
-      .from("responses")
-      .select("is_correct, questions!inner(subject, skills(domains(name)))")
-      .not("is_correct", "is", null)
-      .eq("questions.subject", subject)
-      .limit(5000),
-    supabase
-      .from("question_progress")
-      .select("question_id, questions!inner(subject)")
-      .gt("times_wrong", 0)
-      .eq("mastered", false)
-      .eq("questions.subject", subject),
+    // Both counted in the database (migration 0040): student pages never read the questions table themselves.
+    supabase.rpc("get_my_area_accuracy", { p_subject: subject }),
+    supabase.rpc("get_my_mistake_counts"),
     supabase.from("question_sets").select("id, title").eq("kind", "full_test").eq("subject", subject).eq("published", true).order("created_at"),
     supabase.from("question_sets").select("id, title, month").eq("kind", "monthly").eq("subject", subject).eq("published", true).order("month", { ascending: false }).limit(1),
   ]);
@@ -105,20 +96,16 @@ export async function getDashboard(subject: SubjectSlug): Promise<DashboardData>
 
   // Accuracy by area from every checked answer.
   const tally = new Map<string, { right: number; total: number }>();
-  for (const r of answersRes.data ?? []) {
-    const area = r.questions?.skills?.domains?.name;
-    if (!area) continue;
-    const t = tally.get(area) ?? { right: 0, total: 0 };
-    t.total += 1;
-    if (r.is_correct) t.right += 1;
-    tally.set(area, t);
+  for (const r of (Array.isArray(answersRes.data) ? answersRes.data : []) as { area?: unknown; right?: unknown; total?: unknown }[]) {
+    if (typeof r?.area === "string" && typeof r.right === "number" && typeof r.total === "number") tally.set(r.area, { right: r.right, total: r.total });
   }
   const domains = SUBJECTS[subject].domains.map((name) => {
     const t = tally.get(name);
     return { name, answered: t?.total ?? 0, accuracy: t && t.total ? Math.round((t.right / t.total) * 100) : null };
   });
 
-  const mistakeCount = mistakesRes.data?.length ?? 0;
+  const waiting = (mistakesRes.data as Record<string, unknown> | null)?.[subject];
+  const mistakeCount = typeof waiting === "number" ? waiting : 0;
 
   // What to do next.
   const next: DashboardData["next"] = [];

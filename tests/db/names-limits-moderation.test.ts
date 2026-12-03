@@ -61,13 +61,13 @@ describe("names (0031)", () => {
   });
 });
 
-describe("hourly limits (0031)", () => {
-  it("allows 20 practices in an hour, then refuses; old ones stop counting", async () => {
+describe("hourly limits (0031; 15 starts an hour since 0042)", () => {
+  it("allows 15 starts in an hour, then refuses; old ones stop counting", async () => {
     await t.actAs(S1);
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 15; i++) {
       await t.one(`select public.start_topic_practice($1, 'all', 1, 1, 'each', null, $2) id`, [topic, `P${i}`]);
     }
-    await expect(t.one(`select public.start_topic_practice($1, 'all', 1, 1, 'each', null, 'P21') id`, [topic])).rejects.toThrow(/20 practices in an hour/);
+    await expect(t.one(`select public.start_topic_practice($1, 'all', 1, 1, 'each', null, 'P16') id`, [topic])).rejects.toThrow(/15 tests and practices in an hour/);
     await t.actAsOwner();
     await t.db.query(`update public.attempts set started_at = now() - interval '61 minutes' where user_id = $1`, [S1]);
     await t.actAs(S1);

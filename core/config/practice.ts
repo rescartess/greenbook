@@ -20,7 +20,8 @@ export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
 /** Quick choices for "How many questions". Students can also type their own number. */
 export const PRACTICE_SIZES = [10, 20, 25] as const;
 export const DEFAULT_PRACTICE_SIZE = 20;
-export const MAX_PRACTICE_SIZE = 600;
+/** The database refuses more (migration 0042, owner's number 4 Dec 2026). */
+export const MAX_PRACTICE_SIZE = 250;
 
 export function isDifficulty(v: unknown): v is Difficulty {
   return typeof v === "string" && (DIFFICULTIES as readonly string[]).includes(v);

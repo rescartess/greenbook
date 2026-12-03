@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { freshDatabase } from "./db";
 
-// Migration 0039: accounts that may be copying questions are flagged for the admin. Nothing is blocked.
+// Migration 0039: accounts that may be copying questions are flagged for the admin.
+// (0042 added the limits and moved the day flag to the daily limit of 400.)
 const ADMIN = "aaaaaaaa-0000-4000-8000-0000000003a1";
 const QUIET = "c1000000-0000-4000-8000-0000000003a2"; // studies like a normal student
-const BULK = "c2000000-0000-4000-8000-0000000003a3"; // opens the whole bank
+const BULK = "c2000000-0000-4000-8000-0000000003a3"; // opens as much as the site allows
 const RAPID = "c3000000-0000-4000-8000-0000000003a4"; // starts practice after practice
 const BLANK = "c4000000-0000-4000-8000-0000000003a5"; // finishes empty to see the answers
 const SLOW = "c5000000-0000-4000-8000-0000000003a6"; // spreads it over a week
@@ -83,17 +84,18 @@ describe("account flags (0039)", () => {
     expect(await countFlags()).toBe(0);
   });
 
-  it("flags 600 questions opened in 24 hours, and the flag grows instead of repeating", async () => {
+  it("flags an account that uses the whole day's 400 questions (0042), once", async () => {
     await t.actAs(BULK);
-    await start(1, 300);
-    await start(1, 299);
-    expect(await flagsOf(BULK)).toEqual([]); // 599: one short
+    await start(1, 250);
+    await start(1, 149);
+    expect(await flagsOf(BULK)).toEqual([]); // 399: one short
     await t.actAs(BULK);
     await start(1, 1);
-    expect(await flagsOf(BULK)).toEqual([{ rule: "opened_day", amount: 600, open: true }]);
+    expect(await flagsOf(BULK)).toEqual([{ rule: "opened_day", amount: 400, open: true }]);
+    // More is refused by the daily limit, and the flag stays one line.
     await t.actAs(BULK);
-    await start(1, 300);
-    expect(await flagsOf(BULK)).toEqual([{ rule: "opened_day", amount: 900, open: true }]);
+    await expect(start(1, 1)).rejects.toThrow(/400 questions in a day/);
+    expect(await flagsOf(BULK)).toEqual([{ rule: "opened_day", amount: 400, open: true }]);
     expect(await countFlags()).toBe(1);
   });
 
@@ -106,9 +108,9 @@ describe("account flags (0039)", () => {
       email: "c2000000@test.local",
       open: true,
       checkedAt: null,
-      reasons: [{ rule: "opened_day", amount: 900 }],
-      openedDay: 900,
-      openedWeek: 900,
+      reasons: [{ rule: "opened_day", amount: 400 }],
+      openedDay: 400,
+      openedWeek: 400,
       answeredDay: 0,
       answeredWeek: 0,
     });
@@ -133,15 +135,16 @@ describe("account flags (0039)", () => {
     expect(f.rows[0]).toMatchObject({ userId: BULK, open: false });
     expect(f.rows[0].checkedAt).not.toBeNull();
 
-    // The 900 from before the check no longer count: one small practice doesn't bring the flag back.
-    await t.actAs(BULK);
-    await start(1, 20);
+    // The 400 from before the check no longer count: looking again doesn't bring the flag back.
+    await t.actAsOwner();
+    await t.db.query(`select private.review_account($1)`, [BULK]);
     expect((await flagsOf(BULK)).filter((x) => x.open)).toEqual([]);
-    // Doing it all over again does. (The hourly limit of 20 practices is far away: this is the 6th.)
+    // A day later the student fills the limit again: flagged again.
+    await age(BULK, "25 hours");
     await t.actAs(BULK);
-    await start(1, 300);
-    await start(1, 300);
-    expect((await flagsOf(BULK)).filter((x) => x.open)).toEqual([{ rule: "opened_day", amount: 620, open: true }]);
+    await start(1, 250);
+    await start(1, 150);
+    expect((await flagsOf(BULK)).filter((x) => x.open)).toEqual([{ rule: "opened_day", amount: 400, open: true }]);
   });
 
   it("flags 12 starts in one hour", async () => {
@@ -176,23 +179,26 @@ describe("account flags (0039)", () => {
     expect(await flagsOf(BLANK)).toEqual([{ rule: "blank_finishes", amount: 120, open: true }]);
   });
 
-  it("flags 1,500 questions in 7 days even when no single day is heavy", async () => {
-    // Three days of 450 questions each, every day pushed 25 hours into the past.
+  it("flags 1,500 questions in 7 days even when no single day reaches the limit", async () => {
+    // Four days of 375 questions each, every day pushed 25 hours into the past.
     for (let day = 0; day < 3; day++) {
       await t.actAs(SLOW);
       await start(1, 250);
-      await start(1, 200);
+      await start(1, 125);
       await age(SLOW, "25 hours");
     }
-    expect(await flagsOf(SLOW)).toEqual([]); // 1,350 in the week, 0 in the last day
     await t.actAs(SLOW);
-    await start(1, 150);
+    await start(1, 250);
+    await start(1, 124);
+    expect(await flagsOf(SLOW)).toEqual([]); // 1,499 in the week, 374 in the last day
+    await t.actAs(SLOW);
+    await start(1, 1);
     expect(await flagsOf(SLOW)).toEqual([{ rule: "opened_week", amount: 1500, open: true }]);
   });
 
   it("never flags the admin, and one click checks every flag of a student", async () => {
     await t.actAs(ADMIN);
-    for (let i = 0; i < 3; i++) await start(1, 300);
+    for (let i = 0; i < 3; i++) await start(1, 250); // 750: admins have no daily limit either
     expect(await flagsOf(ADMIN)).toEqual([]);
 
     expect(await countFlags()).toBe(4); // BULK (again), RAPID, BLANK, SLOW

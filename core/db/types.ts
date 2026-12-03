@@ -572,6 +572,8 @@ export type Database = {
       }
       finish_practice: { Args: { p_attempt_id: string }; Returns: undefined }
       get_my_banner: { Args: { p_subject: string }; Returns: Json }
+      get_my_mistake_counts: { Args: never; Returns: Json }
+      get_my_area_accuracy: { Args: { p_subject: string }; Returns: Json }
       get_student_profile: { Args: { p_user: string; p_subject: string }; Returns: Json }
       list_leaderboard: { Args: { p_subject: string; p_limit?: number }; Returns: Json }
       get_mistakes: { Args: { p_subject: string }; Returns: Json }

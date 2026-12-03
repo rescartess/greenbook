@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { MAX_PRACTICE_SIZE } from "@/core/config/practice";
 import { isSubjectSlug } from "@/core/config/subjects";
 import { createDbClient } from "@/core/db/server";
 
@@ -41,7 +42,8 @@ export async function retakeAttempt(attemptId: string, _prev: { message: string 
       p_set_id: a.set_id,
       p_difficulty: typeof o.difficulty === "string" ? o.difficulty : "all",
       p_from: from,
-      p_count: to - from + 1,
+      // A practice made before the 250 limit can be longer; its Retake takes the first 250.
+      p_count: Math.min(to - from + 1, MAX_PRACTICE_SIZE),
       p_check_mode: a.check_mode === "end" ? "end" : "each",
       p_minutes: typeof o.minutes === "number" ? o.minutes : null,
       p_name: a.name ?? "",

@@ -11,7 +11,7 @@ import { AdminShell, AdminTitle, LoadingBlock } from "./AdminShell";
 import { CheckFlagsButton } from "./CheckFlagsButton";
 import { StudentAvatar, Tag } from "./StudentAvatar";
 
-const SUBTITLE = "Accounts that open far more questions than a student who is studying. Nobody is blocked: look, then mark as checked.";
+const SUBTITLE = "Accounts that open far more questions than a student who is studying. A flag blocks nobody: look, then mark as checked.";
 
 /** /admin/flags: accounts that may be copying questions (migration 0039). */
 export function FlagsPage() {
@@ -63,7 +63,7 @@ function FlagsView({ rows }: { rows: FlaggedAccount[] }) {
         </ul>
         <p className="mt-3 max-w-[70ch] text-[14px] text-graphite">
           “Opened” counts every question in a test or practice the student started, answered or not. A flag is a reason to look, not proof: a student who
-          opens a whole topic twice in a day can land here too.
+          studies all day can land here too. The limits (250 questions in a practice, 400 a day, 15 starts an hour) work on their own.
         </p>
       </section>
 

@@ -19,11 +19,14 @@ beforeAll(async () => {
 });
 
 describe("row rules", () => {
-  it("students see published questions only and never answer keys", async () => {
+  it("students can't read questions or answer keys from the tables (0041: questions come through the test and practice functions)", async () => {
     await t.actAs(STUDENT);
     const rows = await t.db.query<{ external_id: string }>(`select external_id from public.questions`);
-    expect(rows.rows.map((r) => r.external_id)).toEqual(["live-1"]);
+    expect(rows.rows).toEqual([]);
     expect((await t.one<{ n: number }>(`select count(*)::int n from public.question_answers`)).n).toBe(0);
+    await t.actAs(ADMIN);
+    const all = await t.db.query<{ external_id: string }>(`select external_id from public.questions order by external_id`);
+    expect(all.rows.map((r) => r.external_id)).toEqual(["draft-1", "live-1"]);
   });
 
   it("students can't make themselves admin or add questions", async () => {

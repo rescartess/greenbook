@@ -6,18 +6,11 @@ import { parseMistakes, type Mistake } from "./schema";
 /** How many questions each subject has waiting in Mistakes (the badge on the tab). */
 export async function getMistakeCounts(): Promise<Record<SubjectSlug, number>> {
   const supabase = await createDbClient();
-  const { data } = await supabase
-    .from("question_progress")
-    .select("question_id, questions!inner(subject, status)")
-    .gt("times_wrong", 0)
-    .eq("mastered", false)
-    .neq("questions.status", "retired");
-  const counts: Record<SubjectSlug, number> = { english: 0, math: 0 };
-  for (const row of data ?? []) {
-    const subject = row.questions?.subject;
-    if (subject === "english" || subject === "math") counts[subject] += 1;
-  }
-  return counts;
+  // Counted in the database (migration 0040): student pages never read the questions table themselves.
+  const { data } = await supabase.rpc("get_my_mistake_counts");
+  const raw = (data && typeof data === "object" && !Array.isArray(data) ? data : {}) as Record<string, unknown>;
+  const count = (v: unknown) => (typeof v === "number" && v > 0 ? v : 0);
+  return { english: count(raw.english), math: count(raw.math) };
 }
 
 export async function getMistakes(subject: SubjectSlug): Promise<Mistake[]> {

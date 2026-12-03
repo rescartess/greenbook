@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import type { CheckFeedback } from "@/core/question";
+import { MAX_PRACTICE_SIZE } from "@/core/config/practice";
 import { createDbClient } from "@/core/db/server";
 import { isDifficulty, parseFeedback, practiceErrorMessage } from "./schema";
 
@@ -33,7 +34,7 @@ export async function startTopicPractice(_prev: StartState, form: FormData): Pro
 
   if (!isDifficulty(difficulty)) return { message: "Pick a difficulty." };
   if (!Number.isInteger(from) || from < 1) return { message: "Pick where to start." };
-  if (!Number.isInteger(count) || count < 1 || count > 600) return { message: "Pick between 1 and 600 questions." };
+  if (!Number.isInteger(count) || count < 1 || count > MAX_PRACTICE_SIZE) return { message: `Pick between 1 and ${MAX_PRACTICE_SIZE} questions.` };
   if (minutes !== null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 300))
     return { message: "Set the timer between 1 and 300 minutes." };
   if (!name) return { message: "Give this practice a name." };

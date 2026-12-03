@@ -8,7 +8,7 @@ export type FlagReason = { rule: FlagRule; amount: number; firstAt: string; last
  * The numbers live in the database (`private.review_account`, migration 0039); change them there and here together.
  */
 export const FLAG_RULES: readonly { rule: FlagRule; text: string }[] = [
-  { rule: "opened_day", text: "Opens 600 or more questions in 24 hours (a usual student opens about 50)" },
+  { rule: "opened_day", text: "Uses the whole daily limit: 400 questions opened in 24 hours (a usual student opens about 50)" },
   { rule: "opened_week", text: "Opens 1,500 or more questions in 7 days" },
   { rule: "rapid_starts", text: "Starts 12 or more tests or practices in one hour" },
   { rule: "blank_finishes", text: "Finishes without answering to see the answers: 3 times in 24 hours, or 200 questions that way" },
