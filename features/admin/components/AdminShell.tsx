@@ -3,10 +3,20 @@ import type { ReactNode } from "react";
 import { Logo } from "@/core/design/ui";
 import { BtnLink, BerryStripe, Sticker, ThemeButton } from "@/core/shell";
 import { Suspense } from "react";
-import { AdminNav, AdminNavLinks } from "./AdminNav";
+import { flaggedLabel } from "../flag-format";
+import { countFlags } from "../flags";
+import { AdminNav, AdminNavLinks, HideOnFlags } from "./AdminNav";
 
-/** Frame for admin pages: a flat top bar and a wide content column. */
-export function AdminShell({ children }: { children: ReactNode }) {
+/**
+ * Frame for admin pages: a flat top bar and a wide content column.
+ * `previewFlags` is only for the local preview with made-up data; the real number comes from the database.
+ */
+export function AdminShell({ children, previewFlags }: { children: ReactNode; previewFlags?: number }) {
+  const badge = (
+    <Suspense fallback={null}>
+      <FlagBadge preview={previewFlags} />
+    </Suspense>
+  );
   return (
     <div className="gb-colors min-h-dvh bg-canvas">
       <BerryStripe />
@@ -27,13 +37,49 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </div>
         <div className="mx-auto max-w-[1280px] px-2.5 sm:px-4">
           <Suspense fallback={<AdminNavLinks />}>
-            <AdminNav />
+            <AdminNav flagged={badge} />
           </Suspense>
         </div>
       </header>
       <main className="mx-auto max-w-[1280px] px-4 pb-20 pt-8 sm:px-6">
+        <Suspense fallback={null}>
+          <HideOnFlags>
+            <FlagNotice preview={previewFlags} />
+          </HideOnFlags>
+        </Suspense>
         {children}
       </main>
+    </div>
+  );
+}
+
+/** The red number next to "Flagged" in the menu: students with a flag nobody has checked yet. */
+async function FlagBadge({ preview }: { preview?: number }) {
+  const n = preview ?? (await countFlags());
+  if (!n) return null;
+  return (
+    <span
+      aria-label={`${flaggedLabel(n)}, not checked yet`}
+      className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-flag px-1.5 text-[12px] font-bold leading-none text-paper tabular-nums"
+    >
+      {n}
+    </span>
+  );
+}
+
+/** The red line on top of the admin pages while a flag waits. */
+async function FlagNotice({ preview }: { preview?: number }) {
+  const n = preview ?? (await countFlags());
+  if (!n) return null;
+  return (
+    <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[10px] border border-flag/40 bg-incorrect-tint px-4 py-3">
+      <p className="flex items-center gap-2.5 text-[15px] font-semibold">
+        <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-flag" />
+        {flaggedLabel(n)}. {n === 1 ? "It opened" : "They opened"} far more questions than a student who is studying.
+      </p>
+      <Link href="/admin/flags" className="text-[15px] font-bold text-flag underline underline-offset-4">
+        Check {n === 1 ? "it" : "them"}
+      </Link>
     </div>
   );
 }

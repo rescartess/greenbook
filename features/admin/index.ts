@@ -10,3 +10,4 @@ export { BackupPage } from "./components/BackupPage";
 export { PicturesPage } from "./components/PicturesPage";
 export { StudentsPage } from "./components/StudentsPage";
 export { StudentDetailPage } from "./components/StudentDetailPage";
+export { FlagsPage, FlagsPreview } from "./components/FlagsPage";

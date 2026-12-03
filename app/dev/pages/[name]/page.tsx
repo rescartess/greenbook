@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense, type ComponentType } from "react";
+import { FlagsPreview } from "@/features/admin";
 import { FullTestsPreview } from "@/features/full-tests";
 import { MistakeSetPreview, MistakesPreview } from "@/features/mistakes";
 import { MonthlyPreview, PracticeResultsPreview } from "@/features/practice";
@@ -21,6 +22,7 @@ const PAGES: Record<string, ComponentType> = {
   "mistake-set": MistakeSetPreview,
   monthly: MonthlyPreview,
   "practice-result": PracticeResultsPreview,
+  flags: FlagsPreview,
 };
 
 export default function Page({ params }: { params: Promise<{ name: string }> }) {

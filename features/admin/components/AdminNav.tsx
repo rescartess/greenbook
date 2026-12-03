@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import { cn } from "@/core/design/ui";
+
+const FLAGS_HREF = "/admin/flags";
 
 const LINKS = [
   { href: "/admin/students", label: "Students", match: (p: string) => p.startsWith("/admin/students") },
+  { href: FLAGS_HREF, label: "Flagged", match: (p: string) => p.startsWith(FLAGS_HREF) },
   {
     href: "/admin",
     label: "Tests",
@@ -16,13 +20,16 @@ const LINKS = [
   { href: "/admin/pictures", label: "Pictures", match: (p: string) => p.startsWith("/admin/pictures") },
 ];
 
-/** The admin's main menu: Students, Tests, Import, Backup, Pictures. */
-export function AdminNav() {
-  return <AdminNavLinks path={usePathname()} />;
+/**
+ * The admin's main menu: Students, Flagged, Tests, Import, Backup, Pictures.
+ * `flagged` is the red number next to Flagged (made on the server, see `FlagBadge`).
+ */
+export function AdminNav({ flagged }: { flagged?: ReactNode }) {
+  return <AdminNavLinks path={usePathname()} flagged={flagged} />;
 }
 
 /** The links themselves; with no path (while the page loads) nothing is marked. */
-export function AdminNavLinks({ path = "" }: { path?: string }) {
+export function AdminNavLinks({ path = "", flagged }: { path?: string; flagged?: ReactNode }) {
   return (
     <nav aria-label="Admin" className="flex gap-1 overflow-x-auto">
       {LINKS.map((l) => {
@@ -38,9 +45,15 @@ export function AdminNavLinks({ path = "" }: { path?: string }) {
             )}
           >
             {l.label}
+            {l.href === FLAGS_HREF ? flagged : null}
           </Link>
         );
       })}
     </nav>
   );
+}
+
+/** The red notice on top of every admin page except Flagged itself (`children` is made on the server). */
+export function HideOnFlags({ children }: { children: ReactNode }) {
+  return usePathname().startsWith(FLAGS_HREF) ? null : children;
 }

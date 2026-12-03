@@ -333,3 +333,14 @@ export async function moderateProfile(studentId: string, action: ModerateAction)
   revalidatePath("/", "layout");
   return { ok: true, message: MODERATE_DONE[action] };
 }
+
+/** "Mark as checked" on Admin › Flagged: closes a student's open flags; counting for them starts again from now. */
+export async function checkFlags(studentId: string): Promise<{ ok: boolean; message: string }> {
+  await requireAdmin();
+  if (!isUuid(studentId)) return { ok: false, message: "Something’s off. Reload the page." };
+  const supabase = await createDbClient();
+  const { error } = await supabase.rpc("admin_check_flags", { p_user: studentId });
+  if (error) return { ok: false, message: `It didn’t work: ${error.message}` };
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: "Marked as checked." };
+}

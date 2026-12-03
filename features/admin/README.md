@@ -23,7 +23,18 @@ Writes go through database functions (`supabase/migrations/..._admin_tools.sql`)
   practices. "Public profile" opens what other students see.
 - Data: `admin_list_students` and `admin_get_student` (migration 0026), admin only, read only, never answers.
   Labels in `student-format.ts`, times in Tashkent time.
-- The top menu (`AdminNav`): Students, Tests, Import.
+- The top menu (`AdminNav`): Students, Flagged, Tests, Import, Backup, Pictures.
+
+## Flagged (owner request, 4 Dec 2026)
+
+- `/admin/flags`: accounts that may be copying questions. Each card says who, why ("Opened 1,227 questions in 24 hours"),
+  what they opened and answered in the last 24 hours and 7 days, with "Open student" and "Mark as checked".
+  Below: what gets an account flagged, and the ones checked earlier.
+- A red number next to Flagged in the menu and a red line on top of the other admin pages show while a flag waits.
+- Nobody is blocked. Marking as checked closes the student's flags; counting for them starts again from then.
+- Data: `admin_count_flags`, `admin_list_flags`, `admin_check_flags` (migration 0039), admin only. The rules run in the
+  database when a student opens or finishes a test or practice. Wording in `flag-format.ts` (tested), loading in `flags.ts`.
+- Preview with made-up accounts: `/dev/pages/flags`.
 
 ## Backup (28 Nov 2026)
 `/admin/backup`: one button downloads `QuantumTest backup <date>.zip` with every question, answer, explanation, picture, topic and full test (no student data).
