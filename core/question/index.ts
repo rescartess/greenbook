@@ -47,7 +47,7 @@ export {
   type MapItem,
   type MapItemState,
 } from "./ExamParts";
-export { useCloseHiddenDialogs, useMounted, useHighlights } from "./exam-hooks";
+export { useArrowKeys, useCloseHiddenDialogs, useMounted, useHighlights } from "./exam-hooks";
 export { VerdictTag } from "./VerdictTag";
 export {
   ReviewScreen,

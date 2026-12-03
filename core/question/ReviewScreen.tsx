@@ -12,6 +12,7 @@ import {
   QuestionMapPopover,
   type MapItem,
 } from "./ExamParts";
+import { useArrowKeys } from "./exam-hooks";
 import { QuestionView } from "./QuestionView";
 import { RichText } from "./RichText";
 import { VerdictTag } from "./VerdictTag";
@@ -141,6 +142,8 @@ export function ReviewScreen({
     setCurrentId(shown[i]?.id ?? null);
     rootRef.current?.scrollTo({ top: 0 });
   };
+  // Arrow keys move between the questions being reviewed (owner request 4 Dec 2026).
+  useArrowKeys(!mapOpen && index > 0 ? () => go(index - 1) : null, !mapOpen && index < shown.length - 1 ? () => go(index + 1) : null);
 
   const mapItems: MapItem[] = shown.map((q) => ({
     id: q.id,

@@ -61,6 +61,13 @@ export function Icon({ name, size = 20, className }: Props) {
           <path d="M6 20.5V4.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16l-6-4z" />
         </svg>
       );
+    case "shop":
+      return (
+        <svg {...common}>
+          <path d="M5 8.5h14l-1 11a1 1 0 0 1-1 .9H7a1 1 0 0 1-1-.9z" />
+          <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />
+        </svg>
+      );
     case "moon":
       return (
         <svg {...common}>

@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type RefObject,
@@ -45,6 +46,44 @@ export function useCloseHiddenDialogs() {
       const seen = typeof d.checkVisibility === "function" ? d.checkVisibility() : d.getClientRects().length > 0;
       if (!seen) d.close();
     }
+  }, []);
+}
+
+/**
+ * Places where the left and right arrow keys already mean something else: typing boxes (the typed
+ * answer, the calculator), the bar that resizes the passage, sliders, menus, and any open window.
+ */
+const ARROWS_TAKEN =
+  'input, textarea, select, math-field, [contenteditable=""], [contenteditable="true"], [role="separator"], [role="slider"], [role="menu"], [role="listbox"], [role="tablist"], dialog, .qt-calc';
+
+/** True when an arrow key pressed on `target` belongs to that control and must not turn the page. */
+export function arrowKeyIsTaken(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(ARROWS_TAKEN) !== null;
+}
+
+/**
+ * The left and right arrow keys press Back and Next (owner request 4 Dec 2026). Pass null for a
+ * button that isn't there right now (first question, a menu open). A held key counts once, keys
+ * with Shift, Ctrl, Alt or Cmd are left alone (selecting words, the browser's own Back), and so are
+ * arrows inside a typing box, the calculator or a window. It never finishes a module: that stays a click.
+ */
+export function useArrowKeys(back: (() => void) | null, next: (() => void) | null) {
+  const actions = useRef({ back, next });
+  useEffect(() => {
+    actions.current = { back, next };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (e.defaultPrevented || e.repeat || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (arrowKeyIsTaken(e.target) || document.querySelector("dialog[open]")) return;
+      const act = e.key === "ArrowLeft" ? actions.current.back : actions.current.next;
+      if (!act) return;
+      e.preventDefault();
+      act();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 }
 

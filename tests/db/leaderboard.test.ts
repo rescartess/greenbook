@@ -55,7 +55,7 @@ beforeAll(async () => {
 const board = async () => (await t.one<{ b: Board }>(`select public.list_leaderboard('english') b`)).b;
 
 describe("leaderboard", () => {
-  it("ranks students by questions answered correctly in the subject, without admins or emails", async () => {
+  it("ranks students by questions answered correctly in the subject, without emails (an owner with no answers isn't listed)", async () => {
     await t.actAs(S3);
     const b = await board();
     expect(b.students).toBe(3);
@@ -102,13 +102,16 @@ describe("leaderboard", () => {
     expect((await board()).students).toBe(2);
   });
 
-  it("opens a student's public profile, but not an admin's", async () => {
+  it("opens a student's public profile, and marks the owner's", async () => {
     await t.actAs(S1);
     const p = (await t.one<{ p: Record<string, unknown> }>(`select public.get_student_profile($1, 'english') p`, [S2])).p;
     expect(p).toMatchObject({ name: "Aziza", bio: "Faster than light.", rank: 2, correct: 1, students: 2, answered: 4, me: false });
     expect(p).not.toHaveProperty("email");
     expect(p).not.toHaveProperty("role");
-    const admin = (await t.one<{ p: unknown }>(`select public.get_student_profile($1, 'english') p`, [ADMIN])).p;
-    expect(admin).toBeNull();
+    expect(p).toMatchObject({ owner: false, frame: null, nameTag: null, background: null });
+    // Since 0043 the owner has a profile like everyone else, marked as the owner.
+    const admin = (await t.one<{ p: Record<string, unknown> }>(`select public.get_student_profile($1, 'english') p`, [ADMIN])).p;
+    expect(admin).toMatchObject({ owner: true, me: false });
+    expect(admin).not.toHaveProperty("email");
   });
 });

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { isSubjectSlug, SUBJECTS } from "@/core/config/subjects";
 import { cn } from "@/core/design/ui";
-import { Card } from "@/core/shell";
+import { Card, FramedAvatar, NameTag, NOTHING_WORN, OwnerTag } from "@/core/shell";
 import { ordinal } from "../banner";
 import type { Leaderboard, RankRow } from "../queries";
 import { RankingScroller } from "./RankingScroller";
@@ -62,6 +62,7 @@ function Row({ row, subject }: { row: RankRow; subject: string }) {
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
     .join("");
+  const worn = row.worn ?? NOTHING_WORN;
   return (
     <li>
       <Link
@@ -72,17 +73,26 @@ function Row({ row, subject }: { row: RankRow; subject: string }) {
         )}
       >
         <span className={cn("w-7 shrink-0 text-right text-[14px] font-bold tabular-nums", row.rank <= 3 ? "text-pine" : "text-graphite")}>{row.rank}</span>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mist text-[11px] font-bold text-ink-soft ring-1 ring-hairline">
-          {row.avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- small public photo
-            <img src={row.avatarUrl} alt="" width={32} height={32} loading="lazy" className="h-full w-full object-cover" />
+        <FramedAvatar frame={worn.frame} lite>
+          <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mist text-[11px] font-bold text-ink-soft", worn.frame ? "" : "ring-1 ring-hairline")}>
+            {row.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- small public photo
+              <img src={row.avatarUrl} alt="" width={32} height={32} loading="lazy" className="h-full w-full object-cover" />
+            ) : (
+              initials || "?"
+            )}
+          </span>
+        </FramedAvatar>
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[15px] font-semibold">
+          {worn.nameTag ? (
+            <NameTag tag={worn.nameTag} compact>
+              {row.name}
+            </NameTag>
           ) : (
-            initials || "?"
+            <span className="truncate">{row.name}</span>
           )}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">
-          {row.name}
-          {row.me ? <span className="ml-1.5 text-[12px] font-semibold text-pine">you</span> : null}
+          {row.owner ? <OwnerTag small className="shrink-0" /> : null}
+          {row.me ? <span className="shrink-0 text-[12px] font-semibold text-pine">you</span> : null}
         </span>
         <span className="shrink-0 font-mono text-[13px] text-graphite tabular-nums" aria-label={`${row.correct} correct`}>
           {row.correct.toLocaleString("en-US")}

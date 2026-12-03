@@ -15,3 +15,4 @@ export { UserColorsStyle } from "./UserColorsStyle";
 export { MAIN_PRESETS, BACKGROUND_PRESETS, DEFAULT_MAIN, DEFAULT_BACKGROUND, USER_COLORS_STYLE_ID, userColorsCss, isHex, type UserColors } from "./colors";
 export { avatarUrl } from "./avatar";
 export { MusicDisc, MusicProvider } from "./music";
+export { FramedAvatar, NameTag, ProfileBackground, OwnerTag, backgroundClass, wornFrom, NOTHING_WORN, type Worn } from "./decor";

@@ -2,7 +2,7 @@ import "server-only";
 import { isFeatureEnabled } from "@/core/config/features";
 import { ESTIMATED_SCORES, SUBJECTS, type SubjectSlug } from "@/core/config/subjects";
 import { createDbClient } from "@/core/db/server";
-import { avatarUrl } from "@/core/shell";
+import { avatarUrl, wornFrom, type Worn } from "@/core/shell";
 
 export type DashboardData = {
   resume: { title: string; detail: string; progress: number; done: number; total: number; href: string } | null;
@@ -135,6 +135,10 @@ export type Banner = {
   bestScore: number | null;
   rank: number;
   students: number;
+  /** The site's owner: an Owner tag goes next to the name (migration 0043). */
+  owner?: boolean;
+  /** What this person wears from the shop: frame, name tag, background (migration 0043). */
+  worn?: Worn;
 };
 
 /** The numbers for the profile banner at the top of the dashboard (migration 0021). */
@@ -154,6 +158,8 @@ export async function getBanner(subject: SubjectSlug): Promise<Banner> {
     bestScore: typeof d.bestScore === "number" ? d.bestScore : null,
     rank: num(d.rank, 1),
     students: Math.max(1, num(d.students, 1)),
+    owner: d.owner === true,
+    worn: wornFrom(d),
   };
 }
 
@@ -168,6 +174,8 @@ export type RankRow = {
   answered: number;
   bestScore: number | null;
   me: boolean;
+  owner?: boolean;
+  worn?: Worn;
 };
 
 export type Leaderboard = { students: number; rows: RankRow[] };
@@ -196,6 +204,8 @@ export async function getLeaderboard(subject: SubjectSlug): Promise<Leaderboard>
         answered: num(x.answered),
         bestScore: typeof x.bestScore === "number" ? x.bestScore : null,
         me: x.me === true,
+        owner: x.owner === true,
+        worn: wornFrom(x),
       };
     }),
   };
@@ -223,5 +233,7 @@ export async function getStudentProfile(id: string, subject: SubjectSlug): Promi
     bestScore: typeof x.bestScore === "number" ? x.bestScore : null,
     rank: num(x.rank, 1),
     students: Math.max(1, num(x.students, 1)),
+    owner: x.owner === true,
+    worn: wornFrom(x),
   };
 }

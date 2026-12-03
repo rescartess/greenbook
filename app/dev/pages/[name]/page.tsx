@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense, type ComponentType } from "react";
 import { FlagsPreview } from "@/features/admin";
+import { DashboardPreview } from "@/features/dashboard";
 import { FullTestsPreview } from "@/features/full-tests";
 import { MistakeSetPreview, MistakesPreview } from "@/features/mistakes";
 import { MonthlyPreview, PracticeResultsPreview } from "@/features/practice";
 import { ResultPreview, ResultsPreview } from "@/features/results";
+import { ShopPreview } from "@/features/shop";
 import { MathTopicsPreview, TopicPreview, TopicsPreview } from "@/features/topics";
 
 export const metadata: Metadata = { title: "Page preview", robots: { index: false } };
@@ -23,6 +25,8 @@ const PAGES: Record<string, ComponentType> = {
   monthly: MonthlyPreview,
   "practice-result": PracticeResultsPreview,
   flags: FlagsPreview,
+  "dashboard-worn": () => <DashboardPreview worn />,
+  shop: ShopPreview,
 };
 
 export default function Page({ params }: { params: Promise<{ name: string }> }) {

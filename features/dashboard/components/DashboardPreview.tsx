@@ -55,9 +55,24 @@ const SAMPLE_BOARD = {
   })),
 };
 
+/** The same board with things from the shop on some rows, and the owner marked (for /dev/pages/dashboard-worn). */
+const WORN_BOARD = {
+  ...SAMPLE_BOARD,
+  rows: SAMPLE_BOARD.rows.map((r, i) => ({
+    ...r,
+    owner: i === 2,
+    worn: {
+      frame: i === 0 || i === 2 || i === 5 ? "aurora-ring" : null,
+      nameTag: i === 1 || i === 2 || i === 4 ? "deep-blue" : null,
+      background: null,
+    },
+  })),
+};
+
 /** Local-only preview of the redesigned frame and dashboard with sample numbers. */
-export function DashboardPreview() {
+export function DashboardPreview({ worn = false }: { worn?: boolean }) {
   if (process.env.NODE_ENV === "production") notFound();
+  const shop = worn ? { owner: true, worn: { frame: "aurora-ring", nameTag: "deep-blue", background: "ember-hall" } } : {};
   return (
     <MusicProvider>
     <Shell nav={<SideNav user={{ name: "Aziza K.", initials: "AK", isAdmin: false }} badges={{ english: { mistakes: 65 } }} />}>
@@ -66,7 +81,7 @@ export function DashboardPreview() {
         subtitle={SUBJECTS.english.name}
       />
       <DashboardView subject="english" data={SAMPLE} roast="1500+ is the only way to get her. Grind!"
-        ranking={<RankingCard subject="english" board={SAMPLE_BOARD} />}
+        ranking={<RankingCard subject="english" board={worn ? WORN_BOARD : SAMPLE_BOARD} />}
         top={
           <ProfileBanner
             subjectLabel="English"
@@ -74,7 +89,7 @@ export function DashboardPreview() {
             initials="RA"
             avatarUrl={null}
             score={SAMPLE.score}
-            banner={{ joined: "2026-11-24T10:00:00Z", bio: "Faster than the speed of light.", correct: 6450, seconds: 232184, answered: 9010, bestScore: 610, rank: 3, students: 41 }}
+            banner={{ joined: "2026-11-24T10:00:00Z", bio: "Faster than the speed of light.", correct: 6450, seconds: 232184, answered: 9010, bestScore: 610, rank: 3, students: 41, ...shop }}
             bio={<BioEditor initial="Faster than the speed of light." />}
             profileHref="/dev/profile"
           />

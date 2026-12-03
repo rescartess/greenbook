@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/core/design/ui";
+import { FramedAvatar, NameTag, NOTHING_WORN, OwnerTag, ProfileBackground, backgroundClass } from "@/core/shell";
 import { ordinal, practiceTime, topPercent } from "../banner";
 import type { Banner } from "../queries";
 
@@ -12,7 +13,9 @@ const joinedText = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "num
  * The top of the dashboard, in the spirit of a typing-site profile (owner reference, 27 Nov 2026):
  * photo, name and latest score bar; time practicing, questions answered, best full test;
  * the bio; and a strip with the student's place among all QuantumTest students by questions answered
- * correctly in this subject (owner request 28 Nov 2026).
+ * correctly in this subject (owner request 28 Nov 2026). What the student bought in the shop shows
+ * here: a frame around the photo, a tag behind the name, a background on the card; the owner
+ * carries an Owner tag (owner request 4 Dec 2026; the data comes with `banner`).
  */
 export function ProfileBanner({
   name,
@@ -39,21 +42,29 @@ export function ProfileBanner({
   profileHref?: string;
 }) {
   const share = score ? (score.value - SCALE_MIN) / (SCALE_MAX - SCALE_MIN) : 0;
+  const worn = banner.worn ?? NOTHING_WORN;
   // Photo and name; on your own dashboard they are one link to the profile settings.
   const identity = (
     <>
-      <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mist text-[24px] font-bold text-ink-soft ring-2 ring-pine/60 transition-shadow group-hover:ring-pine">
-        {avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- small public photo
-          <img src={avatarUrl} alt="" width={80} height={80} className="h-full w-full object-cover" />
-        ) : (
-          initials
-        )}
-      </span>
+      <FramedAvatar frame={worn.frame} className={worn.frame ? "mx-2" : undefined}>
+        <span className={cn("flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mist text-[24px] font-bold text-ink-soft transition-shadow", worn.frame ? "" : "ring-2 ring-pine/60 group-hover:ring-pine")}>
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- small public photo
+            <img src={avatarUrl} alt="" width={80} height={80} className="h-full w-full object-cover" />
+          ) : (
+            initials
+          )}
+        </span>
+      </FramedAvatar>
       <div className="min-w-0">
         {/* Long names take a second line (and a slightly smaller size beside the stats) rather than being cut short. */}
-        <p title={name} className="line-clamp-2 text-[26px] leading-tight text-ink decoration-2 underline-offset-4 [overflow-wrap:anywhere] group-hover:underline sm:text-[30px] xl:max-2xl:text-[24px]">{name}</p>
-        {banner.joined ? <p className="mt-1 text-[13px] text-graphite">Joined {joinedText(banner.joined)}</p> : null}
+        <p title={name} className={cn("text-[26px] leading-tight text-ink decoration-2 underline-offset-4 [overflow-wrap:anywhere] group-hover:underline sm:text-[30px] xl:max-2xl:text-[24px]", worn.nameTag ? "" : "line-clamp-2")}>
+          <NameTag tag={worn.nameTag}>{name}</NameTag>
+        </p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-graphite">
+          {banner.owner ? <OwnerTag /> : null}
+          {banner.joined ? <span>Joined {joinedText(banner.joined)}</span> : null}
+        </p>
       </div>
     </>
   );
@@ -61,7 +72,8 @@ export function ProfileBanner({
     <div className="grid gap-4 lg:col-span-2">
       {/* Three columns need about 1000 px. On small laptops (1024 to 1279 px wide, next to the side menu) the photo and
           name take a row of their own, with the numbers and the bio under them; side by side the name was cut to "res…". */}
-      <section className="grid gap-6 rounded-[14px] bg-paper p-5 font-mono sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[minmax(0,1.15fr)_auto_minmax(0,0.9fr)_auto_minmax(0,1.1fr)]">
+      <section className={cn("grid gap-6 rounded-[14px] bg-paper p-5 font-mono sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[minmax(0,1.15fr)_auto_minmax(0,0.9fr)_auto_minmax(0,1.1fr)]", backgroundClass(worn.background))}>
+        <ProfileBackground background={worn.background} />
         <div className="min-w-0 lg:max-xl:col-span-3">
           {profileHref ? (
             <Link href={profileHref} title="Profile settings" className="group flex items-center gap-4 rounded-[12px] outline-offset-4">

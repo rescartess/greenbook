@@ -30,6 +30,7 @@ import {
   TypedAnswer,
   useHighlights,
   useMathTools,
+  useArrowKeys,
   useCloseHiddenDialogs,
   useMounted,
   type CheckFeedback,
@@ -230,6 +231,21 @@ export function PracticeRunner({
     setView(next);
     window.scrollTo({ top: 0 });
   };
+
+  // Arrow keys press Back and Next between questions; they never check an answer or finish the practice.
+  const keysOff = mapOpen || moreOpen || finishing || checking || exiting !== null;
+  useArrowKeys(
+    keysOff
+      ? null
+      : view.kind === "review"
+        ? () => go({ kind: "question", index: questions.length - 1 })
+        : view.index > 0
+          ? () => go({ kind: "question", index: view.index - 1 })
+          : null,
+    keysOff || view.kind === "review"
+      ? null
+      : () => go(view.index < questions.length - 1 ? { kind: "question", index: view.index + 1 } : { kind: "review" }),
+  );
 
   // ---- finishing (by the student, or because time ran out) ----
   const finishingRef = useRef(false);

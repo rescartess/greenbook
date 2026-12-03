@@ -1912,3 +1912,230 @@ html[data-page-turn]::view-transition-new(root) {
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------------------------------------
+ * Shop: things worn on a profile (owner request 4 Dec 2026; our own drawings in the spirit of the
+ * owner's samples). Pieces in core/shell/decor.tsx. They look the same in every design and mode.
+ * ---------------------------------------------------------------------------------------------- */
+
+/* The Owner tag next to the owner's name. */
+.qt-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  height: 1.7em;
+  padding: 0 0.7em;
+  border-radius: 999px;
+  font-family: var(--font-sans, inherit);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  color: #2a1c02;
+  background: linear-gradient(180deg, #ffe08a, #f2b63c);
+  box-shadow: inset 0 0 0 1px rgba(120, 78, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  vertical-align: middle;
+  -webkit-text-fill-color: #2a1c02;
+  text-shadow: none;
+}
+.qt-owner-small {
+  font-size: 10.5px;
+}
+
+/* Photo frame "Aurora ring": purple and green flames turning around the photo. */
+.qt-frame {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  isolation: isolate;
+}
+.qt-frame > :not(.qt-aurora) {
+  position: relative;
+  z-index: 1;
+}
+.qt-aurora {
+  position: absolute;
+  inset: -22%;
+  z-index: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.qt-aurora > span {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  animation: qt-spin 13s linear infinite;
+}
+/* Sharp flames: two rings of color turning against each other behind a wavy lens (the #qt-flame filter). */
+.qt-aurora-flames {
+  filter: url(#qt-flame);
+}
+.qt-aurora-flames > span {
+  background: conic-gradient(from 10deg, #d06bff, #8a3dff 14%, transparent 25%, transparent 31%, #1fd8c8 41%, #49f595 54%, transparent 65%, transparent 70%, #a44dff 80%, #37ecae 91%, #d06bff);
+  -webkit-mask: radial-gradient(closest-side, transparent 64%, #000 68%, #000 80%, transparent 88%);
+  mask: radial-gradient(closest-side, transparent 64%, #000 68%, #000 80%, transparent 88%);
+}
+.qt-aurora-flames-b > span {
+  background: conic-gradient(from 190deg, #2ee9a8, transparent 13%, transparent 22%, #b455ff 34%, #7a35ff 46%, transparent 57%, #23d9c6 72%, transparent 84%, #2ee9a8);
+  -webkit-mask: radial-gradient(closest-side, transparent 68%, #000 72%, #000 78%, transparent 92%);
+  mask: radial-gradient(closest-side, transparent 68%, #000 72%, #000 78%, transparent 92%);
+  animation-duration: 19s;
+  animation-direction: reverse;
+}
+/* Soft light around it. */
+.qt-aurora-glow > span {
+  background: conic-gradient(from 120deg, #a640ff, #23e0b0 30%, #7c3bff 55%, #3df58a 80%, #a640ff);
+  -webkit-mask: radial-gradient(closest-side, transparent 58%, #000 74%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 58%, #000 74%, transparent 100%);
+  filter: blur(5px);
+  opacity: 0.6;
+  animation-duration: 26s;
+}
+/* Small photos (leaderboard rows): one clean ring, no lens, no motion, so a long list stays light. */
+.qt-frame-lite .qt-aurora {
+  inset: -14%;
+}
+.qt-frame-lite .qt-aurora > span {
+  animation: none;
+}
+.qt-frame-lite .qt-aurora-flames {
+  filter: none;
+}
+.qt-frame-lite .qt-aurora-flames > span {
+  background: conic-gradient(from 10deg, #d06bff, #8a3dff 22%, #1fd8c8 45%, #49f595 62%, #a44dff 82%, #d06bff);
+  -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 78%, #000 94%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 74%, #000 78%, #000 94%, transparent 100%);
+}
+@keyframes qt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Name tag "Deep blue": a deep-water plate behind the name, with bubbles rising through it. */
+.qt-tag {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+  isolation: isolate;
+}
+.qt-tag-deepblue {
+  overflow: hidden;
+  padding: 0.14em 1em 0.18em 0.75em;
+  border-radius: 0.55em;
+  color: #f3f8ff;
+  -webkit-text-fill-color: #f3f8ff;
+  text-decoration-color: #f3f8ff;
+  text-shadow: 0 1px 8px rgba(6, 14, 70, 0.9);
+  background:
+    radial-gradient(90% 150% at 8% -10%, rgba(150, 200, 255, 0.6), transparent 60%),
+    radial-gradient(60% 120% at 100% 110%, rgba(120, 90, 255, 0.45), transparent 65%),
+    linear-gradient(100deg, #0b1250 0%, #17359f 42%, #2c6ce0 74%, #1a2f95 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(175, 210, 255, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 14px rgba(70, 130, 255, 0.45);
+}
+.qt-tag-deepblue::before,
+.qt-tag-deepblue::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 200%;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: repeat;
+  animation: qt-rise 9s linear infinite;
+}
+/* Each bubble: a bright speck top left, a glassy body, a thin rim. Tiles of unlike sizes, so no grid shows. */
+.qt-tag-deepblue::before {
+  background-image:
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.95) 0 1.1px, rgba(190, 225, 255, 0.3) 1.4px 4.4px, rgba(215, 235, 255, 0.8) 4.6px 5.2px, transparent 5.6px),
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.9) 0 0.8px, rgba(190, 225, 255, 0.24) 1px 2.8px, rgba(215, 235, 255, 0.7) 3px 3.5px, transparent 3.9px);
+  background-size: 97px 50%, 61px 50%;
+  background-position: 22px 30%, 47px 80%;
+  background-repeat: repeat;
+}
+.qt-tag-deepblue::after {
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 0.7px, transparent 1.2px),
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.9) 0 0.9px, rgba(190, 225, 255, 0.26) 1.1px 3.4px, rgba(215, 235, 255, 0.75) 3.6px 4.2px, transparent 4.6px);
+  background-size: 37px 25%, 139px 50%;
+  background-position: 9px 10%, 88px 55%;
+  animation-duration: 14s;
+  opacity: 0.85;
+}
+@keyframes qt-rise {
+  to {
+    transform: translateY(-50%);
+  }
+}
+/* In a list row: one line, cut with "…" when the name is long. */
+.qt-tag-compact {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding-top: 0.1em;
+  padding-bottom: 0.12em;
+}
+
+/* Profile background "Ember hall": a dark hall of five tall panels with warm smoke behind them.
+   The card turns dark, so its words switch to light ones (the tokens below) in every design. */
+.qt-ember {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #0a0807;
+  --gb-ink: #f8f0e6;
+  --gb-ink-soft: #e4d7c8;
+  --gb-graphite: #bcab98;
+  --gb-mist: #2a211a;
+  --gb-canvas: #3a2d22;
+  --gb-hairline: rgba(255, 233, 208, 0.18);
+  --gb-pine: #f0a95e;
+  --gb-pine-soft: #a8743c;
+  --gb-pine-tint: rgba(240, 169, 94, 0.16);
+  --gb-pine-ink: #1b1108;
+  --fp-title: #f8f0e6;
+  color: #f8f0e6;
+}
+.qt-ember > :not(.qt-ember-art) {
+  position: relative;
+  z-index: 1;
+}
+.qt-ember-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  --qt-ember-hot: #ffb469;
+  --qt-ember-warm: #c9702f;
+  --qt-ember-edge: #e79a55;
+  --qt-ember-dark: #0a0807;
+}
+.qt-ember-glow {
+  animation: qt-breathe 7s ease-in-out infinite alternate;
+}
+@keyframes qt-breathe {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qt-aurora > span,
+  .qt-tag-deepblue::before,
+  .qt-tag-deepblue::after,
+  .qt-ember-glow {
+    animation: none;
+  }
+}

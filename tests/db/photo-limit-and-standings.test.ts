@@ -38,7 +38,7 @@ describe("leaderboard numbers in one pass (0036)", () => {
         where a.user_id = p.id and a.subject = $1 and r.answer is not null and a.status in ('in_progress', 'completed'))::integer answered,
       (select max(a.scaled_score) from public.attempts a
         where a.user_id = p.id and a.subject = $1 and a.mode = 'timed' and a.status = 'completed') best_score
-    from public.profiles p where p.role = 'student' order by p.id`;
+    from public.profiles p order by p.id`;
 
   it("gives the same numbers as counting student by student", async () => {
     await t.actAs(ADMIN);

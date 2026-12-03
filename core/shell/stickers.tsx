@@ -81,6 +81,7 @@ export function winterEmoji(title: string): string {
   if (t.includes("result") || t.includes("score")) return "🎆";
   if (t.includes("mistake")) return "🧤";
   if (t.includes("profile")) return "🦌";
+  if (t.includes("shop")) return "🎁";
   return "❄️";
 }
 
@@ -93,6 +94,7 @@ export function titleEmoji(title: string): string {
   if (t.includes("result") || t.includes("score")) return "🏆";
   if (t.includes("mistake")) return "🧺";
   if (t.includes("profile")) return "🦄";
+  if (t.includes("shop")) return "🛍️";
   if (t.includes("month")) return "📅";
   if (t.includes("admin") || t.includes("question") || t.includes("import")) return "🛠️";
   return "✨";
