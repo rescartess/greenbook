@@ -23,13 +23,13 @@ export function StudentAvatar({ url, name, size = 36, className }: { url: string
   );
 }
 
-/** A small grey label, like "Admin" or "Google". */
-export function Tag({ children, strong }: { children: React.ReactNode; strong?: boolean }) {
+/** A small grey label, like "Admin" or "Google". `alert` is the red one ("Banned"). */
+export function Tag({ children, strong, alert }: { children: React.ReactNode; strong?: boolean; alert?: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-bold",
-        strong ? "bg-pine text-pine-ink" : "bg-mist text-ink-soft ring-1 ring-inset ring-hairline",
+        "inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[12px] font-bold",
+        alert ? "bg-flag text-paper" : strong ? "bg-pine text-pine-ink" : "bg-mist text-ink-soft ring-1 ring-inset ring-hairline",
       )}
     >
       {children}
@@ -45,5 +45,14 @@ export function StatTile({ label, value, note }: { label: string; value: string;
       <p className="mt-1 text-[28px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">{value}</p>
       {note ? <p className="mt-1.5 text-[13px] text-graphite">{note}</p> : null}
     </div>
+  );
+}
+
+/** Shown to the admin when the database is not checking bans (its request hook is off, migration 0046). */
+export function BansOffNote() {
+  return (
+    <p role="alert" className="mb-4 rounded-[10px] border border-flag/40 px-4 py-3 text-[14px] font-semibold text-flag">
+      Bans are not being enforced right now: a banned student can still use the site. Tell Claude.
+    </p>
   );
 }

@@ -30,6 +30,13 @@ export const GOOGLE_LOGIN = true;
  */
 export const CLASS_CODE_LOGIN = false;
 
+/**
+ * A banned account (migration 0046): the database refuses every request with this code,
+ * and the student is sent to this page. The owner bans and unbans under Admin › Students.
+ */
+export const PAUSED_CODE = "P0040";
+export const PAUSED_PATH = "/paused";
+
 /** Where a signed-in student lands by default. */
 export const HOME_AFTER_LOGIN = "/english/dashboard";
 

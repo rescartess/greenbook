@@ -595,6 +595,9 @@ export type Database = {
       admin_count_flags: { Args: never; Returns: number }
       admin_list_flags: { Args: never; Returns: Json }
       admin_check_flags: { Args: { p_user: string }; Returns: number }
+      admin_set_ban: { Args: { p_user: string; p_banned: boolean }; Returns: boolean }
+      admin_list_bans: { Args: never; Returns: Json }
+      check_request: { Args: never; Returns: undefined }
       admin_set_invite_code: { Args: { p_code: string }; Returns: undefined }
       admin_import_questions: { Args: { p_items: Json; p_topic_id: string }; Returns: number }
       admin_import_test: { Args: { p_test: Json }; Returns: Json }

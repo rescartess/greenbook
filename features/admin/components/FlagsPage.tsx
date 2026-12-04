@@ -5,13 +5,15 @@ import { Suspense } from "react";
 import { BtnLink, Card } from "@/core/shell";
 import { requireAdmin } from "@/features/auth";
 import { FLAG_RULES, activityText, reasonText } from "../flag-format";
+import { listBans } from "../bans";
 import { listFlags, type FlaggedAccount } from "../flags";
 import { SIGN_IN_LABEL, agoLabel, dateLabel, dateTimeLabel } from "../student-format";
 import { AdminShell, AdminTitle, LoadingBlock } from "./AdminShell";
+import { BanButton } from "./BanButton";
 import { CheckFlagsButton } from "./CheckFlagsButton";
-import { StudentAvatar, Tag } from "./StudentAvatar";
+import { BansOffNote, StudentAvatar, Tag } from "./StudentAvatar";
 
-const SUBTITLE = "Accounts that open far more questions than a student who is studying. A flag blocks nobody: look, then mark as checked.";
+const SUBTITLE = "Accounts that open far more questions than a student who is studying. A flag blocks nobody: look, then mark as checked, or ban.";
 
 /** /admin/flags: accounts that may be copying questions (migration 0039). */
 export function FlagsPage() {
@@ -27,11 +29,16 @@ export function FlagsPage() {
 
 async function Flags() {
   await requireAdmin();
-  const { rows } = await listFlags();
-  return <FlagsView rows={rows} />;
+  const [{ rows }, bans] = await Promise.all([listFlags(), listBans()]);
+  return (
+    <>
+      {bans.active ? null : <BansOffNote />}
+      <FlagsView rows={rows} banned={bans.banned} />
+    </>
+  );
 }
 
-function FlagsView({ rows }: { rows: FlaggedAccount[] }) {
+function FlagsView({ rows, banned }: { rows: FlaggedAccount[]; banned: Record<string, string> }) {
   const waiting = rows.filter((r) => r.open);
   const checked = rows.filter((r) => !r.open);
   return (
@@ -45,7 +52,7 @@ function FlagsView({ rows }: { rows: FlaggedAccount[] }) {
         <ul className="space-y-3">
           {waiting.map((r) => (
             <li key={r.userId}>
-              <Waiting row={r} />
+              <Waiting row={r} banned={r.userId in banned} />
             </li>
           ))}
         </ul>
@@ -76,7 +83,10 @@ function FlagsView({ rows }: { rows: FlaggedAccount[] }) {
                 <Link href={`/admin/students/${r.userId}`} className="flex min-w-0 items-center gap-3 sm:w-[280px] sm:shrink-0">
                   <StudentAvatar url={r.avatarUrl} name={r.name} size={32} />
                   <span className="min-w-0">
-                    <span className="block truncate text-[14px] font-semibold">{r.name}</span>
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-[14px] font-semibold">{r.name}</span>
+                      {r.userId in banned ? <Tag alert>Banned</Tag> : null}
+                    </span>
                     <span className="block truncate text-[13px] text-graphite">{r.email}</span>
                   </span>
                 </Link>
@@ -92,7 +102,7 @@ function FlagsView({ rows }: { rows: FlaggedAccount[] }) {
 }
 
 /** One account waiting for the admin: who, why, and the last day and week in numbers. */
-function Waiting({ row: r }: { row: FlaggedAccount }) {
+function Waiting({ row: r, banned }: { row: FlaggedAccount; banned: boolean }) {
   return (
     <Card>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -101,6 +111,7 @@ function Waiting({ row: r }: { row: FlaggedAccount }) {
           <span className="min-w-0">
             <span className="flex flex-wrap items-center gap-2">
               <span className="truncate text-[16px] font-bold">{r.name}</span>
+              {banned ? <Tag alert>Banned</Tag> : null}
               <Tag>{SIGN_IN_LABEL[r.via]}</Tag>
             </span>
             <span className="block truncate text-[14px] text-graphite">
@@ -113,6 +124,7 @@ function Waiting({ row: r }: { row: FlaggedAccount }) {
             Open student
           </BtnLink>
           <CheckFlagsButton studentId={r.userId} />
+          <BanButton studentId={r.userId} banned={banned} />
         </div>
       </div>
 
@@ -204,7 +216,7 @@ export async function FlagsPreview() {
   return (
     <AdminShell previewFlags={2}>
       <AdminTitle title="Flagged" subtitle={SUBTITLE} />
-      <FlagsView rows={rows} />
+      <FlagsView rows={rows} banned={{ [rows[1]!.userId]: ago(2) }} />
     </AdminShell>
   );
 }

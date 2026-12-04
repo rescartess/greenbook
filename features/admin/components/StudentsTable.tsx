@@ -9,7 +9,7 @@ import type { StudentRow } from "../students";
 import { StudentAvatar, Tag } from "./StudentAvatar";
 
 /** A row plus labels made on the server ("3 h ago"), so the page reads the same before and after it loads. */
-export type TableRow = StudentRow & { lastActiveLabel: string; joinedLabel: string };
+export type TableRow = StudentRow & { banned: boolean; lastActiveLabel: string; joinedLabel: string };
 
 const SORTS = {
   active: { label: "Last active", by: (a: TableRow, b: TableRow) => (b.lastActive ?? "").localeCompare(a.lastActive ?? "") },
@@ -24,6 +24,9 @@ type Sort = keyof typeof SORTS;
 export function StudentsTable({ rows }: { rows: TableRow[] }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("active");
+  const [onlyBanned, setOnlyBanned] = useState(false);
+  const bannedCount = useMemo(() => rows.filter((r) => r.banned).length, [rows]);
+  const bannedOnly = onlyBanned && bannedCount > 0;
   const router = useRouter();
 
   // The whole row opens the student. Not with a link stretched over the row (::after on a
@@ -38,9 +41,10 @@ export function StudentsTable({ rows }: { rows: TableRow[] }) {
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const found = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q)) : rows;
+    const pool = bannedOnly ? rows.filter((r) => r.banned) : rows;
+    const found = q ? pool.filter((r) => r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q)) : pool;
     return [...found].sort(SORTS[sort].by);
-  }, [rows, query, sort]);
+  }, [rows, query, sort, bannedOnly]);
 
   return (
     <section className="mt-8">
@@ -73,9 +77,24 @@ export function StudentsTable({ rows }: { rows: TableRow[] }) {
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-[13px] text-graphite tabular-nums">
-          {shown.length === rows.length ? `${rows.length} people` : `${shown.length} of ${rows.length}`}
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-[13px] text-graphite tabular-nums">
+            {shown.length === rows.length ? `${rows.length} people` : `${shown.length} of ${rows.length}`}
+          </p>
+          {bannedCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => setOnlyBanned((v) => !v)}
+              aria-pressed={bannedOnly}
+              className={cn(
+                "h-8 rounded-full px-3 text-[13px] font-semibold transition-colors",
+                bannedOnly ? "bg-flag text-paper" : "bg-paper text-flag ring-1 ring-inset ring-hairline hover:bg-mist",
+              )}
+            >
+              Banned: {bannedCount}
+            </button>
+          ) : null}
+        </div>
         <button type="button" onClick={() => downloadCsv(shown)} className="text-[14px] font-semibold text-pine underline-offset-4 hover:underline">
           Download list
         </button>
@@ -83,7 +102,7 @@ export function StudentsTable({ rows }: { rows: TableRow[] }) {
 
       {shown.length === 0 ? (
         <p className="mt-6 rounded-[var(--fp-r-card)] border border-hairline bg-paper px-6 py-10 text-center text-[15px] text-graphite">
-          No one matches “{query}”.
+          {query.trim() ? `No one matches “${query}”.` : "No one here."}
         </p>
       ) : (
         <>
@@ -117,6 +136,7 @@ export function StudentsTable({ rows }: { rows: TableRow[] }) {
                           <span className="flex items-center gap-2 font-semibold text-ink">
                             <span className="truncate">{r.name}</span>
                             {r.admin ? <Tag strong>Admin</Tag> : null}
+                            {r.banned ? <Tag alert>Banned</Tag> : null}
                           </span>
                           <span className="block truncate text-[13px] text-graphite">{r.email}</span>
                         </span>
@@ -152,6 +172,7 @@ export function StudentsTable({ rows }: { rows: TableRow[] }) {
                       <span className="flex items-center gap-2 font-semibold">
                         <span className="truncate">{r.name}</span>
                         {r.admin ? <Tag strong>Admin</Tag> : null}
+                            {r.banned ? <Tag alert>Banned</Tag> : null}
                       </span>
                       <span className="block truncate text-[13px] text-graphite">{r.email}</span>
                     </span>

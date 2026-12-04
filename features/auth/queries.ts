@@ -1,6 +1,6 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
-import { AUTH_ENABLED } from "@/core/config/supabase";
+import { AUTH_ENABLED, HOME_AFTER_LOGIN, PAUSED_CODE, PAUSED_PATH } from "@/core/config/supabase";
 import { createDbClient } from "@/core/db/server";
 
 export type CurrentUser = { id: string; name: string; initials: string; role: "student" | "admin" };
@@ -26,11 +26,13 @@ export async function getCurrentUser(): Promise<CurrentUser> {
   const userId = data?.claims?.sub;
   if (!userId) redirect("/login");
 
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from("profiles")
     .select("display_name, role")
     .eq("id", userId)
     .single();
+  // A banned account: the database refuses everything, so every student page ends up here.
+  if (error?.code === PAUSED_CODE) redirect(PAUSED_PATH);
 
   const email = typeof data?.claims?.email === "string" ? data.claims.email : "";
   const name = profile?.display_name || email.split("@")[0] || "Student";
@@ -45,4 +47,18 @@ export async function requireAdmin(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (user.role !== "admin") notFound();
   return user;
+}
+
+/**
+ * For the /paused page: is this visitor really a banned account?
+ * Signed-out visitors go to /login and everyone who isn't banned goes back to the site.
+ */
+export async function requirePaused(): Promise<void> {
+  if (!AUTH_ENABLED) return;
+  const supabase = await createDbClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) redirect("/login");
+  const { error } = await supabase.from("profiles").select("id").eq("id", userId).single();
+  if (error?.code !== PAUSED_CODE) redirect(HOME_AFTER_LOGIN);
 }

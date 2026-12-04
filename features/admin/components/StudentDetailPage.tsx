@@ -5,10 +5,12 @@ import { cn } from "@/core/design/ui";
 import { BtnLink, Card } from "@/core/shell";
 import { requireAdmin } from "@/features/auth";
 import { SIGN_IN_LABEL, agoLabel, dateLabel, dateTimeLabel, percent, timeLabel } from "../student-format";
+import { listBans } from "../bans";
 import { getStudent, type StudentAttempt, type StudentDetail } from "../students";
 import { AdminTitle, LoadingBlock } from "./AdminShell";
+import { BanButton } from "./BanButton";
 import { ModerateProfile } from "./ModerateProfile";
-import { StatTile, StudentAvatar, Tag } from "./StudentAvatar";
+import { BansOffNote, StatTile, StudentAvatar, Tag } from "./StudentAvatar";
 
 /** /admin/students/[id]: everything about one student, top to bottom. */
 export function StudentDetailPage({ id }: { id: Promise<string> }) {
@@ -23,12 +25,14 @@ const subjectName = (s: string) => (isSubjectSlug(s) ? SUBJECTS[s].name : s);
 
 async function Detail({ id }: { id: Promise<string> }) {
   await requireAdmin();
-  const s = await getStudent(await id);
+  const [s, bans] = await Promise.all([getStudent(await id), listBans()]);
   if (!s) notFound();
+  const bannedAt = bans.banned[s.id];
 
   return (
     <>
       <AdminTitle back={{ href: "/admin/students", label: "All students" }} title={s.name} />
+      {bans.active ? null : <BansOffNote />}
 
       <Card>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
@@ -39,8 +43,14 @@ async function Detail({ id }: { id: Promise<string> }) {
                 {s.email}
               </a>
               {s.admin ? <Tag strong>Admin</Tag> : null}
+              {bannedAt ? <Tag alert>Banned</Tag> : null}
               <Tag>{SIGN_IN_LABEL[s.via]}</Tag>
             </div>
+            {bannedAt ? (
+              <p className="mt-2 text-[14px] font-semibold text-flag">
+                Banned {dateTimeLabel(bannedAt)}. This student sees “Account paused” on every page until you unban them.
+              </p>
+            ) : null}
             <p className="mt-2 text-[15px] text-ink-soft">{s.bio ? `“${s.bio}”` : <span className="text-graphite">No bio</span>}</p>
             <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-[14px] sm:grid-cols-4">
               <Fact label="Joined" value={dateLabel(s.joined)} />
@@ -50,9 +60,12 @@ async function Detail({ id }: { id: Promise<string> }) {
             </dl>
           </div>
           {!s.admin ? (
-            <BtnLink href={`/english/students/${s.id}`} tone="quiet" className="shrink-0">
-              Public profile
-            </BtnLink>
+            <div className="flex shrink-0 flex-wrap items-start gap-2">
+              <BtnLink href={`/english/students/${s.id}`} tone="quiet">
+                Public profile
+              </BtnLink>
+              <BanButton studentId={s.id} banned={!!bannedAt} />
+            </div>
           ) : null}
         </div>
         {!s.admin ? <ModerateProfile studentId={s.id} hasBio={!!s.bio} hasPhoto={!!s.avatarUrl} /> : null}

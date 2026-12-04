@@ -36,6 +36,18 @@ Writes go through database functions (`supabase/migrations/..._admin_tools.sql`)
   database when a student opens or finishes a test or practice. Wording in `flag-format.ts` (tested), loading in `flags.ts`.
 - Preview with made-up accounts: `/dev/pages/flags`.
 
+## Ban and unban (owner request, 4 Dec 2026)
+
+- `BanButton` sits on each waiting card of Admin › Flagged and on every student's page (`/admin/students/[id]`). Ban asks once more
+  ("Yes, ban"); Unban is one tap. A red "Banned" label shows next to the name there and in the students list, which also gets a
+  "Banned: n" filter while anyone is banned.
+- A banned student sees "Account paused" (`/paused`) on every page and the database refuses every request they make. Nothing of
+  theirs is deleted; unban brings it all back. Admins can't be banned. A ban is not a flag: marking as checked doesn't unban.
+- Data: `admin_set_ban`, `admin_list_bans` (migration 0046), loading in `bans.ts`, action `setBan`. Every ban and unban is written
+  to `private.moderation_log`.
+- `BansOffNote`: a red line on those pages if the database says its ban check did not run for the request (the hook was switched
+  off). It should never show; if it does, bans are not working.
+
 ## Backup (28 Nov 2026)
 `/admin/backup`: one button downloads `QuantumTest backup <date>.zip` with every question, answer, explanation, picture, topic and full test (no student data).
 

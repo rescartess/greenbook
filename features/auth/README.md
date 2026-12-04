@@ -8,3 +8,4 @@ Log in, the current student, and the Supabase session.
   - Error messages for P0010–P0013 and P0015 are in `schema.ts` (`codeErrorMessage`).
 - **Emailed sign-in link** (admins): `sendLoginLink`.
 - `getCurrentUser()` / `requireAdmin()` in `queries.ts` guard pages.
+- **Banned accounts** (migration 0046): the database answers every request of a banned account with P0040 (`PAUSED_CODE`). `getCurrentUser()` sees it and sends the student to `/paused` (`PausedPage`: "Account paused." and Log out). `requirePaused()` sends everyone who isn't banned away from that page.

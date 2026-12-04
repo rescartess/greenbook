@@ -344,3 +344,17 @@ export async function checkFlags(studentId: string): Promise<{ ok: boolean; mess
   revalidatePath("/admin", "layout");
   return { ok: true, message: "Marked as checked." };
 }
+
+/**
+ * Ban or unban a student (migration 0046). A banned account is refused by the database on every
+ * request and sees "Account paused"; unban brings everything back. Admins can't be banned.
+ */
+export async function setBan(studentId: string, banned: boolean): Promise<{ ok: boolean; message: string }> {
+  await requireAdmin();
+  if (!isUuid(studentId) || typeof banned !== "boolean") return { ok: false, message: "Something’s off. Reload the page." };
+  const supabase = await createDbClient();
+  const { error } = await supabase.rpc("admin_set_ban", { p_user: studentId, p_banned: banned });
+  if (error) return { ok: false, message: `It didn’t work: ${error.message}` };
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: banned ? "Banned." : "Unbanned." };
+}
