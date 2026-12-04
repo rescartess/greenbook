@@ -92,6 +92,7 @@ function FlagsView({ rows, banned }: { rows: FlaggedAccount[]; banned: Record<st
                 </Link>
                 <span className="min-w-0 flex-1 text-[14px] text-ink-soft">{r.reasons.map(reasonText).join(". ")}</span>
                 <span className="shrink-0 text-[13px] text-graphite">Checked {r.checkedAt ? dateTimeLabel(r.checkedAt) : ""}</span>
+                <BanButton studentId={r.userId} banned={r.userId in banned} />
               </li>
             ))}
           </ul>

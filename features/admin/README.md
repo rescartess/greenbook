@@ -38,7 +38,7 @@ Writes go through database functions (`supabase/migrations/..._admin_tools.sql`)
 
 ## Ban and unban (owner request, 4 Dec 2026)
 
-- `BanButton` sits on each waiting card of Admin › Flagged and on every student's page (`/admin/students/[id]`). Ban asks once more
+- `BanButton` sits on each card and each "Checked earlier" row of Admin › Flagged and on every student's page (`/admin/students/[id]`). Ban asks once more
   ("Yes, ban"); Unban is one tap. A red "Banned" label shows next to the name there and in the students list, which also gets a
   "Banned: n" filter while anyone is banned.
 - A banned student sees "Account paused" (`/paused`) on every page and the database refuses every request they make. Nothing of
