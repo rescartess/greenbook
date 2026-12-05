@@ -14,16 +14,6 @@ export function GreencatPage() {
         title="Greencat"
         emoji="🐱"
         subtitle="Play it live."
-        aside={
-          <a
-            href={GREENCAT_URL}
-            target="_blank"
-            rel="noopener"
-            className="inline-flex h-10 items-center rounded-[min(var(--fp-r-btn),12px)] border border-hairline bg-paper px-4 text-[14px] font-semibold text-ink hover:border-pine"
-          >
-            Open in a new tab
-          </a>
-        }
       />
       <div className="overflow-hidden rounded-[var(--fp-r-card)] border border-hairline bg-paper">
         <iframe
