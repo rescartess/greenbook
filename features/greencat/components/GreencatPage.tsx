@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
-import { GREENCAT_URL } from "@/core/config/greencat";
 import { DevShell, PageTitle } from "@/core/shell";
+import { GreencatFrame } from "./GreencatFrame";
 
 /**
  * /[subject]/greencat (owner request 5 Dec 2026): Greencat, the owner's live quiz-game site, inside
- * QuantumTest. Greencat runs on its own server; this page only frames it, so classes can host,
- * join with a code or QR, and play solo without leaving QuantumTest.
+ * QuantumTest. Greencat runs on its own server; this page only frames it. Students are signed in
+ * to Greencat as themselves, as students (`GreencatFrame`); teachers use Greencat's own site.
  */
 export function GreencatPage() {
   return (
@@ -16,12 +16,7 @@ export function GreencatPage() {
         subtitle="Play it live."
       />
       <div className="overflow-hidden rounded-[var(--fp-r-card)] border border-hairline bg-paper">
-        <iframe
-          src={GREENCAT_URL}
-          title="Greencat"
-          allow="clipboard-write"
-          className="block h-[calc(100dvh-220px)] min-h-[560px] w-full border-0"
-        />
+        <GreencatFrame />
       </div>
     </>
   );

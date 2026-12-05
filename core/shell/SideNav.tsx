@@ -65,13 +65,16 @@ export function SideNav({
               title={f.label}
               className={cn(
                 "relative flex h-10 items-center justify-center gap-2.5 rounded-[min(var(--fp-r-btn),12px)] text-[15px] transition-colors nav:justify-start nav:px-2.5",
-                active ? "fp-nav-active" : "fp-nav font-semibold text-ink-soft hover:bg-pine-tint hover:text-ink",
+                f.standout
+                  ? cn("gc-tab mt-2", active && "gc-tab-active")
+                  : active ? "fp-nav-active" : "fp-nav font-semibold text-ink-soft hover:bg-pine-tint hover:text-ink",
               )}
             >
               {active ? <span aria-hidden="true" className="rp-only absolute inset-y-1.5 left-0 hidden w-1 rounded-r-full nav:block" style={{ backgroundImage: "linear-gradient(180deg, var(--rp-red), var(--rp-berry), var(--rp-pink))" }} /> : null}
               <Sticker emoji={f.emoji} size={18} tilt={active ? -10 : 0} />
               <Icon name={f.icon} size={18} className="rp-hide shrink-0" />
               <span className="fp-label sr-only nav:not-sr-only nav:flex-1">{f.label}</span>
+              {f.standout ? <span aria-hidden="true" className="gc-pill hidden nav:inline">Play</span> : null}
               {badge ? (
                 <>
                   <span className="hidden text-[13px] font-medium text-graphite tabular-nums nav:inline">{badge}</span>
@@ -169,7 +172,9 @@ export function BottomTabs() {
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg py-1 text-[11px]",
-              active ? "bg-pine-tint font-extrabold text-pine" : "font-semibold text-ink-soft",
+              f.standout
+                ? cn("gc-tab", active && "gc-tab-active")
+                : active ? "bg-pine-tint font-extrabold text-pine" : "font-semibold text-ink-soft",
             )}
           >
             <Sticker emoji={f.emoji} size={20} tilt={active ? -10 : 0} />

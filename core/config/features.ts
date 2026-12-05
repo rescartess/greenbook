@@ -37,6 +37,8 @@ export type FeatureEntry = {
   /** QuantumTest sticker shown next to the tab name and on the page title. */
   emoji: string;
   enabled: boolean;
+  /** Drawn in Greencat's green so it stands out from the study tabs (owner request 5 Dec 2026). */
+  standout?: boolean;
 };
 
 export const FEATURES: readonly FeatureEntry[] = [
@@ -47,7 +49,7 @@ export const FEATURES: readonly FeatureEntry[] = [
   { key: "results", label: "Results", shortLabel: "Results", path: "results", icon: "results", emoji: "🏆", enabled: true },
   { key: "mistakes", label: "Mistakes", shortLabel: "Mistakes", path: "mistakes", icon: "bookmark", emoji: "🧺", enabled: true },
   { key: "shop", label: "Shop", shortLabel: "Shop", path: "shop", icon: "shop", emoji: "🛍️", enabled: true },
-  { key: "greencat", label: "Greencat", shortLabel: "Greencat", path: "greencat", icon: "cat", emoji: "🐱", enabled: true },
+  { key: "greencat", label: "Greencat", shortLabel: "Greencat", path: "greencat", icon: "cat", emoji: "🐱", enabled: true, standout: true },
 ];
 
 export function isFeatureEnabled(key: FeatureKey): boolean {

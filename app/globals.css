@@ -2283,3 +2283,63 @@ html[data-page-turn]::view-transition-new(root) {
     animation: none;
   }
 }
+
+/* ---------- Greencat tab (owner request 5 Dec 2026: "add the button like green and let it stand out ...
+   make it make sense in a way where the design doesn't rough around with other tabs") ----------
+   Same shape, size and place as every tab; only its colors are Greencat's green, in every design,
+   so students see it's the game and not another study page. */
+:root {
+  --gc-green: #22b35e;
+  --gc-green-deep: #178444;
+  --gc-green-text: #13723a;
+  --gc-on-green: #ffffff;
+}
+[data-theme="dark"] {
+  --gc-green: #2fc46d;
+  --gc-green-deep: #1d8a4b;
+  --gc-green-text: #7ee3a6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --gc-green: #2fc46d;
+    --gc-green-deep: #1d8a4b;
+    --gc-green-text: #7ee3a6;
+  }
+}
+.gc-tab {
+  background: color-mix(in srgb, var(--gc-green) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gc-green) 38%, transparent);
+  color: var(--gc-green-text);
+  font-weight: 700;
+}
+.gc-tab:hover {
+  background: color-mix(in srgb, var(--gc-green) 22%, transparent);
+}
+.gc-tab .fp-icon {
+  color: var(--gc-green);
+}
+.gc-tab.gc-tab-active {
+  background: var(--gc-green);
+  box-shadow: inset 0 -2px 0 var(--gc-green-deep);
+  color: var(--gc-on-green);
+  font-weight: 800;
+}
+.gc-tab.gc-tab-active .fp-icon {
+  color: var(--gc-on-green);
+}
+.gc-pill {
+  border-radius: 999px;
+  background: var(--gc-green);
+  color: var(--gc-on-green);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 4px 8px;
+}
+.gc-tab-active .gc-pill {
+  background: var(--gc-on-green);
+  color: var(--gc-green-deep);
+}
+.gc-tab .fp-label {
+  color: inherit;
+}
