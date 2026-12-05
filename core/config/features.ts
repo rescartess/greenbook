@@ -13,7 +13,8 @@ export type FeatureKey =
   | "monthly"
   | "results"
   | "mistakes"
-  | "shop";
+  | "shop"
+  | "greencat";
 
 export type IconName =
   | "dashboard"
@@ -22,7 +23,8 @@ export type IconName =
   | "calendar"
   | "results"
   | "bookmark"
-  | "shop";
+  | "shop"
+  | "cat";
 
 export type FeatureEntry = {
   key: FeatureKey;
@@ -45,6 +47,7 @@ export const FEATURES: readonly FeatureEntry[] = [
   { key: "results", label: "Results", shortLabel: "Results", path: "results", icon: "results", emoji: "🏆", enabled: true },
   { key: "mistakes", label: "Mistakes", shortLabel: "Mistakes", path: "mistakes", icon: "bookmark", emoji: "🧺", enabled: true },
   { key: "shop", label: "Shop", shortLabel: "Shop", path: "shop", icon: "shop", emoji: "🛍️", enabled: true },
+  { key: "greencat", label: "Greencat", shortLabel: "Greencat", path: "greencat", icon: "cat", emoji: "🐱", enabled: true },
 ];
 
 export function isFeatureEnabled(key: FeatureKey): boolean {

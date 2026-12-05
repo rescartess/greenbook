@@ -4,6 +4,7 @@ import { Suspense, type ComponentType } from "react";
 import { FlagsPreview } from "@/features/admin";
 import { DashboardPreview } from "@/features/dashboard";
 import { FullTestsPreview } from "@/features/full-tests";
+import { GreencatPreview } from "@/features/greencat";
 import { MistakeSetPreview, MistakesPreview } from "@/features/mistakes";
 import { MonthlyPreview, PracticeResultsPreview } from "@/features/practice";
 import { ResultPreview, ResultsPreview } from "@/features/results";
@@ -27,6 +28,7 @@ const PAGES: Record<string, ComponentType> = {
   flags: FlagsPreview,
   "dashboard-worn": () => <DashboardPreview worn />,
   shop: ShopPreview,
+  greencat: GreencatPreview,
 };
 
 export default function Page({ params }: { params: Promise<{ name: string }> }) {
