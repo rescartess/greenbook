@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SQB_CREDIT } from "@/core/config/practice";
 import { Logo } from "@/core/design/ui";
-import { BerryStripe, BtnLink, DesignPicker, Fireworks, Sprinkles, Sticker, ThemeButton, Village, WinterScene } from "@/core/shell";
+import { BerryStripe, BtnLink, DesignPicker, HangingFlakes, Hearth, Snowflake, Sprinkles, Sticker, ThemeButton, WinterScene } from "@/core/shell";
 import { featureTiles, HeroStack } from "./Features";
 import { HangingPass } from "./HangingPass";
 import { FeatureRing, Journey, type Station } from "./Journey";
@@ -38,7 +38,7 @@ const STATIONS: Station[] = [
     className: "fp-station-full",
     back: (
       <>
-        <Fireworks />
+        <HangingFlakes variant="hero" />
         <div className="fp-hero-glow pointer-events-none absolute inset-0" />
         {/* The name, huge, across the bottom; the sphere floats in front of it. */}
         <h1 className="fp-masthead pointer-events-none absolute inset-x-0 bottom-[4svh] mx-auto w-full max-w-[1440px] select-none whitespace-nowrap px-5 text-center text-[15vw] font-extrabold leading-[0.78] tracking-[-0.065em] text-ink sm:px-8 lg:text-[min(15vw,216px)]">
@@ -59,7 +59,7 @@ const STATIONS: Station[] = [
             <BtnLink href="/login" className="h-12 px-8 text-[16px]">
               Start
               <Sticker emoji="🍓" size={18} tilt={0} />
-              <Sticker design="winter" emoji="🎁" size={18} tilt={0} />
+              <Snowflake size={18} className="wm-only" />
             </BtnLink>
             <BtnLink href="#why" tone="quiet" className="h-12 px-7 text-[16px]">
               Why us?
@@ -172,7 +172,7 @@ const STATIONS: Station[] = [
     side: 1,
     children: (
       <div className="fp-ink-card fp-closing relative mx-auto flex w-full max-w-[1248px] flex-col items-start gap-6 overflow-hidden rounded-[28px] px-6 pb-16 pt-0 sm:px-12 sm:pb-24 lg:min-h-[540px] lg:justify-center lg:pt-24">
-        <Village className="pointer-events-none absolute inset-x-0 bottom-0 opacity-90" />
+        <Hearth className="pointer-events-none absolute inset-x-0 bottom-0" />
         <HangingPass className="self-center lg:absolute lg:right-[4%] lg:top-0 xl:right-[7%]" />
         <div className="relative">
           <h2 className="text-[64px] font-extrabold leading-[0.9] tracking-[-0.055em] sm:text-[112px] lg:text-[112px] xl:text-[136px]">Your choice.</h2>
@@ -195,7 +195,7 @@ export function HomePage() {
     <div className="gb-colors fp-display relative min-h-dvh overflow-x-clip bg-canvas">
       <Sprinkles roomy />
       <BerryStripe />
-      <WinterScene roomy />
+      <WinterScene home />
 
       <header className="sticky top-3 z-40 px-3 sm:top-4 sm:px-6">
         <nav className="fp-glass mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-3 rounded-full border border-hairline pl-4 pr-2 sm:h-16 sm:pl-6">
@@ -236,7 +236,7 @@ export function HomePage() {
               <Link href="/terms" className="hover:text-ink">Terms</Link>
             </p>
             <p>
-              © 2026 QuantumTest<span className="rp-only"> · made with 🍓</span><span className="wm-only"> · Happy New Year 🎆</span>
+              © 2026 QuantumTest<span className="rp-only"> · made with 🍓</span><span className="wm-only"> · Happy New Year <Snowflake size={13} className="inline-block align-[-2px]" /></span>
             </p>
           </div>
         </div>

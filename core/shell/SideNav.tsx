@@ -8,6 +8,7 @@ import { Icon, LogoMark, Wordmark, cn } from "@/core/design/ui";
 import type { ShellBadges, ShellUser } from "@/core/layout/types";
 import { ThemeButton } from "./ThemeButton";
 import { Sticker } from "./stickers";
+import { NavShelf, Snowman, Stocking } from "./winter-art";
 
 function useNavState() {
   const pathname = usePathname();
@@ -92,10 +93,11 @@ export function SideNav({
         <span className="text-[13px] font-bold text-ink-soft">{MOTTOS.strawberry}</span>
         <Sticker emoji="🌸" size={18} tilt={8} className="ml-auto" />
       </div>
+      <NavShelf className="wm-only wm-shelf -mb-1 w-full" />
       <div aria-hidden="true" className="wm-only mb-4 hidden items-center gap-2 rounded-[14px] border border-dashed border-pine-soft bg-pine-tint px-3 py-2.5 nav:flex">
-        <Sticker design="winter" emoji="⛄" size={22} tilt={-10} bob />
+        <Snowman size={30} className="wm-art" />
         <span className="text-[13px] font-bold text-ink-soft">{MOTTOS.winter}</span>
-        <Sticker design="winter" emoji="🎄" size={18} tilt={6} className="ml-auto" />
+        <Stocking size={30} className="wm-art wm-sway ml-auto" />
       </div>
       <p aria-hidden="true" className="fp-motto rp-hide wm-hide mb-4 hidden rounded-[14px] border border-dashed border-pine-soft bg-pine-tint px-3.5 py-3 text-[13px] font-bold text-ink-soft nav:block">
         <span data-motto="default">{MOTTOS.default}</span>

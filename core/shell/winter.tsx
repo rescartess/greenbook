@@ -1,184 +1,332 @@
 import type { CSSProperties } from "react";
 import { cn } from "@/core/design/ui";
+import { FloatOnTouch } from "./float-touch";
 import { Snowfall } from "./snow";
-import { Sticker } from "./stickers";
+import {
+  Bauble,
+  BerryVase,
+  BirchCandles,
+  Bells,
+  CeramicHouse,
+  CocoaMug,
+  Gifts,
+  Lantern,
+  Mittens,
+  Sled,
+  SnowyPine,
+  StarLantern,
+  Wreath,
+  ConsoleCorner,
+  FrostedTree,
+  GlassCandle,
+  Pinecone,
+  PillarCandle,
+  Reindeer,
+  seeded,
+  Snowflake,
+  Snowman,
+  Stocking,
+  StockingRow,
+  TreeCorner,
+} from "./winter-art";
 
 /**
- * Winter design (owner request 28 Nov 2026: Christmas and New Year, balanced): a garland of lights
- * along the top, slow snow, a few stickers in the wide margins (tree, gifts, snowman, deer, Santa,
- * Snegurochka), fireworks and a snowy village on the home page. The snow (snow.tsx) can be pushed
- * around and piles up along the bottom. Everything here carries `wm-only`,
- * so it exists only in the Winter design, and it all stops moving for people who ask for less motion
- * (globals.css). Decoration only: hidden from screen readers.
+ * Winter design, second look (owner request 5 Dec 2026, with five photos: "make the snowflakes like
+ * the one in the photo ... use that design in the second one for the background ... remove the current
+ * decorations and use decorations in my photos, even socks, organize them smartly").
+ *
+ * - Background (`WinterBackdrop`): the owner's second photo as a scene: a cloudy sky, soft far
+ *   mountains, rolling snow dunes with sparkles. Light mode keeps that photo's blues; dark mode is the
+ *   night photo's near-black and steel blue, with faint curling wisps.
+ * - Snowflakes: real crystals (snowflake-shape.ts), the day one from the first photo, the night one
+ *   from the macro photo. They fall (snow.tsx) and hang on threads from the garland (`HangingFlakes`).
+ * - Decorations from the cozy photos (winter-art.tsx): a frosted garland with warm lights along the
+ *   top, three knit stockings hanging at the top right, the frosted tree with the two ceramic snowmen
+ *   at the bottom right, the gold reindeer with candles and the berry vase at the bottom left. They
+ *   stand in the page margins only, so they never cover anything, and only where the margins are
+ *   wide enough. Smaller pieces mark page titles (`WinterOrnament`), empty pages and the side menu.
+ *
+ * Everything carries `wm-only` (Winter only) and stops moving for people who ask for less motion
+ * (globals.css, "Winter"). Decoration only: hidden from screen readers. Never on exam screens.
  */
 
-/** A repeatable "random" number from 0 to 1, the same on the server and in every browser
- *  (an integer hash: exact everywhere, and no two flakes end up moving as a pair). */
-function seeded(i: number, salt: number): number {
-  let h = Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(salt + 7, 0x85ebca77);
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
-  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
-  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+export { Snowflake, Snowman, Stocking, FrostedTree, Reindeer, PillarCandle, GlassCandle, BerryVase, Pinecone, NavShelf } from "./winter-art";
+
+/* ---------- Garland: frosted greenery with warm lights, repeated along the top ---------- */
+
+const UNIT_W = 180;
+const UNIT_H = 40;
+const swag = (t: number): [number, number] => [UNIT_W * t, 5 * (1 - t) ** 2 + 60 * (1 - t) * t + 5 * t * t];
+const svgUri = (body: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${UNIT_W}' height='${UNIT_H}' viewBox='0 0 ${UNIT_W} ${UNIT_H}'>${body}</svg>`)}")`;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+function greenery(): string {
+  let needles = "";
+  let frost = "";
+  const steps = 22;
+  for (let s = 0; s <= steps; s++) {
+    const t = s / steps;
+    const [x, y] = swag(t);
+    for (let k = 0; k < 7; k++) {
+      const a = ((seeded(s * 7 + k, 3) * 360) * Math.PI) / 180;
+      const len = 5 + seeded(s * 7 + k, 4) * 4;
+      const color = k % 2 ? "#4d6a58" : "#6f8b78";
+      needles += `<path d='M${r1(x)} ${r1(y)} L${r1(x + Math.cos(a) * len)} ${r1(y + Math.sin(a) * len * 0.7)}' stroke='${color}' stroke-width='1.6' stroke-linecap='round'/>`;
+    }
+    frost += `<ellipse cx='${r1(x + (seeded(s, 5) * 6 - 3))}' cy='${r1(y - 2.4)}' rx='${r1(2.2 + seeded(s, 6) * 2)}' ry='1.4' fill='#f6f9fc' opacity='0.92'/>`;
+  }
+  // small pinecones here and there
+  const cones = [0.24, 0.76]
+    .map((t) => {
+      const [x, y] = swag(t);
+      return `<ellipse cx='${r1(x)}' cy='${r1(y + 5)}' rx='2.4' ry='3.4' fill='#6b4a30'/><circle cx='${r1(x)}' cy='${r1(y + 2.4)}' r='1' fill='#f6f9fc'/>`;
+    })
+    .join("");
+  return needles + frost + cones;
 }
 
-const BULB_COLORS = ["#ff4d5e", "#ffd23f", "#3ddc84", "#5cc8ff", "#ff9f1c", "#ff6fd8"];
-const SAGS = 14;
+function lights(ts: number[]): string {
+  return ts
+    .map((t) => {
+      const [x, y] = swag(t);
+      const cy = r1(y + 5.5);
+      return `<circle cx='${r1(x)}' cy='${cy}' r='7' fill='#ffd98a' opacity='0.16'/><circle cx='${r1(x)}' cy='${cy}' r='4' fill='#ffd98a' opacity='0.32'/><circle cx='${r1(x)}' cy='${cy}' r='2.2' fill='#fff4d2'/>`;
+    })
+    .join("");
+}
 
-/** The string of colored lights hanging along the very top of the page. */
-export function Lights({ className }: { className?: string }) {
-  const bulbs = Array.from({ length: SAGS * 2 }, (_, i) => {
-    const t = (i + 0.5) / 2; // position along the string, in sags
-    const along = t % 1; // 0..1 inside one sag
-    return { left: `${(t / SAGS) * 100}%`, top: 4 + 10 * 4 * along * (1 - along), color: BULB_COLORS[i % BULB_COLORS.length], delay: `${-seeded(i, 7) * 2.4}s` };
-  });
-  const wire = Array.from({ length: SAGS }, (_, k) => `M${k * 100} 2 Q ${k * 100 + 50} 26 ${k * 100 + 100} 2`).join(" ");
+const GARLAND = svgUri(greenery());
+const LIGHTS_A = svgUri(lights([0.1, 0.5, 0.9]));
+const LIGHTS_B = svgUri(lights([0.3, 0.7]));
+
+/** The frosted garland along the very top, with warm white lights that glow in turns. */
+export function Garland({ className }: { className?: string }) {
+  const layer = (image: string, extra?: string, style?: CSSProperties) => (
+    <span className={cn("absolute inset-0", extra)} style={{ backgroundImage: image, backgroundRepeat: "repeat-x", backgroundPosition: "center top", backgroundSize: `${UNIT_W}px ${UNIT_H}px`, ...style }} />
+  );
   return (
-    <div aria-hidden="true" className={cn("wm-only pointer-events-none fixed inset-x-0 top-0 z-40 h-7", className)}>
-      <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 ${SAGS * 100} 28`} preserveAspectRatio="none">
-        <path d={wire} fill="none" stroke="var(--wm-wire)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+    <div aria-hidden="true" className={cn("wm-only pointer-events-none fixed inset-x-0 top-0 z-40 h-10", className)}>
+      {layer(GARLAND, "wm-garland")}
+      {layer(LIGHTS_A, "wm-twinkle")}
+      {layer(LIGHTS_B, "wm-twinkle", { animationDelay: "-1.2s" })}
+    </div>
+  );
+}
+
+/* ---------- Things hanging on threads from the garland ---------- */
+
+type Hung = "flake" | "bauble-ice" | "bauble-white" | "bauble-gold" | "bells" | "star" | "mittens" | "wreath";
+type Hang = { pos: CSSProperties; drop: number; size: number; delay: number; item?: Hung; className?: string };
+
+function HungItem({ item, size }: { item: Hung; size: number }) {
+  const off = { float: false as const };
+  switch (item) {
+    case "bauble-ice":
+      return <Bauble size={size} tone="ice" {...off} />;
+    case "bauble-white":
+      return <Bauble size={size} tone="white" {...off} />;
+    case "bauble-gold":
+      return <Bauble size={size} tone="gold" {...off} />;
+    case "bells":
+      return <Bells size={size} {...off} />;
+    case "star":
+      return <StarLantern size={size} {...off} />;
+    case "mittens":
+      return <Mittens size={size} {...off} />;
+    case "wreath":
+      return <Wreath size={size} {...off} />;
+    default:
+      return <Snowflake size={size} style={{ marginTop: -size * 0.08 }} />;
+  }
+}
+
+const HANG_APP: Hang[] = [
+  // in the gap between the side menu and the cards
+  { pos: { left: "calc(var(--wm-wall) + 10px)" }, drop: 60, size: 24, delay: 0 },
+  { pos: { left: "calc(var(--wm-wall) + 9px)" }, drop: 150, size: 30, delay: 2.1, item: "bauble-ice" },
+  { pos: { left: "calc(var(--wm-wall) + 14px)" }, drop: 262, size: 14, delay: 3.6 },
+  // in the gap at the right edge (the stockings take over on very wide screens)
+  { pos: { right: "9px" }, drop: 120, size: 28, delay: 1.2, item: "bells", className: "min-[1840px]:hidden" },
+  { pos: { right: "8px" }, drop: 196, size: 30, delay: 3.4, item: "star", className: "min-[1840px]:hidden" },
+  { pos: { right: "14px" }, drop: 320, size: 16, delay: 0.6, className: "min-[1840px]:hidden" },
+];
+
+const HANG_ROOMY: Hang[] = [
+  { pos: { left: "4%" }, drop: 120, size: 34, delay: 0 },
+  { pos: { left: "9.5%" }, drop: 104, size: 46, delay: 1.1, item: "star" },
+  { pos: { left: "15%" }, drop: 190, size: 34, delay: 1.6, item: "bauble-gold" },
+  { pos: { left: "21%" }, drop: 92, size: 20, delay: 3 },
+  { pos: { left: "27%" }, drop: 118, size: 44, delay: 2.2, item: "mittens", className: "hidden lg:block" },
+  { pos: { right: "27%" }, drop: 120, size: 34, delay: 0.8, item: "bauble-ice", className: "hidden lg:block" },
+  { pos: { right: "20%" }, drop: 230, size: 30, delay: 2.4, className: "hidden lg:block" },
+  { pos: { right: "15%" }, drop: 150, size: 44, delay: 1.4, item: "bells", className: "hidden lg:block" },
+];
+
+/** Hero of the home page: flakes, a star lantern and baubles on threads in the dark. */
+const HANG_HERO: Hang[] = [
+  { pos: { left: "6%" }, drop: 170, size: 40, delay: 0 },
+  { pos: { left: "15%" }, drop: 90, size: 52, delay: 1.4, item: "star" },
+  { pos: { left: "31%" }, drop: 230, size: 28, delay: 2.6 },
+  { pos: { right: "34%" }, drop: 120, size: 30, delay: 0.7, item: "bauble-white" },
+  { pos: { right: "18%" }, drop: 260, size: 46, delay: 3.1 },
+  { pos: { right: "6%" }, drop: 140, size: 34, delay: 1.9, item: "bauble-ice" },
+];
+
+export function HangingFlakes({ variant, className }: { variant: "app" | "roomy" | "hero"; className?: string }) {
+  const list = variant === "app" ? HANG_APP : variant === "roomy" ? HANG_ROOMY : HANG_HERO;
+  return (
+    <div aria-hidden="true" className={cn("wm-only pointer-events-none overflow-hidden", variant === "hero" ? "absolute inset-0" : "fixed inset-0", className)}>
+      {list.map((h, i) => (
+        <span key={i} className={cn("wm-sway absolute top-0", h.className)} style={{ ...h.pos, animationDelay: `${-h.delay}s` }}>
+          <span className="wm-float flex flex-col items-center" data-float="swing">
+            <span className="block w-px" style={{ height: h.drop, background: "var(--wm-thread)" }} />
+            <HungItem item={h.item ?? "flake"} size={h.size} />
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Background: sky, far mountains and snow dunes (the owner's second photo) ---------- */
+
+const SPARKLES = Array.from({ length: 26 }, (_, k): [number, number, number] => [
+  Math.round(seeded(k, 91) * 1440),
+  Math.round(300 + seeded(k, 92) * 112),
+  0.8 + seeded(k, 93) * 1.6,
+]);
+const star = (x: number, y: number, r: number) => `M${x} ${y - r * 2.4} L${x + r * 0.5} ${y - r * 0.5} L${x + r * 2.4} ${y} L${x + r * 0.5} ${y + r * 0.5} L${x} ${y + r * 2.4} L${x - r * 0.5} ${y + r * 0.5} L${x - r * 2.4} ${y} L${x - r * 0.5} ${y - r * 0.5} Z`;
+
+export function WinterBackdrop() {
+  return (
+    <div aria-hidden="true" className="wm-only wm-backdrop pointer-events-none fixed inset-0 overflow-hidden">
+      <div className="wm-sky absolute inset-0" />
+      {/* the night photo's curling wisps, very faint, dark mode only */}
+      <svg className="wm-night absolute inset-x-0 top-0 h-[70%] w-full" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMid slice" fill="none" stroke="var(--wm-wisp)" strokeLinecap="round">
+        <path d="M-40 120 C 180 60 300 220 520 150 S 860 40 1040 130 S 1320 240 1500 160" strokeWidth="1.2" />
+        <path d="M-20 260 C 160 200 340 330 560 280 S 900 190 1120 280 S 1380 340 1480 300" strokeWidth="0.9" />
+        <path d="M200 -20 C 260 80 180 160 300 240 S 420 380 360 460" strokeWidth="0.8" />
+        <path d="M1180 -10 C 1120 100 1240 170 1160 260 S 1100 400 1200 470" strokeWidth="1" />
+        <path d="M700 40 C 760 90 820 60 880 110" strokeWidth="0.7" />
       </svg>
-      {bulbs.map((b, i) => (
-        <span key={i} className="absolute -translate-x-1/2" style={{ left: b.left, top: b.top }}>
-          <span className="block h-[3px] w-[5px] rounded-[1px]" style={{ background: "var(--wm-wire)", margin: "0 auto" }} />
-          <span className="wm-bulb block h-[10px] w-[7px] rounded-b-full rounded-t-[3px]" style={{ background: b.color, color: b.color, animationDelay: b.delay }} />
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/** Snegurochka, the Snow Maiden: our own small drawing (blue coat with white fur, a kokoshnik, a long braid). */
-export function SnowMaiden({ size = 40, className, style }: { size?: number; className?: string; style?: CSSProperties }) {
-  return (
-    <svg width={size} height={size * 1.25} viewBox="0 0 80 100" aria-hidden="true" className={cn("rp-sticker", className)} style={{ ["--rp-tilt" as string]: "-4deg", ...style }}>
-      {/* braid */}
-      <path d="M50 30 C 62 44 58 58 64 72" stroke="#e9b949" strokeWidth="7" strokeLinecap="round" fill="none" />
-      <circle cx="64" cy="76" r="4" fill="#5cc8ff" />
-      {/* coat */}
-      <path d="M40 38 L 66 92 Q 40 98 14 92 Z" fill="#3a8ee6" />
-      <path d="M14 92 Q 40 98 66 92" stroke="#ffffff" strokeWidth="7" strokeLinecap="round" fill="none" />
-      <path d="M40 40 L 40 94" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" />
-      <circle cx="31" cy="70" r="2" fill="#ffffff" />
-      <circle cx="49" cy="62" r="2" fill="#ffffff" />
-      {/* face */}
-      <circle cx="40" cy="30" r="12" fill="#ffe0cc" />
-      <circle cx="34" cy="33" r="2.6" fill="#ff9aa8" opacity="0.8" />
-      <circle cx="46" cy="33" r="2.6" fill="#ff9aa8" opacity="0.8" />
-      <circle cx="36" cy="29" r="1.3" fill="#2a3550" />
-      <circle cx="44" cy="29" r="1.3" fill="#2a3550" />
-      {/* kokoshnik */}
-      <path d="M24 22 Q 40 -2 56 22 Q 40 16 24 22 Z" fill="#2f6fd0" stroke="#ffffff" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M40 7 v 9 M35.5 9.5 l 9 4.5 M44.5 9.5 l -9 4.5" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-type Spot = { emoji?: string; maiden?: boolean; size: number; tilt: number; pos: CSSProperties; wide?: boolean; delay?: string };
-
-/** Where the winter friends stand in the page margins (percent of the window). Few on purpose. */
-const SPOTS: Spot[] = [
-  { emoji: "🎄", size: 34, tilt: -6, pos: { top: "12%", right: "2.4%" } },
-  { emoji: "🎁", size: 26, tilt: 10, pos: { top: "40%", right: "1.6%" }, wide: true, delay: "-1.5s" },
-  { maiden: true, size: 34, tilt: 0, pos: { bottom: "10%", right: "2.6%" }, delay: "-3s" },
-  { emoji: "⛄", size: 30, tilt: -8, pos: { top: "66%", right: "4.2%" }, wide: true, delay: "-2.2s" },
-  { emoji: "🦌", size: 28, tilt: 6, pos: { bottom: "14%", left: "1.8%" }, wide: true, delay: "-0.8s" },
-  { emoji: "🎅", size: 28, tilt: -10, pos: { top: "24%", left: "1.6%" }, wide: true, delay: "-2.6s" },
-];
-
-/** The winter friends floating in the margins, behind the cards (like Strawberry's Sprinkles). */
-export function WinterSpots({ roomy = false }: { roomy?: boolean }) {
-  const show = (wide?: boolean) => (roomy ? (wide ? "hidden nav:block" : "hidden sm:block") : "hidden min-[1560px]:block");
-  return (
-    <div aria-hidden="true" className="wm-only pointer-events-none fixed inset-0 overflow-hidden">
-      {SPOTS.map((s, i) => (
-        <span key={i} className={cn("absolute", show(s.wide))} style={s.pos}>
-          {s.maiden ? (
-            <SnowMaiden size={s.size} className="rp-bob" style={{ animationDelay: s.delay }} />
-          ) : (
-            <Sticker design="winter" emoji={s.emoji ?? "❄️"} size={s.size} tilt={s.tilt} bob style={{ animationDelay: s.delay }} />
-          )}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/** Everything a Winter page frame needs: lights on top, snow behind, friends in the margins. */
-export function WinterScene({ roomy = false }: { roomy?: boolean }) {
-  return (
-    <>
-      <Snowfall />
-      <WinterSpots roomy={roomy} />
-      <Lights />
-    </>
-  );
-}
-
-const BURSTS = [
-  { left: "12%", top: "16%", size: 120, color: "#ffd23f", delay: "0s" },
-  { left: "44%", top: "8%", size: 90, color: "#ff5f7a", delay: "-1.7s" },
-  { left: "82%", top: "20%", size: 140, color: "#7fd8ff", delay: "-3.1s" },
-  { left: "66%", top: "48%", size: 80, color: "#b6f36b", delay: "-0.9s" },
-];
-
-/** New Year fireworks: soft bursts that bloom and fade, behind the home page's first screen. */
-export function Fireworks({ className }: { className?: string }) {
-  return (
-    <div aria-hidden="true" className={cn("wm-only wm-fireworks pointer-events-none absolute inset-0 overflow-hidden", className)}>
-      {BURSTS.map((b, i) => (
-        <span key={i} className="wm-burst absolute" style={{ left: b.left, top: b.top, width: b.size, height: b.size, color: b.color, animationDelay: b.delay }}>
-          {Array.from({ length: 12 }, (_, k) => (
-            <span key={k} className="wm-ray" style={{ transform: `rotate(${k * 30}deg)` }} />
-          ))}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/** A row of snowy houses with warm windows, a lit tree and lights strung between the roofs. */
-export function Village({ className }: { className?: string }) {
-  // Ten houses of different sizes, with a gap in the middle for the town tree.
-  const houses = [40, 170, 280, 420, 530, 820, 930, 1060, 1170, 1290].map((x, i) => ({
-    x,
-    w: 70 + Math.round(seeded(i, 11) * 40),
-    h: 52 + Math.round(seeded(i, 12) * 32),
-    roof: 26 + Math.round(seeded(i, 13) * 14),
-  }));
-  const ground = 150;
-  return (
-    <svg aria-hidden="true" viewBox="0 0 1400 160" preserveAspectRatio="xMidYMax meet" className={cn("wm-only block w-full", className)}>
-      {/* snow ground */}
-      <path d={`M0 ${ground} Q 350 ${ground - 12} 700 ${ground - 2} T 1400 ${ground - 6} V 160 H 0 Z`} fill="#ffffff" opacity="0.9" />
-      {houses.map((h, i) => {
-        const top = ground - h.h;
-        return (
-          <g key={i}>
-            <rect x={h.x} y={top} width={h.w} height={h.h} fill="#22345a" />
-            {/* roof with snow */}
-            <path d={`M${h.x - 8} ${top + 2} L ${h.x + h.w / 2} ${top - h.roof} L ${h.x + h.w + 8} ${top + 2} Z`} fill="#c93a4c" />
-            <path d={`M${h.x - 10} ${top + 2} L ${h.x + h.w / 2} ${top - h.roof - 4} L ${h.x + h.w + 10} ${top + 2}`} fill="none" stroke="#ffffff" strokeWidth="7" strokeLinejoin="round" strokeLinecap="round" />
-            {/* windows */}
-            <rect x={h.x + h.w * 0.18} y={top + h.h * 0.22} width={h.w * 0.22} height={h.h * 0.24} rx="2" fill="#ffd36b" className="wm-window" style={{ animationDelay: `${-i * 0.9}s` }} />
-            <rect x={h.x + h.w * 0.6} y={top + h.h * 0.22} width={h.w * 0.22} height={h.h * 0.24} rx="2" fill="#ffd36b" />
-            {/* door */}
-            <rect x={h.x + h.w * 0.42} y={ground - h.h * 0.42} width={h.w * 0.16} height={h.h * 0.42} rx="2" fill="#7a4a2c" />
-            {/* lights along the roof edge */}
-            {[0.15, 0.35, 0.65, 0.85].map((f, k) => (
-              <circle key={k} cx={h.x - 8 + (h.w + 16) * f} cy={top + 1 - (f < 0.5 ? f : 1 - f) * 2 * h.roof} r="3.2" fill={BULB_COLORS[(i + k) % BULB_COLORS.length]} className="wm-bulb" style={{ animationDelay: `${-(i + k) * 0.37}s` }} />
-            ))}
-          </g>
-        );
-      })}
-      {/* the town tree */}
-      <g>
-        <path d={`M700 ${ground - 104} L 736 ${ground - 52} H 718 L 746 ${ground - 18} H 654 L 682 ${ground - 52} H 664 Z`} fill="#1f8a52" />
-        <rect x="694" y={ground - 18} width="12" height="14" fill="#7a4a2c" />
-        <path d="M700 34 l 4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1 Z" fill="#ffd23f" className="wm-star" />
-        {[[688, 80], [712, 86], [680, 108], [720, 112], [700, 98], [672, 124], [728, 126]].map(([x, y], k) => (
-          <circle key={k} cx={x} cy={y} r="3.4" fill={BULB_COLORS[k % BULB_COLORS.length]} className="wm-bulb" style={{ animationDelay: `${-k * 0.41}s` }} />
+      <svg className="absolute inset-x-0 bottom-0 h-[44vh] min-h-[220px] w-full" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice">
+        {/* far mountains in the haze */}
+        <path d="M0 238 Q 90 222 160 230 T 320 214 Q 400 206 470 222 T 640 204 Q 700 192 760 184 Q 800 190 860 206 T 1040 202 Q 1140 214 1240 200 T 1440 210 V 420 H 0 Z" fill="var(--wm-mount-2)" />
+        <path d="M520 262 Q 580 252 610 236 Q 626 218 640 222 Q 652 236 690 248 Q 760 262 840 268 Z" fill="var(--wm-mount-1)" />
+        <path d="M0 262 Q 120 248 260 258 T 520 252 Q 640 262 760 254 T 1040 250 Q 1200 262 1440 246 V 420 H 0 Z" fill="var(--wm-mount-1)" opacity="0.7" />
+        {/* dunes, back to front */}
+        <path d="M0 286 C 200 254 380 304 600 280 S 1000 252 1200 284 S 1390 272 1440 266 V 420 H 0 Z" fill="var(--wm-dune-shade)" />
+        <path d="M0 296 C 200 264 380 314 600 290 S 1000 262 1200 294 S 1390 282 1440 276" fill="none" stroke="var(--wm-dune-1)" strokeWidth="18" opacity="0.5" />
+        <path d="M0 324 C 240 290 420 340 700 310 S 1180 298 1440 316 V 420 H 0 Z" fill="var(--wm-dune-1)" />
+        <path d="M0 324 C 240 290 420 340 700 310 S 1180 298 1440 316" fill="none" stroke="var(--wm-dune-crest)" strokeWidth="2" />
+        <path d="M0 376 C 300 346 520 388 820 362 S 1260 352 1440 368 V 420 H 0 Z" fill="var(--wm-dune-2)" />
+        <path d="M0 376 C 300 346 520 388 820 362 S 1260 352 1440 368" fill="none" stroke="var(--wm-dune-crest)" strokeWidth="2" />
+        <path d="M60 360 C 180 352 280 372 420 368 M900 352 C 1040 344 1160 360 1320 356" fill="none" stroke="var(--wm-dune-shade)" strokeWidth="6" opacity="0.45" strokeLinecap="round" />
+        {/* far pines and a lit house on the back dunes; they float too, where nothing covers them */}
+        <SnowyPine at={[96, 238, 26]} float="behind" />
+        <SnowyPine at={[124, 250, 18]} float="behind" />
+        <SnowyPine at={[1188, 232, 28]} float="behind" />
+        <SnowyPine at={[1222, 244, 20]} float="behind" />
+        <CeramicHouse at={[1248, 250, 34]} float="behind" />
+        <SnowyPine at={[1290, 246, 22]} float="behind" />
+        {/* on the near dunes: a snowman with a lantern, and a sled with gifts */}
+        <Snowman at={[318, 300, 34]} bow float="behind" />
+        <Lantern at={[356, 324, 16]} float="behind" />
+        <Sled at={[930, 330, 76]} float="behind" />
+        {SPARKLES.map(([x, y, r], k) => (
+          <path key={k} d={star(x, y, r)} fill="var(--wm-sparkle)" className={k % 4 === 0 ? "wm-twinkle" : undefined} style={k % 4 === 0 ? { animationDelay: `${-k * 0.4}s` } : undefined} opacity="0.85" />
         ))}
-      </g>
+      </svg>
+    </div>
+  );
+}
+
+/* ---------- Where the decorations stand ---------- */
+
+/**
+ * Stockings at the top right, the tree with the snowmen at the bottom right, the reindeer and candles
+ * at the bottom left. `app`: inside the logged-in frame, only when the margins beside the 1280 px
+ * column are wide enough (1840 px and up). `roomy`: pages with wide margins (login).
+ */
+export function WinterCorners({ variant }: { variant: "app" | "roomy" }) {
+  const app = variant === "app";
+  return (
+    <div aria-hidden="true" className={cn("wm-only wm-corners pointer-events-none fixed inset-0 overflow-hidden", app ? "wm-corners-app" : "wm-corners-roomy")}>
+      <StockingRow className="wm-corner-stockings absolute top-0" />
+      <ConsoleCorner className="wm-corner-left absolute bottom-0" />
+      <TreeCorner className="wm-corner-right absolute bottom-0" />
+    </div>
+  );
+}
+
+/** Everything a Winter page frame needs: the scene behind, snow, hanging flakes, garland, decorations. */
+export function WinterScene({ roomy = false, home = false }: { roomy?: boolean; home?: boolean }) {
+  return (
+    <div className={cn("wm-only contents", roomy || home ? "wm-roomy" : "wm-app")}>
+      <WinterBackdrop />
+      {home ? null : <HangingFlakes variant={roomy ? "roomy" : "app"} className={roomy ? "hidden sm:block" : "hidden nav:block"} />}
+      {home ? null : <WinterCorners variant={roomy ? "roomy" : "app"} />}
+      <Snowfall />
+      <Garland />
+      <FloatOnTouch />
+    </div>
+  );
+}
+
+/* ---------- Home page: the cozy row along the bottom of the closing banner ---------- */
+
+/** Candles, reindeer, the berry vase, the frosted tree with the snowmen and pinecones on snow. */
+export function Hearth({ className, style }: { className?: string; style?: CSSProperties }) {
+  const ground = 166;
+  return (
+    <svg aria-hidden="true" viewBox="0 0 1400 180" preserveAspectRatio="xMidYMax meet" overflow="visible" className={cn("wm-only block w-full", className)} style={style}>
+      <Lantern at={[20, ground - 60, 30]} />
+      <Reindeer at={[64, ground - 94, 80]} />
+      <Reindeer at={[146, ground - 60, 50]} />
+      <PillarCandle at={[210, ground - 118, 30]} tall={62} />
+      <PillarCandle at={[244, ground - 98, 26]} tall={46} />
+      <BerryVase at={[276, ground - 120, 54]} />
+      <BirchCandles at={[340, ground - 28, 64]} />
+      <CeramicHouse at={[430, ground - 60, 34]} kind="tall" />
+      <CeramicHouse at={[462, ground - 44, 44]} />
+      <CeramicHouse at={[504, ground - 62, 36]} kind="chapel" />
+      <Snowman at={[566, ground - 90, 54]} />
+      <FrostedTree at={[640, ground - 150, 92]} />
+      <Gifts at={[700, ground - 40, 50]} />
+      <Snowman at={[756, ground - 62, 38]} bow />
+      <GlassCandle at={[806, ground - 40, 28]} />
+      <CocoaMug at={[850, ground - 36, 32]} />
+      <Reindeer at={[1000, ground - 76, 64]} flip />
+      <PillarCandle at={[1086, ground - 108, 28]} tall={56} />
+      <PillarCandle at={[1118, ground - 88, 24]} tall={40} />
+      <BerryVase at={[1150, ground - 104, 46]} />
+      <Gifts at={[1196, ground - 44, 54]} />
+      <Snowman at={[1270, ground - 76, 46]} bow />
+      <Snowman at={[1318, ground - 54, 32]} />
+      <Lantern at={[1356, ground - 50, 24]} />
+      <path d={`M0 ${ground + 4} C 160 ${ground - 6} 320 ${ground + 6} 520 ${ground} S 900 ${ground - 8} 1100 ${ground + 2} S 1330 ${ground - 4} 1400 ${ground} V 180 H 0 Z`} fill="#f4f8fb" />
+      <path d={`M0 ${ground + 4} C 160 ${ground - 6} 320 ${ground + 6} 520 ${ground} S 900 ${ground - 8} 1100 ${ground + 2} S 1330 ${ground - 4} 1400 ${ground}`} fill="none" stroke="#c9d8e8" strokeWidth="1.6" />
+      <Pinecone at={[470, ground - 10, 16]} tilt={-50} />
+      <Pinecone at={[490, ground - 6, 12]} tilt={30} />
+      <Pinecone at={[900, ground - 10, 15]} tilt={60} />
     </svg>
   );
+}
+
+/* ---------- Small pieces for page titles ---------- */
+
+/** A small Winter piece for a page title, picked from its words (replaces the old emoji). */
+export function WinterOrnament({ title, size = 34, className }: { title: string; size?: number; className?: string }) {
+  const t = title.toLowerCase();
+  const cls = cn("wm-only wm-art", className);
+  if (t.includes("dashboard")) return <FrostedTree size={size} className={cls} />;
+  if (t.includes("full test") || t.includes("test")) return <Stocking size={size} className={cls} />;
+  if (t.includes("topic")) return <Snowman size={size} className={cls} />;
+  if (t.includes("result") || t.includes("score")) return <Reindeer size={size} className={cls} />;
+  if (t.includes("mistake")) return <PillarCandle size={size + 6} tall={20} className={cls} />;
+  if (t.includes("profile")) return <Snowman size={size} bow className={cls} />;
+  if (t.includes("shop")) return <Stocking size={size} tone="white" className={cls} />;
+  if (t.includes("month")) return <Lantern size={size + 4} className={cls} />;
+  if (t.includes("admin") || t.includes("student")) return <CeramicHouse size={size} className={cls} />;
+  return <Snowflake size={size * 0.8} className={cls} />;
 }

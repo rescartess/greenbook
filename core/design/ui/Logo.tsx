@@ -13,7 +13,7 @@ type MarkProps = {
 /**
  * The QuantumTest mark: a "Q" ring with a short tail and a small particle in orbit.
  * Its colors follow the design (`--fp-mark-*` in app/globals.css); the Strawberry design shows a
- * strawberry instead, and Winter a wreath (the ring) with a red ribbon (the tail) and a gold star
+ * strawberry instead, and Winter a frosted wreath (the ring) with a gold ribbon (the tail) and a brass star
  * (the particle).
  */
 export function LogoMark({ size = 32, variant = "tile", className }: MarkProps) {
@@ -66,22 +66,25 @@ function StrawberryMark({ size = 32, variant = "tile", className }: MarkProps) {
   );
 }
 
-/** Winter: the Q as a Christmas wreath, its tail a red ribbon, its particle a gold star. */
+/**
+ * Winter (second look, 5 Dec 2026, from the owner's photos): the Q as a frosted wreath with white
+ * pearls, its tail a gold velvet ribbon, its particle a small brass star, on an icy blue tile.
+ */
 function WreathMark({ size = 32, variant = "tile", className }: MarkProps) {
-  const berries = [[60, 70], [128, 66], [52, 120], [92, 142], [138, 116]];
+  const pearls = [[60, 70], [128, 66], [52, 120], [92, 142], [138, 116], [94, 52]];
   return (
     <svg width={size} height={size} viewBox="0 0 200 200" aria-hidden="true" className={cn("shrink-0", className)}>
-      <path d={TILE} fill={variant === "tile" ? "#0D2A4A" : "#FFFFFF"} fillOpacity={variant === "tile" ? 1 : 0.18} />
-      {/* wreath */}
-      <circle cx="94" cy="96" r="44" fill="none" stroke="#1F8A52" strokeWidth="28" />
-      <circle cx="94" cy="96" r="44" fill="none" stroke="#3DDC84" strokeWidth="8" strokeDasharray="6 14" strokeLinecap="round" />
+      <path d={TILE} fill={variant === "tile" ? "#36569A" : "#FFFFFF"} fillOpacity={variant === "tile" ? 1 : 0.18} />
+      {/* frosted wreath */}
+      <circle cx="94" cy="96" r="44" fill="none" stroke="#5F786A" strokeWidth="28" />
+      <circle cx="94" cy="96" r="44" fill="none" stroke="#F4F8FB" strokeWidth="9" strokeDasharray="5 13" strokeLinecap="round" />
       {size > 24
-        ? berries.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="7" fill="#FF4D5E" />)
+        ? pearls.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="6.5" fill="#FBF8F1" />)
         : null}
-      {/* ribbon tail */}
-      <path d="M106 126 Q 128 150 156 144" stroke="#E0243F" strokeWidth="22" strokeLinecap="round" fill="none" />
+      {/* gold ribbon tail */}
+      <path d="M106 126 Q 128 150 156 144" stroke="#C09D63" strokeWidth="22" strokeLinecap="round" fill="none" />
       {/* star */}
-      <path d="M154 26 l 7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2 Z" fill="#FFD23F" />
+      <path d="M154 26 l 7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2 Z" fill="#E2C891" />
     </svg>
   );
 }

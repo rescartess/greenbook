@@ -72,19 +72,6 @@ export function Sprinkles({ roomy = false }: { roomy?: boolean }) {
   );
 }
 
-/** Pick a Winter sticker for a page title from its words. */
-export function winterEmoji(title: string): string {
-  const t = title.toLowerCase();
-  if (t.includes("dashboard")) return "🎄";
-  if (t.includes("full test") || t.includes("test")) return "🎁";
-  if (t.includes("topic")) return "⛄";
-  if (t.includes("result") || t.includes("score")) return "🎆";
-  if (t.includes("mistake")) return "🧤";
-  if (t.includes("profile")) return "🦌";
-  if (t.includes("shop")) return "🎁";
-  return "❄️";
-}
-
 /** Pick a sticker for a page title from its words. */
 export function titleEmoji(title: string): string {
   const t = title.toLowerCase();

@@ -2,6 +2,7 @@
 
 import { DESIGNS, useDesign, type Design } from "@/core/design/theme";
 import { cn } from "@/core/design/ui";
+import { FrostedTree, Snowflake } from "./winter-art";
 
 /** How each design looks, drawn small. Fixed sample colors (light mode), not theme tokens. */
 const LOOK: Record<Design, { name: string; text: string; canvas: string; card: string; line: string; accent: string; extra?: "berry" | "gold" | "grid" | "snow" }> = {
@@ -9,11 +10,10 @@ const LOOK: Record<Design, { name: string; text: string; canvas: string; card: s
   strawberry: { name: "Strawberry", text: "Pink, sweet, full of stickers", canvas: "#fff4f8", card: "#ffffff", line: "#f6dbe6", accent: "#d6246e", extra: "berry" },
   premium: { name: "Premium", text: "Sand, bronze and espresso", canvas: "#e6d6c5", card: "#f8f1e9", line: "#dcc9b5", accent: "#1d1510", extra: "gold" },
   study: { name: "Nerd", text: "Cream graph paper and green", canvas: "#f6f3ea", card: "#ffffff", line: "#e6e0d2", accent: "#157a3c", extra: "grid" },
-  winter: { name: "Winter", text: "Snow, lights and New Year", canvas: "#dcebf8", card: "#ffffff", line: "#cddcea", accent: "#c41e3a", extra: "snow" },
+  winter: { name: "Winter", text: "Frost, candles and stockings", canvas: "#9fbdd6", card: "#ffffff", line: "#cfdcec", accent: "#36569a", extra: "snow" },
 };
 
-const THUMB_BULBS = ["#ff4d5e", "#ffd23f", "#3ddc84", "#5cc8ff", "#ff9f1c", "#ff4d5e", "#ffd23f"];
-const THUMB_FLAKES = [[8, 46], [22, 12], [40, 58], [64, 30], [90, 52], [112, 18], [134, 44], [150, 62]];
+const THUMB_FLAKES = [[2, 40, 12], [4, 10, 8], [132, 6, 10], [146, 48, 13], [118, 58, 7]];
 
 function Thumb({ d }: { d: Design }) {
   const l = LOOK[d];
@@ -41,18 +41,13 @@ function Thumb({ d }: { d: Design }) {
           style={{ background: l.accent, borderRadius: d === "default" || d === "premium" ? 999 : 4 }}
         />
         {d === "strawberry" ? <span className="absolute bottom-1 right-2 text-[14px] leading-none">🍓</span> : null}
-        {d === "winter" ? <span className="absolute bottom-1 right-2 text-[14px] leading-none">🎄</span> : null}
+        {d === "winter" ? <FrostedTree size={30} className="absolute bottom-0 right-1.5" /> : null}
       </span>
       {l.extra === "snow" ? (
         <>
-          {THUMB_FLAKES.map(([x, y]) => (
-            <span key={`${x}-${y}`} className="absolute h-1 w-1 rounded-full bg-white shadow-[0_0_1px_rgb(40_80_130/0.5)]" style={{ left: x, top: y }} />
+          {THUMB_FLAKES.map(([x, y, s]) => (
+            <Snowflake key={`${x}-${y}`} kind="day" size={s} className="absolute" style={{ left: x, top: y }} />
           ))}
-          <span className="absolute inset-x-1 top-1 flex justify-between">
-            {THUMB_BULBS.map((c, i) => (
-              <span key={i} className="wm-bulb h-[6px] w-[4px] rounded-b-full" style={{ background: c, color: c, marginTop: i % 2 ? 3 : 0, animationDelay: `${-i * 0.35}s` }} />
-            ))}
-          </span>
         </>
       ) : null}
     </span>
