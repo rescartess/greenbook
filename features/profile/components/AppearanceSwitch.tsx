@@ -14,8 +14,8 @@ function current(): Choice {
   try {
     const saved = localStorage.getItem("theme");
     if (saved === "light" || saved === "dark" || saved === "system") return saved;
-    // Never chosen: dark, the default for new visitors (see THEME_SCRIPT).
-    return "dark";
+    // Never chosen: new visitors get dark; someone who picked a design but no theme stays light (see THEME_SCRIPT).
+    return localStorage.getItem("design") === null ? "dark" : "light";
   } catch {
     // Storage blocked: fall back to the device setting.
   }
