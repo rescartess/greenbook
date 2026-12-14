@@ -25,7 +25,7 @@ export function ThemeToggle({ className }: { className?: string }) {
 
 /**
  * Runs before the first paint so a saved theme never flashes. Someone who never chose gets
- * Nerd in dark mode (owner request 9 Dec 2026; Premium in light from 4 Dec, Nerd in light from 2 Dec,
- * Winter before that). Anyone who already picked a design or a theme keeps it (a design picked without a theme stays light, as before); "system" follows the device.
+ * Midnight (owner request 15 Dec 2026; night only, so always dark; Nerd in dark mode from 9 Dec, Premium in
+ * light from 4 Dec, Nerd in light from 2 Dec, Winter before that). Anyone who already picked a design or a theme keeps it (a design picked without a theme stays light, as before); "system" follows the device.
  */
-export const THEME_SCRIPT = `(function(){try{var d=document.documentElement,t=localStorage.getItem("theme"),g=localStorage.getItem("design");if(t==="dark"||t==="light")d.setAttribute("data-theme",t);else if(t!=="system")d.setAttribute("data-theme",g===null?"dark":"light");if(g===null)g="study";if(g==="rainbow")g="strawberry";if(g==="strawberry"||g==="premium"||g==="study"||g==="winter")d.setAttribute("data-design",g)}catch(e){}})()`;
+export const THEME_SCRIPT = `(function(){try{var d=document.documentElement,t=localStorage.getItem("theme"),g=localStorage.getItem("design");if(t==="dark"||t==="light")d.setAttribute("data-theme",t);else if(t!=="system")d.setAttribute("data-theme",g===null?"dark":"light");if(g===null)g="midnight";if(g==="rainbow")g="strawberry";if(g==="midnight"||g==="strawberry"||g==="premium"||g==="study"||g==="winter")d.setAttribute("data-design",g);if(g==="midnight")d.setAttribute("data-theme","dark")}catch(e){}})()`;

@@ -37,7 +37,8 @@ export function useTheme(): { theme: Theme; toggle: () => void } {
 }
 
 /** The QuantumTest designs a student can pick for the pages around the exam (see app/globals.css). */
-export const DESIGNS = ["default", "strawberry", "premium", "study", "winter"] as const;
+/** Midnight (owner request 15 Dec 2026) is night only and the default for new visitors. */
+export const DESIGNS = ["midnight", "default", "strawberry", "premium", "study", "winter"] as const;
 export type Design = (typeof DESIGNS)[number];
 
 function currentDesign(): Design {
@@ -59,6 +60,18 @@ export function useDesign(): { design: Design; setDesign: (d: Design) => void } 
     const apply = () => {
       if (next === "default") root.removeAttribute("data-design");
       else root.setAttribute("data-design", next);
+      // Midnight is night only; the other designs go back to the light/dark the student chose.
+      if (next === "midnight") root.setAttribute("data-theme", "dark");
+      else {
+        let saved: string | null = null;
+        try {
+          saved = localStorage.getItem("theme");
+        } catch {
+          // Storage can be blocked; keep the theme as it is.
+        }
+        if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
+        else if (saved === "system") root.removeAttribute("data-theme");
+      }
     };
     try {
       localStorage.setItem("design", next);

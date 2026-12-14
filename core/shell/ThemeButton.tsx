@@ -1,11 +1,14 @@
 "use client";
 
-import { useTheme } from "@/core/design/theme";
+import { useDesign, useTheme } from "@/core/design/theme";
 import { Icon, cn } from "@/core/design/ui";
 
 /** Light/dark switch for the pages around the exam: a quiet 32px square. */
 export function ThemeButton({ className }: { className?: string }) {
   const { theme, toggle } = useTheme();
+  const { design } = useDesign();
+  // Midnight is night only: no light mode to switch to.
+  if (design === "midnight") return null;
   const next = theme === "dark" ? "light" : "dark";
   return (
     <button

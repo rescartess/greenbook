@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/core/design/ui";
-import { BerryStripe, FrostedTree, Snowman, Sprinkles, Sticker, WinterScene } from "@/core/shell";
+import { BerryStripe, FrostedTree, MidnightScene, Snowman, Sprinkles, Sticker, WinterScene } from "@/core/shell";
 import { LoginForm } from "./LoginForm";
 
 /** Sign-in screen: email plus the class invite code, or an emailed one-time link. No passwords to remember. */
@@ -11,6 +11,7 @@ export function LoginPage() {
       <Sprinkles roomy />
       <BerryStripe />
       <WinterScene roomy />
+      <MidnightScene />
       <header className="relative border-b border-hairline bg-paper">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center px-5 pt-1.5 sm:px-8">
           <Link href="/" className="text-ink">

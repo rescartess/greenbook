@@ -24,6 +24,7 @@ function useNavState() {
  */
 /** The line above the profile in the side menu, per design (owner's words, 28 Nov 2026). */
 const MOTTOS = {
+  midnight: "Aim past the stars.",
   default: "They not like us.",
   strawberry: "Stay sweet, stay slay.",
   premium: "Breaking the stereotype!",
@@ -103,6 +104,7 @@ export function SideNav({
         <Stocking size={30} className="wm-art wm-sway ml-auto" />
       </div>
       <p aria-hidden="true" className="fp-motto rp-hide wm-hide mb-4 hidden rounded-[14px] border border-dashed border-pine-soft bg-pine-tint px-3.5 py-3 text-[13px] font-bold text-ink-soft nav:block">
+        <span data-motto="midnight">{MOTTOS.midnight}</span>
         <span data-motto="default">{MOTTOS.default}</span>
         <span data-motto="premium">{MOTTOS.premium}</span>
         <span data-motto="study">{MOTTOS.study}</span>

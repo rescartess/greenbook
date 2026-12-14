@@ -5,7 +5,8 @@ import { cn } from "@/core/design/ui";
 import { FrostedTree, Snowflake } from "./winter-art";
 
 /** How each design looks, drawn small. Fixed sample colors (light mode), not theme tokens. */
-const LOOK: Record<Design, { name: string; text: string; canvas: string; card: string; line: string; accent: string; extra?: "berry" | "gold" | "grid" | "snow" }> = {
+const LOOK: Record<Design, { name: string; text: string; canvas: string; card: string; line: string; accent: string; extra?: "berry" | "gold" | "grid" | "snow" | "night" }> = {
+  midnight: { name: "Midnight", text: "Night sky, Earth and shooting stars", canvas: "#03050c", card: "#0b1020", line: "#1d2742", accent: "#f2b65e", extra: "night" },
   default: { name: "Blue", text: "Bluebook white and blue", canvas: "#f4f6fa", card: "#ffffff", line: "#e1e5ec", accent: "#2e46b8" },
   strawberry: { name: "Strawberry", text: "Pink, sweet, full of stickers", canvas: "#fff4f8", card: "#ffffff", line: "#f6dbe6", accent: "#d6246e", extra: "berry" },
   premium: { name: "Premium", text: "Sand, bronze and espresso", canvas: "#e6d6c5", card: "#f8f1e9", line: "#dcc9b5", accent: "#1d1510", extra: "gold" },
@@ -13,12 +14,21 @@ const LOOK: Record<Design, { name: string; text: string; canvas: string; card: s
   winter: { name: "Winter", text: "Frost, candles and stockings", canvas: "#9fbdd6", card: "#ffffff", line: "#cfdcec", accent: "#36569a", extra: "snow" },
 };
 
+const THUMB_STARS = [[8, 8, 2], [30, 22, 1], [126, 10, 2], [150, 30, 1], [140, 52, 1], [12, 46, 1], [64, 4, 1]];
 const THUMB_FLAKES = [[2, 40, 12], [4, 10, 8], [132, 6, 10], [146, 48, 13], [118, 58, 7]];
 
 function Thumb({ d }: { d: Design }) {
   const l = LOOK[d];
   return (
     <span aria-hidden="true" className="relative block h-[74px] overflow-hidden rounded-[8px] border" style={{ background: l.canvas, borderColor: l.line }}>
+      {l.extra === "night" ? (
+        <>
+          {THUMB_STARS.map(([x, y, s]) => (
+            <span key={`${x}-${y}`} className="absolute rounded-full bg-white" style={{ left: x, top: y, width: s, height: s, opacity: 0.8 }} />
+          ))}
+          <span className="absolute -bottom-[150px] left-1/2 h-[190px] w-[300px] -translate-x-1/2 rounded-[50%]" style={{ background: "radial-gradient(circle at 50% 8%, #1a2440 0%, #070b16 60%)", boxShadow: "0 -3px 10px rgb(70 130 255 / 0.55)" }} />
+        </>
+      ) : null}
       {l.extra === "grid" ? (
         <span
           className="absolute inset-0"
@@ -91,7 +101,7 @@ export function DesignPicker({ className, variant = "tiles" }: { className?: str
     <fieldset className={className}>
       <legend className="text-[15px] font-bold">Design</legend>
       <p className="text-[13px] text-graphite">Changes every page except the test and practice screens. Saved on this device</p>
-      <div role="radiogroup" aria-label="Design" className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div role="radiogroup" aria-label="Design" className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {DESIGNS.map((d) => {
           const on = d === design;
           return (

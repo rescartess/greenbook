@@ -1,0 +1,265 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useDesign } from "@/core/design/theme";
+
+/**
+ * Midnight (owner request 15 Dec 2026): the scene behind every Midnight page. A dark starry sky, the Earth
+ * at night along the bottom of the screen turning very slowly (real coastlines and city lights, drawn by
+ * WebGL from public/midnight/), and now and then a shooting star. Mounted by Shell and the login page; it
+ * draws nothing in the other designs. Midnight is night only, so it keeps the page in dark mode. Less
+ * motion: the Earth is drawn once and no stars shoot.
+ */
+export function MidnightScene() {
+  const { design } = useDesign();
+  if (design !== "midnight") return null;
+  return <Sky />;
+}
+
+const TURN_SECONDS = 600; // one full turn of the Earth: ten minutes
+const TILT = 0.46; // looks down on the northern half, where most of the lights are
+const FPS = 24;
+
+const VERTEX = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+const EARTH = `precision highp float;
+uniform vec2 res;uniform float R,topY,rot,dpr;uniform sampler2D landT,lightsT;
+void main(){
+ vec2 c=vec2(res.x*.5,topY-R);
+ vec2 p=(gl_FragCoord.xy-c)/R;
+ float r=length(p);
+ float d=(r-1.)*R/dpr;
+ float halo=r>1.?(exp(-d/7.)*.75+exp(-d/38.)*.28):0.;
+ vec3 sky=vec3(.22,.48,1.)*halo;
+ float inside=smoothstep(1.,1.-1.6*dpr/R,r);
+ vec3 col=vec3(0.);
+ if(r<1.){
+  float z=sqrt(1.-r*r);
+  vec3 n=vec3(p.x,p.y*cos(${TILT})-z*sin(${TILT}),p.y*sin(${TILT})+z*cos(${TILT}));
+  float lat=asin(clamp(n.y,-1.,1.));
+  float lon=atan(n.x,n.z)+rot;
+  vec2 uv=vec2(lon/6.2831853+.5,.5-lat/3.1415927);
+  float land=texture2D(landT,uv).r;
+  float li=texture2D(lightsT,uv).r;
+  float glow=texture2D(lightsT,uv,2.5).r;
+  vec3 base=mix(vec3(.010,.018,.040),vec3(.034,.048,.078),land);
+  vec3 city=vec3(1.,.64,.30)*(pow(li,1.35)*1.9+glow*.55);
+  float fres=pow(1.-z,2.4);
+  col=base+city*(1.-fres*.7);
+  col+=vec3(.16,.36,.92)*fres*.6;
+ }
+ col+=vec3(.42,.66,1.)*exp(-pow(d/1.8,2.))*.55;
+ vec3 outc=mix(sky,col,inside);
+ float a=max(inside,clamp(halo+exp(-pow(d/1.8,2.))*.55,0.,1.));
+ gl_FragColor=vec4(outc,a);
+}`;
+
+function Sky() {
+  const stars = useRef<HTMLCanvasElement>(null);
+  const earth = useRef<HTMLCanvasElement>(null);
+  const meteors = useRef<HTMLDivElement>(null);
+
+  // Night only: keep the page dark while Midnight is on (the switch is hidden in this design).
+  useEffect(() => {
+    const root = document.documentElement;
+    const keepDark = () => {
+      if (root.getAttribute("data-design") === "midnight" && root.getAttribute("data-theme") !== "dark") root.setAttribute("data-theme", "dark");
+    };
+    keepDark();
+    const mo = new MutationObserver(keepDark);
+    mo.observe(root, { attributes: true, attributeFilter: ["data-theme", "data-design"] });
+    return () => mo.disconnect();
+  }, []);
+
+  // The stars: drawn once (and again when the window changes size).
+  useEffect(() => {
+    const cv = stars.current;
+    if (!cv) return;
+    const draw = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+      const g = cv.getContext("2d");
+      if (!g) return;
+      g.scale(dpr, dpr);
+      let seed = 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const count = Math.round((w * h) / 2600);
+      for (let i = 0; i < count; i++) {
+        const x = rnd() * w;
+        const y = rnd() * h;
+        const big = rnd() > 0.965;
+        const r = big ? 0.9 + rnd() * 0.8 : 0.25 + rnd() * 0.65;
+        const a = (big ? 0.75 : 0.25 + rnd() * 0.55) * (1 - (y / h) * 0.35);
+        const blue = rnd() > 0.6;
+        g.fillStyle = blue ? `rgba(170,195,255,${a})` : `rgba(240,244,255,${a})`;
+        if (big) {
+          const gl = g.createRadialGradient(x, y, 0, x, y, r * 4);
+          gl.addColorStop(0, `rgba(200,220,255,${a * 0.5})`);
+          gl.addColorStop(1, "rgba(200,220,255,0)");
+          g.save();
+          g.fillStyle = gl;
+          g.beginPath();
+          g.arc(x, y, r * 4, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+        }
+        g.beginPath();
+        g.arc(x, y, r, 0, Math.PI * 2);
+        g.fill();
+      }
+    };
+    draw();
+    let t = 0;
+    const onResize = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(draw, 150);
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.clearTimeout(t);
+    };
+  }, []);
+
+  // Shooting stars, now and then (every 5 to 13 seconds).
+  useEffect(() => {
+    const box = meteors.current;
+    if (!box || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let t = 0;
+    const shoot = () => {
+      if (!document.hidden) {
+        const m = document.createElement("span");
+        m.className = "mn-meteor";
+        const fromLeft = Math.random() < 0.5;
+        m.style.top = `${4 + Math.random() * 46}%`;
+        m.style.left = `${fromLeft ? 5 + Math.random() * 45 : 50 + Math.random() * 45}%`;
+        m.style.setProperty("--mn-angle", `${(fromLeft ? 1 : -1) * (14 + Math.random() * 22)}deg`);
+        m.style.setProperty("--mn-len", `${110 + Math.random() * 130}px`);
+        m.style.setProperty("--mn-flip", fromLeft ? "1" : "-1");
+        m.addEventListener("animationend", () => m.remove());
+        box.appendChild(m);
+      }
+      t = window.setTimeout(shoot, 5000 + Math.random() * 8000);
+    };
+    t = window.setTimeout(shoot, 2500 + Math.random() * 3000);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  // The Earth.
+  useEffect(() => {
+    const cv = earth.current;
+    if (!cv) return;
+    const gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
+    if (!gl) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0;
+    let last = 0;
+    let ready = 0;
+    let gone = false;
+    let program: WebGLProgram | null = null;
+    const U: Record<string, WebGLUniformLocation | null> = {};
+    try {
+      const sh = (type: number, src: string) => {
+        const s = gl.createShader(type)!;
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
+        return s;
+      };
+      program = gl.createProgram()!;
+      gl.attachShader(program, sh(gl.VERTEX_SHADER, VERTEX));
+      gl.attachShader(program, sh(gl.FRAGMENT_SHADER, EARTH));
+      gl.linkProgram(program);
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(program, "p");
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      for (const k of ["res", "R", "topY", "rot", "dpr", "landT", "lightsT"]) U[k] = gl.getUniformLocation(program, k);
+    } catch {
+      return;
+    }
+
+    const big = window.innerWidth >= 900 && (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) >= 4096;
+    const size = big ? "4k" : "2k";
+    const texture = (unit: number, src: string) => {
+      const tex = gl.createTexture();
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        if (gone) return;
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, img);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        const ext = gl.getExtension("EXT_texture_filter_anisotropic");
+        if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number));
+        ready++;
+        if (ready === 2) {
+          gl.uniform1i(U.landT, 0);
+          gl.uniform1i(U.lightsT, 1);
+          cv.classList.add("on");
+          draw();
+          if (!still) raf = requestAnimationFrame(loop);
+        }
+      };
+      img.src = src;
+    };
+    texture(0, `/midnight/land-${size}.png`);
+    texture(1, `/midnight/lights-${size}.jpg`);
+
+    const dpr = () => Math.min(1.5, window.devicePixelRatio || 1);
+    const fit = () => {
+      cv.width = Math.round(cv.clientWidth * dpr());
+      cv.height = Math.round(cv.clientHeight * dpr());
+      gl.viewport(0, 0, cv.width, cv.height);
+      if (ready === 2) draw();
+    };
+    // The turn follows the clock, so the Earth carries on where it was when the page changes.
+    const draw = () => {
+      const w = cv.width;
+      const h = cv.height;
+      const R = Math.max(w * 0.78, h * 1.9);
+      const rot = 0.8 - ((Date.now() / 1000) % TURN_SECONDS) / TURN_SECONDS * Math.PI * 2;
+      gl.uniform2f(U.res, w, h);
+      gl.uniform1f(U.R, R);
+      gl.uniform1f(U.topY, h * 0.7);
+      gl.uniform1f(U.rot, rot);
+      gl.uniform1f(U.dpr, dpr());
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (document.hidden || now - last < 1000 / FPS) return;
+      last = now;
+      draw();
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(cv);
+    fit();
+    return () => {
+      gone = true;
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      // The context is left alone: React may start this effect again on the same canvas.
+    };
+  }, []);
+
+  return (
+    <div aria-hidden="true" className="mn-scene pointer-events-none fixed inset-0 overflow-hidden">
+      <canvas ref={stars} className="absolute inset-0 h-full w-full" />
+      <div ref={meteors} className="absolute inset-0" />
+      <canvas ref={earth} className="mn-earth absolute inset-x-0 bottom-0 w-full" />
+    </div>
+  );
+}

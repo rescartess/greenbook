@@ -15,6 +15,8 @@ export type Song = { title: string; src: string };
 const JINGLE: Song = { title: "Jingle Bells", src: "/music/jingle-bells.mp3" };
 
 export const SONGS: Record<Design, Song[]> = {
+  // Midnight: slow pipe organ over a ticking clock, rising into space (our own piece).
+  midnight: [{ title: "Event Horizon", src: "/music/event-horizon.mp3" }],
   // Slow dark wave: deep pads, half-time drums, a bell melody in the dark.
   default: [{ title: "Blue Hour", src: "/music/blue-hour.mp3" }],
   // A French café waltz: piano, toy piano and accordion.

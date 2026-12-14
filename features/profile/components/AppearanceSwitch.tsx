@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useDesign } from "@/core/design/theme";
 import { cn } from "@/core/design/ui";
 
 type Choice = "light" | "dark" | "system";
@@ -31,6 +32,7 @@ function subscribe(onChange: () => void) {
 /** Light, dark, or follow the device. Remembered on this device, like the moon button. */
 export function AppearanceSwitch() {
   const choice = useSyncExternalStore<Choice>(subscribe, current, () => "system");
+  const { design } = useDesign();
   const pick = (value: Choice) => {
     try {
       // "system" is saved too, so it isn't mistaken for a new visitor (who gets dark).
@@ -41,6 +43,7 @@ export function AppearanceSwitch() {
     if (value === "system") document.documentElement.removeAttribute("data-theme");
     else document.documentElement.setAttribute("data-theme", value);
   };
+  if (design === "midnight") return <p className="mt-3 text-[14px] text-graphite">Midnight is night only. Pick another design for light mode.</p>;
   return (
     <div role="radiogroup" aria-label="Appearance" className="mt-3 flex rounded-[10px] border border-hairline bg-mist p-[3px]">
       {CHOICES.map((c) => (
