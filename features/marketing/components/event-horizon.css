@@ -41,6 +41,15 @@
 }
 .eh-skip:hover { background: rgba(255, 255, 255, 0.14); }
 
+/* The white flash as the camera falls in (it was in the first sample; owner asked for it back 15 Dec 2026). */
+.eh-bloom {
+  position: absolute; left: 50%; top: 50%; z-index: 4; width: 40px; height: 40px; margin: -20px 0 0 -20px;
+  border-radius: 50%; background: radial-gradient(circle, #fff 0 46%, rgb(255 255 255 / 0.55) 62%, rgb(255 255 255 / 0) 71%);
+  transform: scale(0); pointer-events: none;
+}
+.eh-bloom.go { transition: transform 0.9s cubic-bezier(0.7, 0, 0.2, 1); transform: scale(140); }
+.eh-bloom.out { transition: transform 0.9s cubic-bezier(0.7, 0, 0.2, 1), opacity 1.3s ease 0.1s; opacity: 0; }
+
 /* Scene 2: inside, in the dark. */
 .eh-end { position: absolute; inset: 0; z-index: 1; overflow-y: auto; visibility: hidden; }
 .eh-end.on { visibility: visible; }

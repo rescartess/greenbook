@@ -17,7 +17,7 @@ const REEL = Array.from({ length: SAT_DATES.length * (LOOPS + 1) + 2 }, (_, i) =
 /**
  * The home page (owner request 15 Dec 2026, approved sample https://claude.ai/artifact/NT6PKdyG4cKrBJ5a6rDUNc).
  * A line of light opens into a black hole seen from slightly above; the camera falls in. In the dark the
- * name draws itself and rises into the header, a reel of SAT dates spins and stops on the next one, a live
+ * name draws itself and rises into the header (after a white flash as the camera crosses the edge, which fades into the dark), a reel of SAT dates spins and stops on the next one, a live
  * countdown starts, short lines appear one by one, then "Begin the journey". Skip intro and less motion go
  * straight to the end. The black hole is drawn by a WebGL shader (no pictures); without WebGL the page starts
  * at the end.
@@ -32,6 +32,7 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
     const voidEl = q<HTMLDivElement>(".eh-void");
     const cv = q<HTMLCanvasElement>(".eh-void canvas");
     const skip = q<HTMLButtonElement>(".eh-skip");
+    const bloom = q<HTMLDivElement>(".eh-bloom");
     const end = q<HTMLDivElement>(".eh-end");
     const word = q<HTMLHeadingElement>(".eh-word");
     const strip = q<HTMLDivElement>(".eh-strip");
@@ -101,7 +102,8 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
     const LINE = [0.5, 2.1] as const;
     const EYE = [1.8, 3.4] as const;
     const PULL = [5.4, 8.1] as const;
-    const INSIDE = 7.75;
+    const FLASH = 7.55; // the white flash as the camera crosses the edge
+    const INSIDE = 8.45;
     let start = 0;
     let fN = 0;
     let fT = 0;
@@ -130,6 +132,7 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
         gl.uniform1f(U.sf, cl(t / 1.2));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
+      if (t >= FLASH && !bloom.classList.contains("go")) bloom.classList.add("go");
       if (t >= INSIDE) {
         inside(false);
         return;
@@ -146,6 +149,7 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
       end.classList.add("on");
       voidEl.style.display = "none";
       if (instant) {
+        bloom.style.display = "none";
         word.classList.add("in");
         spinReel(true);
         return;
@@ -156,12 +160,15 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
       const dy = window.innerHeight / 2 - (r.top + r.height / 2);
       const k = window.innerWidth < 500 ? 1.5 : 1.9;
       word.style.transform = `translate(${dx}px,${dy}px) scale(${k})`;
-      later(500, () => word.classList.add("in"));
-      later(2700, () => {
+      // The flash fades into the dark, then the name draws itself.
+      bloom.classList.add("out");
+      later(1400, () => (bloom.style.display = "none"));
+      later(1250, () => word.classList.add("in"));
+      later(3450, () => {
         word.classList.add("fly");
         word.style.transform = "";
       });
-      later(3500, () => spinReel(false));
+      later(4250, () => spinReel(false));
     };
 
     const spinReel = (instant: boolean) => {
@@ -256,7 +263,7 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
       ro.disconnect();
       skip.removeEventListener("click", onSkip);
       window.removeEventListener("keydown", onKey);
-      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      // The WebGL context is left alone: React may start this effect again on the same canvas.
     };
   }, []);
 
@@ -265,6 +272,7 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
       <div className="eh-void" aria-hidden="true">
         <canvas />
       </div>
+      <div className="eh-bloom" aria-hidden="true" />
       <button type="button" className="eh-skip">
         Skip intro
       </button>

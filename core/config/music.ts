@@ -15,10 +15,12 @@ export type Song = { title: string; src: string };
 const JINGLE: Song = { title: "Jingle Bells", src: "/music/jingle-bells.mp3" };
 
 export const SONGS: Record<Design, Song[]> = {
-  // Midnight: slow pipe organ over a ticking clock, rising into space (our own piece).
+  // Midnight (owner request 15 Dec 2026): the slow dark wave that was Blue's "Blue Hour" (deep pads,
+  // half-time drums, a bell melody in the dark), renamed "Event Horizon".
   midnight: [{ title: "Event Horizon", src: "/music/event-horizon.mp3" }],
-  // Slow dark wave: deep pads, half-time drums, a bell melody in the dark.
-  default: [{ title: "Blue Hour", src: "/music/blue-hour.mp3" }],
+  // Blue (15 Dec 2026, "calming ... like Interstellar but not this ticking sound"): soft organ flutes and
+  // warm pads with a slow arpeggio, no clock.
+  default: [{ title: "Quiet Orbit", src: "/music/quiet-orbit.mp3" }],
   // A French café waltz: piano, toy piano and accordion.
   strawberry: [{ title: "Petit Matin", src: "/music/petit-matin.mp3" }],
   // An old-film Sicilian waltz: tremolo mandolin, guitar and strings.

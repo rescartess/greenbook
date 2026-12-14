@@ -163,7 +163,7 @@ export function BottomTabs() {
     <nav
       aria-label="Main"
       data-snow-floor
-      className="fixed inset-x-0 bottom-0 z-30 flex border-t border-hairline bg-paper px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 sm:hidden"
+      className="qt-tabbar fixed inset-x-0 bottom-0 z-30 flex border-t border-hairline bg-paper px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 sm:hidden"
     >
       {ENABLED_FEATURES.map((f) => {
         const active = f.path === activePath;

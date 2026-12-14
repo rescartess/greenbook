@@ -702,24 +702,24 @@
    Night only: the same colors whatever the light/dark setting (the theme is kept dark too). ---------- */
 :where([data-design="midnight"]) .gb-colors,
 :where([data-design="midnight"]) .gb-colors .fp-dark {
-  --gb-paper: #0b1020;
+  --gb-paper: #0d1428;
   --gb-canvas: #03050c;
-  --gb-mist: #121a2e;
-  --gb-hairline: #1d2742;
-  --gb-control: #2b3858;
-  --gb-ink: #eef1f8;
-  --gb-ink-soft: #c9d0e0;
-  --gb-graphite: #93a0ba;
-  --gb-pine: #f2b65e;
-  --gb-pine-ink: #1a1006;
-  --gb-pine-soft: #7a5524;
-  --gb-pine-tint: #221a12;
-  --fp-title: #f4f1ea;
+  --gb-mist: rgb(255 255 255 / 0.06);
+  --gb-hairline: rgb(255 255 255 / 0.11);
+  --gb-control: rgb(255 255 255 / 0.2);
+  --gb-ink: #eef2fb;
+  --gb-ink-soft: #c9d2e6;
+  --gb-graphite: #94a2bf;
+  --gb-pine: #5b95ff;
+  --gb-pine-ink: #04102a;
+  --gb-pine-soft: #2c4d8c;
+  --gb-pine-tint: #132447;
+  --fp-title: #f2f5fc;
   --fp-r-btn: 999px;
-  --fp-r-card: 16px;
-  --fp-mark-bg: #f2b65e;
-  --fp-mark-fg: #0b1020;
-  --fp-mark-dot: #9cc0ff;
+  --fp-r-card: 18px;
+  --fp-mark-bg: #5b95ff;
+  --fp-mark-fg: #04102a;
+  --fp-mark-dot: #d4e3ff;
 }
 
 /* ---------- Shared pieces ---------- */
@@ -2034,6 +2034,26 @@ html[data-design="midnight"] .gb-colors.bg-canvas,
 }
 html[data-design="midnight"] .qt-disc {
   --qt-label-dot: var(--fp-mark-dot);
+}
+/* Glass, like iPhone (owner request 15 Dec 2026: "full glass effects ... so the dashboard things like profile
+   don't fully block"): cards, the side menu and the phone tab bar let the sky and the Earth show through,
+   blurred. A card wearing a shop background keeps it. Text stays on the glass's own dark tint. */
+html[data-design="midnight"] .gb-colors :is(.rp-card, main section.bg-paper, aside[data-snow-wall], .qt-tabbar):not(.qt-ember) {
+  background-color: rgb(22 34 66 / 0.34);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  border-color: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.025), 0 18px 40px -20px rgb(0 0 0 / 0.75);
+}
+html[data-design="midnight"] .gb-colors aside[data-snow-wall] {
+  background-color: rgb(10 16 34 / 0.42);
+  box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.06);
+}
+@media (max-width: 639px) {
+  html[data-design="midnight"] .gb-colors :is(.rp-card, main section.bg-paper, .qt-tabbar):not(.qt-ember) {
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .mn-meteor { display: none; }

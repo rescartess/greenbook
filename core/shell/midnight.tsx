@@ -18,38 +18,42 @@ export function MidnightScene() {
 
 const TURN_SECONDS = 600; // one full turn of the Earth: ten minutes
 const TILT = 0.46; // looks down on the northern half, where most of the lights are
-const FPS = 24;
+const FPS = 20;
 
 const VERTEX = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
 const EARTH = `precision highp float;
-uniform vec2 res;uniform float R,topY,rot,dpr;uniform sampler2D landT,lightsT;
+uniform vec2 res;uniform float R,topY,rot,dpr,drift;uniform sampler2D landT,lightsT,cloudT;
 void main(){
  vec2 c=vec2(res.x*.5,topY-R);
  vec2 p=(gl_FragCoord.xy-c)/R;
  float r=length(p);
  float d=(r-1.)*R/dpr;
- float halo=r>1.?(exp(-d/7.)*.75+exp(-d/38.)*.28):0.;
- vec3 sky=vec3(.22,.48,1.)*halo;
+ float halo=r>1.?(exp(-d/6.)*.8+exp(-d/34.)*.3):0.;
+ vec3 sky=vec3(.2,.46,1.)*halo;
  float inside=smoothstep(1.,1.-1.6*dpr/R,r);
  vec3 col=vec3(0.);
  if(r<1.){
   float z=sqrt(1.-r*r);
   vec3 n=vec3(p.x,p.y*cos(${TILT})-z*sin(${TILT}),p.y*sin(${TILT})+z*cos(${TILT}));
-  float lat=asin(clamp(n.y,-1.,1.));
+  float lat=degrees(asin(clamp(n.y,-1.,1.)));
   float lon=atan(n.x,n.z)+rot;
-  vec2 uv=vec2(lon/6.2831853+.5,.5-lat/3.1415927);
-  float land=texture2D(landT,uv).r;
-  float li=texture2D(lightsT,uv).r;
-  float glow=texture2D(lightsT,uv,2.5).r;
-  vec3 base=mix(vec3(.010,.018,.040),vec3(.034,.048,.078),land);
-  vec3 city=vec3(1.,.64,.30)*(pow(li,1.35)*1.9+glow*.55);
+  /* the maps cover 75N to 15S, the part of the Earth this view can show */
+  vec2 uv=vec2(lon/6.2831853+.5,(75.-lat)/90.);
+  float band=step(0.,uv.y)*step(uv.y,1.);
+  float land=texture2D(landT,uv).r*band;
+  float li=texture2D(lightsT,uv).r*band;
+  float glow=texture2D(lightsT,uv,2.2).r*band;
+  float cloud=texture2D(cloudT,vec2(uv.x+drift,uv.y*.9+.05)).r;
+  vec3 base=mix(vec3(.006,.013,.032),vec3(.030,.044,.072)*1.25,land);
+  vec3 city=mix(vec3(1.,.52,.16),vec3(1.,.88,.68),smoothstep(.3,.95,li))*li*1.65+vec3(1.,.48,.14)*glow*.42;
+  city*=1.-cloud*.55;
   float fres=pow(1.-z,2.4);
-  col=base+city*(1.-fres*.7);
-  col+=vec3(.16,.36,.92)*fres*.6;
+  col=base+vec3(.42,.52,.68)*cloud*.11+city*(1.-fres*.7);
+  col+=vec3(.14,.34,.92)*fres*.62;
  }
- col+=vec3(.42,.66,1.)*exp(-pow(d/1.8,2.))*.55;
+ col+=vec3(.42,.66,1.)*exp(-pow(d/1.6,2.))*.6;
  vec3 outc=mix(sky,col,inside);
- float a=max(inside,clamp(halo+exp(-pow(d/1.8,2.))*.55,0.,1.));
+ float a=max(inside,clamp(halo+exp(-pow(d/1.6,2.))*.6,0.,1.));
  gl_FragColor=vec4(outc,a);
 }`;
 
@@ -178,14 +182,17 @@ function Sky() {
       const loc = gl.getAttribLocation(program, "p");
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      for (const k of ["res", "R", "topY", "rot", "dpr", "landT", "lightsT"]) U[k] = gl.getUniformLocation(program, k);
+      for (const k of ["res", "R", "topY", "rot", "dpr", "drift", "landT", "lightsT", "cloudT"]) U[k] = gl.getUniformLocation(program, k);
     } catch {
       return;
     }
 
-    const big = window.innerWidth >= 900 && (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) >= 4096;
-    const size = big ? "4k" : "2k";
-    const texture = (unit: number, src: string) => {
+    // 8K city lights where the screen and graphics card allow it; lighter maps on phones.
+    const wide = window.innerWidth >= 900;
+    const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+    const lightsSize = wide && maxTex >= 8192 ? "8k" : "4k";
+    const landSize = wide && maxTex >= 4096 ? "4k" : "2k";
+    const texture = (unit: number, src: string, wrapT: number) => {
       const tex = gl.createTexture();
       const img = new Image();
       img.decoding = "async";
@@ -193,19 +200,19 @@ function Sky() {
         if (gone) return;
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, img);
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapT);
         const ext = gl.getExtension("EXT_texture_filter_anisotropic");
         if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number));
         ready++;
-        if (ready === 2) {
+        if (ready === 3) {
           gl.uniform1i(U.landT, 0);
           gl.uniform1i(U.lightsT, 1);
+          gl.uniform1i(U.cloudT, 2);
           cv.classList.add("on");
           draw();
           if (!still) raf = requestAnimationFrame(loop);
@@ -213,15 +220,16 @@ function Sky() {
       };
       img.src = src;
     };
-    texture(0, `/midnight/land-${size}.png`);
-    texture(1, `/midnight/lights-${size}.jpg`);
+    texture(0, `/midnight/land-${landSize}.jpg`, gl.CLAMP_TO_EDGE);
+    texture(1, `/midnight/lights-${lightsSize}.jpg`, gl.CLAMP_TO_EDGE);
+    texture(2, "/midnight/clouds.jpg", gl.REPEAT);
 
-    const dpr = () => Math.min(1.5, window.devicePixelRatio || 1);
+    const dpr = () => Math.min(wide ? 1.75 : 1.5, window.devicePixelRatio || 1);
     const fit = () => {
       cv.width = Math.round(cv.clientWidth * dpr());
       cv.height = Math.round(cv.clientHeight * dpr());
       gl.viewport(0, 0, cv.width, cv.height);
-      if (ready === 2) draw();
+      if (ready === 3) draw();
     };
     // The turn follows the clock, so the Earth carries on where it was when the page changes.
     const draw = () => {
@@ -234,6 +242,8 @@ function Sky() {
       gl.uniform1f(U.topY, h * 0.7);
       gl.uniform1f(U.rot, rot);
       gl.uniform1f(U.dpr, dpr());
+      // the clouds drift a little faster than the ground turns
+      gl.uniform1f(U.drift, ((Date.now() / 1000) % 3600) / 3600);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
