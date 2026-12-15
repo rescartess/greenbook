@@ -8,8 +8,11 @@ import { useDesign } from "@/core/design/theme";
  * Music on the student pages (owner request 28 Nov 2026): on by default, keeps playing from page to page
  * (the provider sits in app/(app)/layout.tsx, above every subject page), and stops only when the student
  * taps the record. Test and practice screens are outside it, so they are always silent. Browsers don't let
- * a page make sound before the person has clicked or typed once, so until then the record says
- * "Tap to play" and the first click anywhere starts it. A student who stops it stays stopped (this device).
+ * a page make sound before the person has clicked or typed once. The home page's "Begin the journey" and
+ * "Sign in" call `unlockMusic()` in that click (owner request 15 Dec 2026: "play automatically when they
+ * enter the dashboard, every time a person opens the website"), so the song starts as the dashboard opens;
+ * someone who comes straight to a student page sees "Tap to play" and the first click anywhere starts it.
+ * Stopping it holds for this visit only (sessionStorage); the next visit plays again.
  * It pauses whenever the site is hidden or closed (another tab or app, a locked phone) and resumes on return.
  */
 
@@ -21,16 +24,45 @@ const PREF = "music";
 
 function wantsMusic() {
   try {
-    return localStorage.getItem(PREF) !== "off";
+    return sessionStorage.getItem(PREF) !== "off";
   } catch {
     return true;
   }
 }
 function remember(on: boolean) {
   try {
-    localStorage.setItem(PREF, on ? "on" : "off");
+    sessionStorage.setItem(PREF, on ? "on" : "off");
+    localStorage.removeItem(PREF); // the old "off for good" setting, from before 15 Dec 2026
   } catch {
     // Storage can be blocked (private mode); the choice still holds for this visit.
+  }
+}
+
+// A tiny silent sound, played during a click so the browser lets this audio element make sound later.
+const SILENCE =
+  "data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+type Unlocked = Window & { __qtAudio?: HTMLAudioElement };
+
+/** The one audio element of the site, made (and unlocked) by a click on the home page if there was one. */
+function sharedAudio() {
+  const w = window as Unlocked;
+  if (!w.__qtAudio) w.__qtAudio = new Audio();
+  return w.__qtAudio;
+}
+
+/**
+ * Call inside a click (the home page's buttons): the browser then lets the music start on the next page
+ * without another click. Safe to call more than once; does nothing if the student stopped the music.
+ */
+export function unlockMusic() {
+  if (!wantsMusic()) return;
+  try {
+    const a = sharedAudio();
+    if (a.src && !a.src.startsWith("data:")) return;
+    a.src = SILENCE;
+    a.play().then(() => a.pause(), () => {});
+  } catch {
+    // No audio here: the first click on the next page starts it instead.
   }
 }
 
@@ -46,7 +78,7 @@ function createPlayer(onState: (s: State) => void, onEnded: () => void) {
   const start = () => {
     if (!song) return;
     if (!audio) {
-      audio = new Audio();
+      audio = sharedAudio();
       audio.volume = 0.45;
       audio.preload = "auto";
       audio.onended = onEnded;

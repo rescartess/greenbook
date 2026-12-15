@@ -8,6 +8,7 @@ import "./event-horizon.css";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { SAT_DATES, satDateLabel, satDay } from "@/core/config/sat-dates";
+import { unlockMusic } from "@/core/shell/music";
 import { BLACK_HOLE_SHADER, VERTEX_SHADER } from "./event-horizon";
 
 const LOOPS = 3;
@@ -286,7 +287,7 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
               </svg>
               <span aria-hidden="true">QUANTUMTEST</span>
             </h1>
-            <Link href="/login" className="eh-signin">
+            <Link href="/login" className="eh-signin" onClick={unlockMusic}>
               Sign in
             </Link>
           </header>
@@ -320,7 +321,7 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
           </main>
 
           <footer className="eh-foot">
-            <Link href={beginHref} className="eh-go">
+            <Link href={beginHref} className="eh-go" onClick={unlockMusic}>
               Begin the journey
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <path d="M3 8h10M9 4l4 4-4 4" />
