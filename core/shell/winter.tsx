@@ -184,7 +184,7 @@ function runAurora(cv: HTMLCanvasElement) {
     // Watch how smoothly the page runs; after a slow second and a half, draw less.
     if (before) {
       seen++;
-      if (now - before > 34 && now - before < 400) slow++;
+      if (now - before > 42 && now - before < 400) slow++;
       if (seen >= 90) {
         if (slow > 45 && quality > 0.3) {
           quality *= 0.68;
