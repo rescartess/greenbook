@@ -2059,3 +2059,40 @@ html[data-design="midnight"] .gb-colors aside[data-snow-wall] {
   .mn-meteor { display: none; }
   .mn-earth { transition: none; }
 }
+
+/* ---------- Opening a page inside the app (owner request 15 Dec 2026: "there is a slight delay when opening
+   tabs ... it opens an empty tab and suddenly shows everything ... make it animated so the delay looks
+   intentional, normal speed"). Student pages only; never the exam screens. ---------- */
+/* 1. The thin bar across the top while a page loads (core/shell/nav-progress.tsx). */
+.qt-nav-progress {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 9999; height: 2.5px; pointer-events: none;
+  transform-origin: 0 50%; background: var(--gb-pine); box-shadow: 0 0 10px color-mix(in srgb, var(--gb-pine) 55%, transparent);
+  animation: qt-nav-grow 6s cubic-bezier(0.08, 0.82, 0.17, 1) forwards;
+}
+.qt-nav-progress-done { animation: qt-nav-finish 0.4s ease-out forwards; }
+@keyframes qt-nav-grow { from { transform: scaleX(0.06); } to { transform: scaleX(0.9); } }
+@keyframes qt-nav-finish { 0% { transform: scaleX(0.9); opacity: 1; } 45% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+/* 2. The new page fades in and rises (app/(app)/[subject]/template.tsx). Only the start is held, so nothing
+   stays transformed afterwards. */
+.qt-page { animation: qt-page-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes qt-page-in { from { opacity: 0; transform: translateY(10px); } }
+/* 3. While the data comes, the empty boxes shimmer softly instead of sitting blank. */
+.gb-colors main :is(.rp-card, .bg-paper):empty { position: relative; overflow: hidden; }
+.gb-colors main :is(.rp-card, .bg-paper):empty::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--gb-ink) 7%, transparent) 50%, transparent 80%);
+  transform: translateX(-100%); animation: qt-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes qt-shimmer { to { transform: translateX(100%); } }
+/* 4. When the cards arrive they glide in one after another instead of popping. */
+.gb-colors main :is(.rp-card, section):not(:empty) { animation: qt-card-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.gb-colors main :is(.rp-card, section):not(:empty):nth-child(2) { animation-delay: 0.05s; }
+.gb-colors main :is(.rp-card, section):not(:empty):nth-child(3) { animation-delay: 0.1s; }
+.gb-colors main :is(.rp-card, section):not(:empty):nth-child(4) { animation-delay: 0.15s; }
+.gb-colors main :is(.rp-card, section):not(:empty):nth-child(5) { animation-delay: 0.2s; }
+.gb-colors main :is(.rp-card, section):not(:empty):nth-child(n + 6) { animation-delay: 0.24s; }
+@keyframes qt-card-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .qt-nav-progress, .qt-nav-progress-done, .qt-page, .gb-colors main :is(.rp-card, section),
+  .gb-colors main :is(.rp-card, .bg-paper):empty::after { animation: none; }
+}
