@@ -1,8 +1,8 @@
 /**
  * The northern lights of the Winter design (owner request 16 Dec 2026), our own shader. Each light is a
  * curtain: a ribbon that stands on a winding line and is looked at from below, so it runs away towards the
- * mountains like in the owner's photo. The picture is added to the sky as pure light (alpha 0), and the
- * stars shine through it.
+ * mountains like in the owner's photo. Where it is dark the picture is see-through,
+ * so the stars shine through it.
  */
 export const AURORA_VERTEX = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
 
@@ -54,5 +54,7 @@ void main(){
   }
   col=1.-exp(-col*1.55);
   col+=(h2(gl_FragCoord.xy+7.)-.5)/255.;
-  gl_FragColor=vec4(max(col,0.),0.);
+  col=max(col,0.);
+  /* as see-through as it is dark; light with no alpha at all is thrown away by Macs' graphics (Metal) */
+  gl_FragColor=vec4(col,max(col.r,max(col.g,col.b)));
 }`;
