@@ -38,7 +38,8 @@ export function useTheme(): { theme: Theme; toggle: () => void } {
 
 /** The QuantumTest designs a student can pick for the pages around the exam (see app/globals.css). */
 /** Midnight (owner request 15 Dec 2026) is night only and the default for new visitors. */
-export const DESIGNS = ["midnight", "default", "strawberry", "premium", "study", "winter"] as const;
+/** In the order the picker shows them (owner, 16 Dec 2026); "study" is Nerd and "default" is Blue. */
+export const DESIGNS = ["midnight", "strawberry", "winter", "study", "premium", "default"] as const;
 export type Design = (typeof DESIGNS)[number];
 
 /** Designs with no light mode: Midnight, and Winter since 16 Dec 2026 (THEME_SCRIPT knows them too). */
