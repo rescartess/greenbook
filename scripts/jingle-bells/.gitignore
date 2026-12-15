@@ -1,0 +1,5 @@
+*.wav
+*.mp3
+*.pkl
+vsco-2-ce
+__pycache__

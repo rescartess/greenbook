@@ -2,5 +2,4 @@
 *.npy
 *.png
 *.webp
-terrain
-render
+plain

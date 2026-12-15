@@ -1,0 +1,6 @@
+*.bin
+*.npy
+*.png
+*.webp
+field
+__pycache__

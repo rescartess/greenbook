@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 /**
  * Liquid glass (owner request 16 Dec 2026: "everywhere will have liquid glass apple effects"). The glass
- * itself is CSS (globals.css, "Winter glass"). This adds what CSS can't do alone: the edges of a pane bend
+ * itself is CSS (globals.css, "Liquid glass"), used by Winter and Strawberry. This adds what CSS can't do alone: the edges of a pane bend
  * what is behind them, like a thick piece of glass. Each pane gets an SVG filter with a small picture that
  * says how far to push every pixel. Only browsers that can use an SVG filter behind an element do this
  * (Chrome, Edge); others show the same glass without the bend. Skipped on small screens, on weak computers

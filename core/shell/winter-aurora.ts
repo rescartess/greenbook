@@ -1,7 +1,7 @@
 /**
  * The northern lights of the Winter design (owner request 16 Dec 2026), our own shader. Each light is a
  * curtain: a ribbon that stands on a winding line and is looked at from below, so it runs away towards the
- * mountains like in the owner's photo. Where it is dark the picture is see-through,
+ * horizon like in the owner's photo. The view is wide and the curtains are small, so the sky looks vast. Where it is dark the picture is see-through,
  * so the stars shine through it.
  */
 export const AURORA_VERTEX = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
@@ -28,18 +28,18 @@ void main(){
   vec2 uv=(gl_FragCoord.xy-vec2(res.x*.5,0.))/res.y;
   /* on tall phone screens the same sky is shown a little wider */
   uv.x*=max(1.,.62*res.y/res.x);
-  float y=uv.y-.16; /* the horizon, behind the mountains */
+  float y=uv.y-.205; /* the horizon, behind the far range */
   vec3 col=vec3(0.);
   if(y>0.){
-    vec3 rd=normalize(vec3(uv.x*.95,y+.035,.80));
+    vec3 rd=normalize(vec3(uv.x*1.25,y*1.12+.030,.80));
     float j=h2(gl_FragCoord.xy)*.95;
     const float N=24.;
     vec3 acc=vec3(0.);
     for(float i=0.;i<N;i++){
       float a=(i+j)/N; /* 0 at the foot of a curtain, 1 at its top */
-      vec2 p=rd.xz*((1.+a*a*1.15+a*.25)/rd.y)*.42;
-      if(p.y>9.)continue;
-      float far=exp(-p.y*.20)*smoothstep(9.,5.,p.y);
+      vec2 p=rd.xz*((1.+a*a*1.15+a*.25)/rd.y)*.74;
+      if(p.y>15.)continue;
+      float far=exp(-p.y*.125)*smoothstep(15.,9.,p.y);
       float c1=curtain(p,.10,.15,.28,.17,1.3,a,1.)*1.12+curtain(p,.28,.14,.26,.09,1.75,a,1.)*.42;
       float c2=curtain(p,-1.15,-.22,.30,.34,4.1,a,.8)*.80;
       float c3=curtain(p,1.65,.34,.36,.30,7.7,a,.8)*.56;

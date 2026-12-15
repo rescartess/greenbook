@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/core/design/ui";
-import { BerryStripe, MidnightScene, Sprinkles, Sticker, WinterScene } from "@/core/shell";
+import { BerryStripe, MidnightScene, Sprinkles, Sticker, StrawberryScene, WinterScene } from "@/core/shell";
 import { LoginForm } from "./LoginForm";
 
 /** Sign-in screen: email plus the class invite code, or an emailed one-time link. No passwords to remember. */
 export function LoginPage() {
   return (
     <main className="gb-colors relative flex min-h-dvh flex-col bg-canvas">
+      <StrawberryScene />
       <Sprinkles roomy />
       <BerryStripe />
       <WinterScene />

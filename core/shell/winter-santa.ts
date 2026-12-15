@@ -2,7 +2,8 @@
  * Santa's sleigh for the Winter design (owner request 16 Dec 2026: "occasionally santa claus flies by and
  * disappears ... from left to right"). Our own drawing, made of curves, so it is sharp on every screen: a
  * sleigh with a sack of presents, Santa waving, three pairs of reindeer at a gallop and the one with the
- * red nose in front. `drawTeam` draws one moment of it; winter.tsx moves it across the sky.
+ * red nose in front. `drawTeam` draws one moment of it; winter.tsx moves it across the sky,
+ * tiny and dark, because he is far away (owner, 16 Dec 2026).
  *
  * Units: a reindeer is about 100 wide; the sleigh stands at (0, 0), the lead reindeer about 640 ahead.
  */
@@ -120,24 +121,4 @@ export function drawTeam(c: Ctx, t: number) {
   c.strokeStyle = "rgba(160,40,50,.9)"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(82, bob(0) + 12); let px = 82, py = bob(0) + 12; for (const { x, i } of ROW) { const X = x - 40, Y = bob(i) - 3; c.quadraticCurveTo((px + X) / 2, (py + Y) / 2 + 5, X, Y); px = x + 28; py = bob(i) - 8; c.moveTo(px, py); } c.stroke();
   for (const { x, i } of ROW) { c.save(); c.translate(x, bob(i)); deer(c, t * 7.4 - i * .9, TONES); c.restore(); }
   line(0, 0, 1.5, "rgba(214,150,110,.8)");
-}
-
-/** The lights, drawn over the darkened team: the lantern on the sleigh and the red nose. */
-export function drawLights(c: Ctx, t: number) {
-  const glow = (x: number, y: number, r: number, rgb: string, strength: number, core: string, size: number) => {
-    const g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(${rgb},${strength})`);
-    g.addColorStop(0.22, `rgba(${rgb},${strength * 0.36})`);
-    g.addColorStop(1, `rgba(${rgb},0)`);
-    c.fillStyle = g;
-    c.beginPath();
-    c.arc(x, y, r, 0, 7);
-    c.fill();
-    c.fillStyle = core;
-    c.beginPath();
-    c.arc(x, y, size, 0, 7);
-    c.fill();
-  };
-  glow(79, -2 + bobAt(t, 0), 52 + Math.sin(t * 9) * 2, "255,198,104", 0.8, "#fff0c2", 3);
-  glow(575 + 70.6, -36 + bobAt(t, 4), 28, "255,62,46", 0.9, "#ff7a63", 3.1);
 }

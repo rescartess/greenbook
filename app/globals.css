@@ -290,10 +290,10 @@
  * storage; no attribute = default). Test, practice and review screens never change.
  *
  *   default  Bluebook white, blue and navy, minimal
- *   strawberry  strawberry pink, berry stripes and titles, emoji stickers and strawberries
+ *   strawberry  a pink field by day and by night, liquid glass, berry titles, emoji strawberries
  *   premium  warm sand and bronze, espresso buttons, mono labels, gold hairlines
  *   study    cream paper, green, graph-paper corners and pastel circles on cards
- *   winter   northern lights over snowy mountains, liquid glass and ice, Santa now and then (16 Dec 2026)
+ *   winter   northern lights over a wide snow plain, liquid glass and ice, Santa far away (16 Dec 2026)
  *
  * Token rules use :where() so they stay as weak as `.gb-colors`; a student's own colors
  * (UserColorsStyle, later in the page) still win. Order matters: light, dark, device-dark.
@@ -388,16 +388,16 @@
 :where([data-design="strawberry"]) .gb-colors {
   --gb-paper: #ffffff;
   --gb-canvas: #fff4f8;
-  --gb-mist: #fff0f6;
-  --gb-hairline: #f6dbe6;
-  --gb-control: #efc6d6;
+  --gb-mist: rgb(255 255 255 / 0.38);
+  --gb-hairline: rgb(122 34 84 / 0.15);
+  --gb-control: rgb(122 34 84 / 0.3);
   --gb-ink: #2a1030;
-  --gb-ink-soft: #553a5c;
-  --gb-graphite: #7a5d80;
-  --gb-pine: #d6246e;
+  --gb-ink-soft: #452a4c;
+  --gb-graphite: #5f4267;
+  --gb-pine: #c71c62;
   --gb-pine-ink: #ffffff;
-  --gb-pine-soft: #ff9ec0;
-  --gb-pine-tint: #ffe5ef;
+  --gb-pine-soft: rgb(214 36 110 / 0.42);
+  --gb-pine-tint: rgb(255 214 230 / 0.55);
   --fp-title: #2a1030;
   --fp-r-btn: 12px;
   --fp-r-card: 18px;
@@ -405,33 +405,33 @@
 :where([data-design="strawberry"][data-theme="dark"]) .gb-colors,
 :where([data-design="strawberry"]) .gb-colors .fp-dark {
   --gb-paper: #1c1328;
-  --gb-mist: #251a35;
+  --gb-mist: rgb(255 226 244 / 0.08);
   --gb-canvas: #110b1a;
   --gb-ink: #fbeaff;
   --gb-ink-soft: #dcc6e6;
   --gb-graphite: #b79fc4;
-  --gb-hairline: #33254a;
-  --gb-control: #46345f;
+  --gb-hairline: rgb(255 220 242 / 0.15);
+  --gb-control: rgb(255 220 242 / 0.27);
   --gb-pine: #ff6fa3;
   --gb-pine-ink: #1a0712;
-  --gb-pine-soft: #a8406b;
-  --gb-pine-tint: #3a1830;
+  --gb-pine-soft: rgb(255 111 163 / 0.42);
+  --gb-pine-tint: rgb(255 111 163 / 0.15);
   --fp-title: #fbeaff;
 }
 @media (prefers-color-scheme: dark) {
   :where([data-design="strawberry"]:not([data-theme="light"])) .gb-colors {
     --gb-paper: #1c1328;
-    --gb-mist: #251a35;
+    --gb-mist: rgb(255 226 244 / 0.08);
     --gb-canvas: #110b1a;
     --gb-ink: #fbeaff;
     --gb-ink-soft: #dcc6e6;
     --gb-graphite: #b79fc4;
-    --gb-hairline: #33254a;
-    --gb-control: #46345f;
+    --gb-hairline: rgb(255 220 242 / 0.15);
+    --gb-control: rgb(255 220 242 / 0.27);
     --gb-pine: #ff6fa3;
     --gb-pine-ink: #1a0712;
-    --gb-pine-soft: #a8406b;
-    --gb-pine-tint: #3a1830;
+    --gb-pine-soft: rgb(255 111 163 / 0.42);
+    --gb-pine-tint: rgb(255 111 163 / 0.15);
     --fp-title: #fbeaff;
   }
 }
@@ -571,8 +571,8 @@
   }
 }
 
-/* ---------- Winter (owner request 28 Nov 2026; built again 16 Dec 2026): northern lights over snowy
-   mountains, liquid glass, ice. Night only, like Midnight. ---------- */
+/* ---------- Winter (owner request 28 Nov 2026; built again 16 Dec 2026): northern lights over a wide
+   snow plain, liquid glass, ice. Night only, like Midnight. ---------- */
 :where([data-design="winter"]) .gb-colors,
 :where([data-design="winter"]) .gb-colors .fp-dark {
   --gb-paper: #0a2735;
@@ -1726,13 +1726,13 @@ html[data-design="midnight"] .gb-colors aside[data-side-menu] {
 html[data-design="winter"] .gb-colors.bg-canvas {
   background: linear-gradient(180deg, #01070e 0%, #031626 30%, #06293d 58%, #0b3d4e 80%, #0d4754 100%) fixed;
 }
-/* Pages without the moving scene (a finished practice, the admin) get the same sky with the mountains, standing still. */
+/* Pages without the moving scene (a finished practice, the admin) get the same sky and land, standing still. */
 html[data-design="winter"] .gb-colors.bg-canvas:not(:has(.wn-scene)) {
   background:
-    url("/winter/mountains-4k.webp") 50% 100% / max(100vw, 1180px) auto no-repeat fixed,
+    url("/winter/snowfield-4k.webp") 50% 100% / max(100vw, 1180px) auto no-repeat fixed,
     linear-gradient(180deg, #01070e 0%, #031626 30%, #06293d 58%, #0b3d4e 80%, #0d4754 100%) fixed;
 }
-/* Words that lie straight on the sky or the mountains get a soft dark halo. */
+/* Words that lie straight on the sky or the snow get a soft dark halo. */
 html[data-design="winter"] .gb-colors :is(main header, main h2, main p) {
   text-shadow: 0 1px 2px rgb(1 12 20 / 0.55), 0 0 12px rgb(1 12 20 / 0.6);
 }
@@ -1753,6 +1753,10 @@ html[data-design="winter"] .gb-colors .rp-card + p {
 .wn-aurora.on {
   opacity: 1;
 }
+/* Santa is a dark shape far away: a breath of pale light behind him keeps him readable on the dark sky. */
+.wn-santa {
+  filter: drop-shadow(0 0 1px rgb(160 226 236 / 0.4)) drop-shadow(0 0 9px rgb(120 205 220 / 0.38));
+}
 .wn-range {
   position: absolute;
   bottom: 0;
@@ -1764,19 +1768,19 @@ html[data-design="winter"] .gb-colors .rp-card + p {
 }
 /* The northern lights on the snow: they brighten and fade together with the sky. */
 .wn-range-light {
-  opacity: 0.22;
+  opacity: 0.1;
   animation: wn-snowlight 17s ease-in-out infinite alternate;
 }
 @keyframes wn-snowlight {
-  0% { opacity: 0.16; }
-  45% { opacity: 0.42; }
-  100% { opacity: 0.24; }
+  0% { opacity: 0.05; }
+  45% { opacity: 0.2; }
+  100% { opacity: 0.1; }
 }
 .wn-twinkle {
   position: absolute;
   border-radius: 999px;
   background: #f2fbff;
-  box-shadow: 0 0 7px 1px rgb(190 232 255 / 0.65);
+  box-shadow: 0 0 5px 0.5px rgb(190 232 255 / 0.55);
   animation: wn-twinkle 6s ease-in-out infinite;
 }
 @keyframes wn-twinkle {
@@ -2007,6 +2011,289 @@ html[data-design="winter"] .gb-colors [data-tab][data-lit] .fp-icon {
   .wn-range-light, .wn-twinkle, html[data-design="winter"] .gb-colors [data-tab][data-lit] .fp-icon { animation: none; }
   .wn-twinkle { opacity: 0.6; }
   .wn-aurora { transition: none; }
+}
+
+/* ---------- Strawberry scene (core/shell/strawberry.tsx, owner request 16 Dec 2026) ----------
+   A pink field under a vast sky. The horizon is low and the field is as wide as the window (at least 1180 px,
+   so it never looks near on phones); the skies end a little below the horizon, behind the field. */
+html[data-design="strawberry"] .gb-colors.bg-canvas,
+.sb-day {
+  background: linear-gradient(180deg, #6690c9 0%, #7fa2d4 18%, #9bb4dc 36%, #bcc2df 52%, #dccdd9 66%, #f2d3d1 78%, #fbdccb 88%) fixed;
+}
+html[data-design="strawberry"][data-theme="dark"] .gb-colors.bg-canvas {
+  background: linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%) fixed;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors.bg-canvas {
+    background: linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%) fixed;
+  }
+}
+.sb-scene {
+  --sb-w: max(100vw, 1180px);
+}
+.sb-night {
+  display: none;
+  background: linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%) fixed;
+}
+html[data-design="strawberry"][data-theme="dark"] .sb-night {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-design="strawberry"]:not([data-theme="light"]) .sb-night {
+    display: block;
+  }
+}
+html[data-design="strawberry"][data-theme="dark"] .sb-day {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-design="strawberry"]:not([data-theme="light"]) .sb-day {
+    display: none;
+  }
+}
+.sb-field {
+  position: absolute;
+  bottom: calc(var(--sb-w) * -0.022);
+  left: 50%;
+  width: var(--sb-w);
+  aspect-ratio: 3840 / 820;
+  transform: translateX(-50%);
+  background: url("/strawberry/field-day-2k.webp") 0 0 / 100% 100% no-repeat;
+}
+.sb-night .sb-field {
+  background-image: url("/strawberry/field-night-2k.webp");
+}
+@media (min-width: 1100px), (min-resolution: 1.5dppx) {
+  .sb-field { background-image: url("/strawberry/field-day-4k.webp"); }
+  .sb-night .sb-field { background-image: url("/strawberry/field-night-4k.webp"); }
+}
+.sb-clouds,
+.sb-milky {
+  position: absolute;
+  inset: 0 0 calc(var(--sb-w) * 0.158);
+  background: url("/strawberry/milky-way.webp") 60% 100% / cover no-repeat;
+}
+/* The clouds drift so slowly that you only notice after a while. */
+.sb-clouds {
+  inset-inline: -4%;
+  background: url("/strawberry/clouds.webp") 50% 100% / cover no-repeat;
+  animation: sb-drift 170s ease-in-out infinite alternate;
+}
+@keyframes sb-drift {
+  from { transform: translate3d(-2.6%, 0, 0); }
+  to { transform: translate3d(2.6%, 0, 0); }
+}
+/* Words that lie straight on the sky or the field. */
+html[data-design="strawberry"] .gb-colors :is(main header, main h2, main p) {
+  text-shadow: 0 0 14px rgb(255 244 250 / 0.75), 0 1px 1px rgb(255 244 250 / 0.5);
+}
+html[data-design="strawberry"][data-theme="dark"] .gb-colors :is(main header, main h2, main p) {
+  text-shadow: 0 1px 2px rgb(8 2 16 / 0.6), 0 0 12px rgb(8 2 16 / 0.65);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors :is(main header, main h2, main p) {
+    text-shadow: 0 1px 2px rgb(8 2 16 / 0.6), 0 0 12px rgb(8 2 16 / 0.65);
+  }
+}
+html[data-design="strawberry"] .gb-colors :is(.rp-card, section.bg-paper, dialog, header nav, header button) :is(*, p, h2) {
+  text-shadow: none !important;
+}
+html[data-design="strawberry"] .gb-colors :is(main header p, .rp-card + p, main header a:has(> svg)) {
+  color: var(--gb-ink);
+}
+html[data-design="strawberry"] .gb-colors .fp-word-1 {
+  text-shadow: none !important;
+}
+/* Pages without the moving scene (a finished practice, the admin) get the same sky and field, standing still. */
+html[data-design="strawberry"] .gb-colors.bg-canvas:not(:has(.sb-scene)) {
+  background:
+    url("/strawberry/field-day-4k.webp") 50% 100% / max(100vw, 1180px) auto no-repeat fixed,
+    linear-gradient(180deg, #6690c9 0%, #7fa2d4 18%, #9bb4dc 36%, #bcc2df 52%, #dccdd9 66%, #f2d3d1 78%, #fbdccb 88%) fixed;
+}
+html[data-design="strawberry"][data-theme="dark"] .gb-colors.bg-canvas:not(:has(.sb-scene)) {
+  background:
+    url("/strawberry/field-night-4k.webp") 50% 100% / max(100vw, 1180px) auto no-repeat fixed,
+    linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%) fixed;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors.bg-canvas:not(:has(.sb-scene)) {
+    background:
+      url("/strawberry/field-night-4k.webp") 50% 100% / max(100vw, 1180px) auto no-repeat fixed,
+      linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%) fixed;
+  }
+}
+
+/* On the open sky the title is one calm color; its gradient and the stripes on the cards would be too loud. */
+html[data-design="strawberry"] .gb-colors h1:not(.exam *):not(dialog *) {
+  background-image: none;
+  color: #7d0f40;
+  -webkit-text-fill-color: currentcolor;
+  text-shadow: 0 0 16px rgb(255 244 250 / 0.7), 0 1px 0 rgb(255 244 250 / 0.45);
+}
+html[data-design="strawberry"][data-theme="dark"] .gb-colors h1:not(.exam *):not(dialog *) {
+  color: #ffdbe9;
+  text-shadow: 0 1px 3px rgb(8 2 16 / 0.6), 0 0 18px rgb(255 111 163 / 0.35);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors h1:not(.exam *):not(dialog *) {
+    color: #ffdbe9;
+    text-shadow: 0 1px 3px rgb(8 2 16 / 0.6), 0 0 18px rgb(255 111 163 / 0.35);
+  }
+}
+html[data-design="strawberry"] .gb-colors .rp-sticker {
+  text-shadow: none !important;
+}
+html[data-design="strawberry"] .gb-colors .rp-card::before {
+  display: none;
+}
+html[data-design="strawberry"] .gb-colors .rp-rainbow-bar.fixed {
+  height: 3px;
+  opacity: 0.7;
+}
+/* Candy turned liquid: main buttons and the chosen subject are drops of berry glass. */
+html[data-design="strawberry"] .gb-colors .rp-btn-primary {
+  background-image:
+    radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.42), transparent 62%),
+    linear-gradient(180deg, rgb(226 48 118 / 0.94), rgb(190 22 86 / 0.94));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    inset 0 -1px 0 rgb(255 255 255 / 0.22),
+    0 10px 20px -12px rgb(150 14 70 / 0.8);
+}
+
+html[data-design="strawberry"][data-theme="dark"] .gb-colors .rp-btn-primary {
+  background-image:
+    radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.45), transparent 62%),
+    linear-gradient(180deg, rgb(255 134 178 / 0.95), rgb(246 92 148 / 0.95));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    inset 0 -1px 0 rgb(255 255 255 / 0.22),
+    0 10px 20px -12px rgb(6 0 14 / 0.9);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors .rp-btn-primary {
+    background-image:
+      radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.45), transparent 62%),
+      linear-gradient(180deg, rgb(255 134 178 / 0.95), rgb(246 92 148 / 0.95));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.6),
+      inset 0 -1px 0 rgb(255 255 255 / 0.22),
+      0 10px 20px -12px rgb(6 0 14 / 0.9);
+  }
+}
+
+html[data-design="strawberry"][data-theme="dark"] .gb-colors .fp-word-1 {
+  background-image: linear-gradient(90deg, #ff9cc2, #ff6f9f);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors .fp-word-1 {
+    background-image: linear-gradient(90deg, #ff9cc2, #ff6f9f);
+  }
+}
+
+/* Strawberry's liquid glass: clear and light by day, dark plum at night (the bent edges: glass-lens.tsx). */
+html[data-design="strawberry"] .gb-colors :is(.rp-card, main section.bg-paper, aside[data-side-menu], .qt-tabbar):not(.qt-ember) {
+  background-color: rgb(255 243 249 / 0.5);
+  background-image:
+    radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.5), transparent 48%),
+    radial-gradient(110% 90% at 100% 100%, rgb(255 190 218 / 0.22), transparent 52%);
+  -webkit-backdrop-filter: blur(12px) saturate(165%);
+  backdrop-filter: blur(12px) saturate(165%);
+  border-color: rgb(255 255 255 / 0.5);
+  box-shadow:
+    inset 1px 1px 0 -0.25px rgb(255 255 255 / 0.95),
+    inset -1px -1px 0 -0.25px rgb(255 255 255 / 0.65),
+    inset 0 0 22px -8px rgb(255 255 255 / 0.8),
+    0 20px 40px -26px rgb(96 22 70 / 0.5);
+}
+html[data-design="strawberry"][data-theme="dark"] .gb-colors :is(.rp-card, main section.bg-paper, aside[data-side-menu], .qt-tabbar):not(.qt-ember) {
+  background-color: rgb(26 11 38 / 0.46);
+  background-image:
+    radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.1), transparent 46%),
+    radial-gradient(110% 90% at 100% 100%, rgb(255 130 190 / 0.1), transparent 50%);
+  border-color: rgb(255 220 242 / 0.16);
+  box-shadow:
+    inset 1px 1px 0 -0.25px rgb(255 255 255 / 0.34),
+    inset -1px -1px 0 -0.25px rgb(255 220 242 / 0.22),
+    inset 0 0 22px -8px rgb(255 190 225 / 0.28),
+    0 22px 44px -24px rgb(6 0 14 / 0.85);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors :is(.rp-card, main section.bg-paper, aside[data-side-menu], .qt-tabbar):not(.qt-ember) {
+    background-color: rgb(26 11 38 / 0.46);
+    background-image:
+      radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.1), transparent 46%),
+      radial-gradient(110% 90% at 100% 100%, rgb(255 130 190 / 0.1), transparent 50%);
+    border-color: rgb(255 220 242 / 0.16);
+    box-shadow:
+      inset 1px 1px 0 -0.25px rgb(255 255 255 / 0.34),
+      inset -1px -1px 0 -0.25px rgb(255 220 242 / 0.22),
+      inset 0 0 22px -8px rgb(255 190 225 / 0.28),
+      0 22px 44px -24px rgb(6 0 14 / 0.85);
+  }
+}
+html[data-design="strawberry"] .gb-colors.gb-colors [data-lens]:not(.qt-ember) {
+  backdrop-filter: blur(6px) var(--wn-lens) blur(3px) saturate(175%);
+}
+html[data-design="strawberry"] .gb-colors header.border-b.bg-paper {
+  background-color: rgb(255 243 249 / 0.5);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  backdrop-filter: blur(14px) saturate(165%);
+}
+html[data-design="strawberry"][data-theme="dark"] .gb-colors header.border-b.bg-paper {
+  background-color: rgb(22 9 33 / 0.5);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors header.border-b.bg-paper {
+    background-color: rgb(22 9 33 / 0.5);
+  }
+}
+html[data-design="strawberry"] .gb-colors dialog.bg-paper {
+  background-color: rgb(255 243 249 / 0.82);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(26px) saturate(170%);
+}
+html[data-design="strawberry"][data-theme="dark"] .gb-colors dialog.bg-paper {
+  background-color: rgb(28 13 40 / 0.82);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors dialog.bg-paper {
+    background-color: rgb(28 13 40 / 0.82);
+  }
+}
+/* Quiet buttons and switches. */
+html[data-design="strawberry"] .gb-colors main :is(a, button).bg-paper:not(.rp-card),
+html[data-design="strawberry"] .gb-colors main nav[aria-label].border {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.34) 55%, rgb(255 226 239 / 0.55));
+  border-color: rgb(255 255 255 / 0.65);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(255 255 255 / 0.5), 0 8px 18px -12px rgb(96 22 70 / 0.5);
+}
+html[data-design="strawberry"][data-theme="dark"] .gb-colors main :is(a.bg-paper:not(.rp-card), button.bg-paper, nav[aria-label].border) {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.05) 55%, rgb(255 190 225 / 0.12));
+  border-color: rgb(255 220 242 / 0.2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(255 220 242 / 0.1), 0 8px 18px -12px rgb(6 0 14 / 0.8);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors main :is(a.bg-paper:not(.rp-card), button.bg-paper, nav[aria-label].border) {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.05) 55%, rgb(255 190 225 / 0.12));
+    border-color: rgb(255 220 242 / 0.2);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(255 220 242 / 0.1), 0 8px 18px -12px rgb(6 0 14 / 0.8);
+  }
+}
+html[data-design="strawberry"] .gb-colors main nav[aria-label].border {
+  -webkit-backdrop-filter: blur(10px) saturate(170%);
+  backdrop-filter: blur(10px) saturate(170%);
+}
+html[data-design="strawberry"] .gb-colors main :is(a, button).bg-paper:not(.rp-card):hover {
+  filter: brightness(1.06);
+}
+html[data-design="strawberry"] .gb-colors main section > span.bg-canvas {
+  background: linear-gradient(180deg, transparent, var(--gb-control) 16%, var(--gb-control) 84%, transparent);
+  width: 1px;
+  justify-self: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-clouds { animation: none; }
 }
 
 /* ---------- Opening a page inside the app (owner request 15 Dec 2026: "there is a slight delay when opening

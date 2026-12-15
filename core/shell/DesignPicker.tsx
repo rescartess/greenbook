@@ -7,10 +7,10 @@ import { cn } from "@/core/design/ui";
 const LOOK: Record<Design, { name: string; text: string; canvas: string; card: string; line: string; accent: string; extra?: "berry" | "gold" | "grid" | "aurora" | "night" }> = {
   midnight: { name: "Midnight", text: "Night sky, Earth and shooting stars", canvas: "#03050c", card: "#0d1428", line: "#1d2742", accent: "#5b95ff", extra: "night" },
   default: { name: "Blue", text: "Bluebook white and blue", canvas: "#f4f6fa", card: "#ffffff", line: "#e1e5ec", accent: "#2e46b8" },
-  strawberry: { name: "Strawberry", text: "Pink, sweet, full of stickers", canvas: "#fff4f8", card: "#ffffff", line: "#f6dbe6", accent: "#d6246e", extra: "berry" },
+  strawberry: { name: "Strawberry", text: "A pink field by day and night", canvas: "#fff4f8", card: "#ffffff", line: "#f6dbe6", accent: "#d6246e", extra: "berry" },
   premium: { name: "Premium", text: "Sand, bronze and espresso", canvas: "#e6d6c5", card: "#f8f1e9", line: "#dcc9b5", accent: "#1d1510", extra: "gold" },
   study: { name: "Nerd", text: "Cream graph paper and green", canvas: "#f6f3ea", card: "#ffffff", line: "#e6e0d2", accent: "#157a3c", extra: "grid" },
-  winter: { name: "Winter", text: "Northern lights, ice and Santa", canvas: "#04202e", card: "#0b3444", line: "#1c4d5c", accent: "#5fe0dc", extra: "aurora" },
+  winter: { name: "Winter", text: "Northern lights over open snow", canvas: "#04202e", card: "#0b3444", line: "#1c4d5c", accent: "#5fe0dc", extra: "aurora" },
 };
 
 const THUMB_STARS = [[8, 8, 2], [30, 22, 1], [126, 10, 2], [150, 30, 1], [140, 52, 1], [12, 46, 1], [64, 4, 1]];
@@ -30,7 +30,7 @@ function Thumb({ d }: { d: Design }) {
       {l.extra === "aurora" ? (
         <>
           <span className="absolute -inset-4" style={{ background: "radial-gradient(60% 30% at 74% 22%, #35e6c8cc, transparent 70%), radial-gradient(34% 70% at 56% 46%, #2fd6e6aa, transparent 72%), radial-gradient(50% 40% at 8% 62%, #1f9d8a99, transparent 70%)", transform: "rotate(-14deg)" }} />
-          <span className="absolute inset-x-0 bottom-0 h-9" style={{ background: "url(/winter/mountains-2k.webp) 50% 100% / auto 36px no-repeat" }} />
+          <span className="absolute inset-x-0 bottom-0 h-9" style={{ background: "url(/winter/snowfield-2k.webp) 50% 100% / auto 30px no-repeat" }} />
         </>
       ) : null}
       {l.extra === "grid" ? (

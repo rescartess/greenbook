@@ -7,6 +7,7 @@ import { ThemeButton } from "./ThemeButton";
 import { BerryStripe, Sprinkles } from "./stickers";
 import { MidnightScene } from "./midnight";
 import { NavProgress } from "./nav-progress";
+import { StrawberryScene } from "./strawberry";
 import { WinterScene } from "./winter";
 
 /**
@@ -17,6 +18,7 @@ import { WinterScene } from "./winter";
 export function Shell({ nav, children }: { nav: ReactNode; children: ReactNode }) {
   return (
     <div className="gb-colors relative flex min-h-dvh bg-canvas">
+      <StrawberryScene />
       <Sprinkles />
       <BerryStripe />
       <WinterScene />

@@ -11,11 +11,11 @@ import type { Design } from "@/core/design/theme";
  */
 export type Song = { title: string; src: string };
 
-// Jingle Bells (J. L. Pierpont, 1857), played and sung by real musicians: Starlifter and Roots in Blue of the
-// United States Air Force Band of Mid-America, from "The Spirit of the Season" (2020). A work of the U.S.
-// government, so it is in the public domain (music.af.mil, "Public Domain Music"; the file came from Wikimedia
-// Commons). Owner's choice, 16 Dec 2026, in place of our own music-box recording made in code.
-const JINGLE: Song = { title: "Jingle Bells", src: "/music/jingle-bells-band.mp3" };
+// Jingle Bells (J. L. Pierpont, 1857; public domain): our own orchestra arrangement, 16 Dec 2026, after the
+// owner didn't like the Air Force Band's recording. Played note by note with recordings of real instruments
+// (violins, clarinet, horns, trumpet, harp, glockenspiel, sleigh bells) from VSCO 2 Community Edition, which
+// is CC0: free for any use. Score and player: scripts/jingle-bells/.
+const JINGLE: Song = { title: "Jingle Bells", src: "/music/jingle-bells-orchestra.mp3" };
 
 export const SONGS: Record<Design, Song[]> = {
   // Midnight (owner request 15 Dec 2026): the slow dark wave that was Blue's "Blue Hour" (deep pads,
