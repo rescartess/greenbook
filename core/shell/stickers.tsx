@@ -3,15 +3,13 @@ import { cn } from "@/core/design/ui";
 
 /**
  * Design stickers (owner request, 27 Nov 2026): emoji with a white die-cut edge, a soft shadow and a
- * small tilt. They wiggle when hovered. Shown only in their design: Strawberry (default) or Winter
- * (`design="winter"`, 28 Nov 2026). Decoration only: hidden from screen readers.
+ * small tilt. They wiggle when hovered. Shown only in Strawberry. Decoration only: hidden from screen readers.
  */
 export function Sticker({
   emoji,
   size = 24,
   tilt = -8,
   bob = false,
-  design = "strawberry",
   className,
   style,
 }: {
@@ -20,15 +18,13 @@ export function Sticker({
   tilt?: number;
   /** Float gently up and down. */
   bob?: boolean;
-  /** Which design shows it. */
-  design?: "strawberry" | "winter";
   className?: string;
   style?: CSSProperties;
 }) {
   return (
     <span
       aria-hidden="true"
-      className={cn("rp-sticker select-none", design === "winter" ? "wm-only" : "rp-only", bob && "rp-bob", className)}
+      className={cn("rp-sticker select-none", "rp-only", bob && "rp-bob", className)}
       style={{ fontSize: size, ["--rp-tilt" as string]: `${tilt}deg`, ...style }}
     >
       {emoji}

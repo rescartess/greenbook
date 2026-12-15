@@ -1,0 +1,6 @@
+*.bin
+*.npy
+*.png
+*.webp
+terrain
+render

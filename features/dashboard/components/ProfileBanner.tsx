@@ -72,7 +72,7 @@ export function ProfileBanner({
     <div className="grid gap-4 lg:col-span-2">
       {/* Three columns need about 1000 px. On small laptops (1024 to 1279 px wide, next to the side menu) the photo and
           name take a row of their own, with the numbers and the bio under them; side by side the name was cut to "res…". */}
-      <section className={cn("grid gap-6 rounded-[14px] bg-paper p-5 font-mono sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[minmax(0,1.15fr)_auto_minmax(0,0.9fr)_auto_minmax(0,1.1fr)]", backgroundClass(worn.background))}>
+      <section className={cn("wn-fir grid gap-6 rounded-[14px] bg-paper p-5 font-mono sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[minmax(0,1.15fr)_auto_minmax(0,0.9fr)_auto_minmax(0,1.1fr)]", backgroundClass(worn.background))}>
         <ProfileBackground background={worn.background} />
         <div className="min-w-0 lg:max-xl:col-span-3">
           {profileHref ? (

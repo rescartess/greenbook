@@ -17,8 +17,11 @@ describe("design and theme before the first paint", () => {
   it("keeps Midnight dark even when light was saved", () => {
     expect(run({ design: "midnight", theme: "light" })).toEqual({ "data-theme": "dark", "data-design": "midnight" });
   });
+  it("keeps Winter dark too (night only since 16 Dec 2026)", () => {
+    expect(run({ design: "winter", theme: "light" })).toEqual({ "data-theme": "dark", "data-design": "winter" });
+  });
   it("leaves students who picked another design as they were", () => {
-    expect(run({ design: "winter", theme: "light" })).toEqual({ "data-theme": "light", "data-design": "winter" });
+    expect(run({ design: "study", theme: "light" })).toEqual({ "data-theme": "light", "data-design": "study" });
     expect(run({ design: "default", theme: "dark" })).toEqual({ "data-theme": "dark" });
     expect(run({ design: "rainbow" })).toEqual({ "data-theme": "light", "data-design": "strawberry" });
   });

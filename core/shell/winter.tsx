@@ -1,332 +1,338 @@
-import type { CSSProperties } from "react";
-import { cn } from "@/core/design/ui";
-import { FloatOnTouch } from "./float-touch";
-import { Snowfall } from "./snow";
-import {
-  Bauble,
-  BerryVase,
-  BirchCandles,
-  Bells,
-  CeramicHouse,
-  CocoaMug,
-  Gifts,
-  Lantern,
-  Mittens,
-  Sled,
-  SnowyPine,
-  StarLantern,
-  Wreath,
-  ConsoleCorner,
-  FrostedTree,
-  GlassCandle,
-  Pinecone,
-  PillarCandle,
-  Reindeer,
-  seeded,
-  Snowflake,
-  Snowman,
-  Stocking,
-  StockingRow,
-  TreeCorner,
-} from "./winter-art";
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useDesign } from "@/core/design/theme";
+import { AURORA_FRAGMENT, AURORA_VERTEX } from "./winter-aurora";
+import { drawLights, drawTeam, TEAM } from "./winter-santa";
+import { GlassLens } from "./winter-glass";
 
 /**
- * Winter design, second look (owner request 5 Dec 2026, with five photos: "make the snowflakes like
- * the one in the photo ... use that design in the second one for the background ... remove the current
- * decorations and use decorations in my photos, even socks, organize them smartly").
+ * Winter, built again from nothing (owner request 16 Dec 2026: "completely rebuild the winter mode ... just
+ * like the midnight we have but instead of the earth and stars we will have that sky and mountains and
+ * northern lights moving slowly in the background"). The scene behind every Winter page, back to front: the
+ * night sky, stars, the northern lights (winter-aurora.ts), now and then Santa's sleigh (winter-santa.ts), a
+ * snowy mountain range with pines, and the light the northern lights throw on its snow. The mountains are our
+ * own picture, made by code outside the repo (terrain worn down by water and ice, then lit by the moon).
  *
- * - Background (`WinterBackdrop`): the owner's second photo as a scene: a cloudy sky, soft far
- *   mountains, rolling snow dunes with sparkles. Light mode keeps that photo's blues; dark mode is the
- *   night photo's near-black and steel blue, with faint curling wisps.
- * - Snowflakes: real crystals (snowflake-shape.ts), the day one from the first photo, the night one
- *   from the macro photo. They fall (snow.tsx) and hang on threads from the garland (`HangingFlakes`).
- * - Decorations from the cozy photos (winter-art.tsx): a frosted garland with warm lights along the
- *   top, three knit stockings hanging at the top right, the frosted tree with the two ceramic snowmen
- *   at the bottom right, the gold reindeer with candles and the berry vase at the bottom left. They
- *   stand in the page margins only, so they never cover anything, and only where the margins are
- *   wide enough. Smaller pieces mark page titles (`WinterOrnament`), empty pages and the side menu.
- *
- * Everything carries `wm-only` (Winter only) and stops moving for people who ask for less motion
- * (globals.css, "Winter"). Decoration only: hidden from screen readers. Never on exam screens.
+ * Night only, like Midnight. Mounted by Shell and the login page; draws nothing in the other designs. Less
+ * motion: one still picture of the sky, no Santa.
  */
-
-export { Snowflake, Snowman, Stocking, FrostedTree, Reindeer, PillarCandle, GlassCandle, BerryVase, Pinecone, NavShelf } from "./winter-art";
-
-/* ---------- Garland: frosted greenery with warm lights, repeated along the top ---------- */
-
-const UNIT_W = 180;
-const UNIT_H = 40;
-const swag = (t: number): [number, number] => [UNIT_W * t, 5 * (1 - t) ** 2 + 60 * (1 - t) * t + 5 * t * t];
-const svgUri = (body: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${UNIT_W}' height='${UNIT_H}' viewBox='0 0 ${UNIT_W} ${UNIT_H}'>${body}</svg>`)}")`;
-const r1 = (n: number) => Math.round(n * 10) / 10;
-
-function greenery(): string {
-  let needles = "";
-  let frost = "";
-  const steps = 22;
-  for (let s = 0; s <= steps; s++) {
-    const t = s / steps;
-    const [x, y] = swag(t);
-    for (let k = 0; k < 7; k++) {
-      const a = ((seeded(s * 7 + k, 3) * 360) * Math.PI) / 180;
-      const len = 5 + seeded(s * 7 + k, 4) * 4;
-      const color = k % 2 ? "#4d6a58" : "#6f8b78";
-      needles += `<path d='M${r1(x)} ${r1(y)} L${r1(x + Math.cos(a) * len)} ${r1(y + Math.sin(a) * len * 0.7)}' stroke='${color}' stroke-width='1.6' stroke-linecap='round'/>`;
-    }
-    frost += `<ellipse cx='${r1(x + (seeded(s, 5) * 6 - 3))}' cy='${r1(y - 2.4)}' rx='${r1(2.2 + seeded(s, 6) * 2)}' ry='1.4' fill='#f6f9fc' opacity='0.92'/>`;
-  }
-  // small pinecones here and there
-  const cones = [0.24, 0.76]
-    .map((t) => {
-      const [x, y] = swag(t);
-      return `<ellipse cx='${r1(x)}' cy='${r1(y + 5)}' rx='2.4' ry='3.4' fill='#6b4a30'/><circle cx='${r1(x)}' cy='${r1(y + 2.4)}' r='1' fill='#f6f9fc'/>`;
-    })
-    .join("");
-  return needles + frost + cones;
+export function WinterScene() {
+  const { design } = useDesign();
+  if (design !== "winter") return null;
+  return <Night />;
 }
 
-function lights(ts: number[]): string {
-  return ts
-    .map((t) => {
-      const [x, y] = swag(t);
-      const cy = r1(y + 5.5);
-      return `<circle cx='${r1(x)}' cy='${cy}' r='7' fill='#ffd98a' opacity='0.16'/><circle cx='${r1(x)}' cy='${cy}' r='4' fill='#ffd98a' opacity='0.32'/><circle cx='${r1(x)}' cy='${cy}' r='2.2' fill='#fff4d2'/>`;
-    })
-    .join("");
-}
+const lessMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const GARLAND = svgUri(greenery());
-const LIGHTS_A = svgUri(lights([0.1, 0.5, 0.9]));
-const LIGHTS_B = svgUri(lights([0.3, 0.7]));
+function Night() {
+  const stars = useRef<HTMLCanvasElement>(null);
+  const aurora = useRef<HTMLCanvasElement>(null);
+  const santa = useRef<HTMLCanvasElement>(null);
 
-/** The frosted garland along the very top, with warm white lights that glow in turns. */
-export function Garland({ className }: { className?: string }) {
-  const layer = (image: string, extra?: string, style?: CSSProperties) => (
-    <span className={cn("absolute inset-0", extra)} style={{ backgroundImage: image, backgroundRepeat: "repeat-x", backgroundPosition: "center top", backgroundSize: `${UNIT_W}px ${UNIT_H}px`, ...style }} />
-  );
+  // Night only: keep the page dark while Winter is on (the switch is hidden in this design).
+  useEffect(() => {
+    const root = document.documentElement;
+    const keepDark = () => {
+      if (root.getAttribute("data-design") === "winter" && root.getAttribute("data-theme") !== "dark") root.setAttribute("data-theme", "dark");
+    };
+    keepDark();
+    const mo = new MutationObserver(keepDark);
+    mo.observe(root, { attributes: true, attributeFilter: ["data-theme", "data-design"] });
+    return () => mo.disconnect();
+  }, []);
+
+  useEffect(() => (stars.current ? paintStars(stars.current) : undefined), []);
+  useEffect(() => (aurora.current ? runAurora(aurora.current) : undefined), []);
+  useEffect(() => (santa.current && !lessMotion() ? runSanta(santa.current) : undefined), []);
+
   return (
-    <div aria-hidden="true" className={cn("wm-only pointer-events-none fixed inset-x-0 top-0 z-40 h-10", className)}>
-      {layer(GARLAND, "wm-garland")}
-      {layer(LIGHTS_A, "wm-twinkle")}
-      {layer(LIGHTS_B, "wm-twinkle", { animationDelay: "-1.2s" })}
-    </div>
-  );
-}
-
-/* ---------- Things hanging on threads from the garland ---------- */
-
-type Hung = "flake" | "bauble-ice" | "bauble-white" | "bauble-gold" | "bells" | "star" | "mittens" | "wreath";
-type Hang = { pos: CSSProperties; drop: number; size: number; delay: number; item?: Hung; className?: string };
-
-function HungItem({ item, size }: { item: Hung; size: number }) {
-  const off = { float: false as const };
-  switch (item) {
-    case "bauble-ice":
-      return <Bauble size={size} tone="ice" {...off} />;
-    case "bauble-white":
-      return <Bauble size={size} tone="white" {...off} />;
-    case "bauble-gold":
-      return <Bauble size={size} tone="gold" {...off} />;
-    case "bells":
-      return <Bells size={size} {...off} />;
-    case "star":
-      return <StarLantern size={size} {...off} />;
-    case "mittens":
-      return <Mittens size={size} {...off} />;
-    case "wreath":
-      return <Wreath size={size} {...off} />;
-    default:
-      return <Snowflake size={size} style={{ marginTop: -size * 0.08 }} />;
-  }
-}
-
-const HANG_APP: Hang[] = [
-  // in the gap between the side menu and the cards
-  { pos: { left: "calc(var(--wm-wall) + 10px)" }, drop: 60, size: 24, delay: 0 },
-  { pos: { left: "calc(var(--wm-wall) + 9px)" }, drop: 150, size: 30, delay: 2.1, item: "bauble-ice" },
-  { pos: { left: "calc(var(--wm-wall) + 14px)" }, drop: 262, size: 14, delay: 3.6 },
-  // in the gap at the right edge (the stockings take over on very wide screens)
-  { pos: { right: "9px" }, drop: 120, size: 28, delay: 1.2, item: "bells", className: "min-[1840px]:hidden" },
-  { pos: { right: "8px" }, drop: 196, size: 30, delay: 3.4, item: "star", className: "min-[1840px]:hidden" },
-  { pos: { right: "14px" }, drop: 320, size: 16, delay: 0.6, className: "min-[1840px]:hidden" },
-];
-
-const HANG_ROOMY: Hang[] = [
-  { pos: { left: "4%" }, drop: 120, size: 34, delay: 0 },
-  { pos: { left: "9.5%" }, drop: 104, size: 46, delay: 1.1, item: "star" },
-  { pos: { left: "15%" }, drop: 190, size: 34, delay: 1.6, item: "bauble-gold" },
-  { pos: { left: "21%" }, drop: 92, size: 20, delay: 3 },
-  { pos: { left: "27%" }, drop: 118, size: 44, delay: 2.2, item: "mittens", className: "hidden lg:block" },
-  { pos: { right: "27%" }, drop: 120, size: 34, delay: 0.8, item: "bauble-ice", className: "hidden lg:block" },
-  { pos: { right: "20%" }, drop: 230, size: 30, delay: 2.4, className: "hidden lg:block" },
-  { pos: { right: "15%" }, drop: 150, size: 44, delay: 1.4, item: "bells", className: "hidden lg:block" },
-];
-
-/** Hero of the home page: flakes, a star lantern and baubles on threads in the dark. */
-const HANG_HERO: Hang[] = [
-  { pos: { left: "6%" }, drop: 170, size: 40, delay: 0 },
-  { pos: { left: "15%" }, drop: 90, size: 52, delay: 1.4, item: "star" },
-  { pos: { left: "31%" }, drop: 230, size: 28, delay: 2.6 },
-  { pos: { right: "34%" }, drop: 120, size: 30, delay: 0.7, item: "bauble-white" },
-  { pos: { right: "18%" }, drop: 260, size: 46, delay: 3.1 },
-  { pos: { right: "6%" }, drop: 140, size: 34, delay: 1.9, item: "bauble-ice" },
-];
-
-export function HangingFlakes({ variant, className }: { variant: "app" | "roomy" | "hero"; className?: string }) {
-  const list = variant === "app" ? HANG_APP : variant === "roomy" ? HANG_ROOMY : HANG_HERO;
-  return (
-    <div aria-hidden="true" className={cn("wm-only pointer-events-none overflow-hidden", variant === "hero" ? "absolute inset-0" : "fixed inset-0", className)}>
-      {list.map((h, i) => (
-        <span key={i} className={cn("wm-sway absolute top-0", h.className)} style={{ ...h.pos, animationDelay: `${-h.delay}s` }}>
-          <span className="wm-float flex flex-col items-center" data-float="swing">
-            <span className="block w-px" style={{ height: h.drop, background: "var(--wm-thread)" }} />
-            <HungItem item={h.item ?? "flake"} size={h.size} />
-          </span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/* ---------- Background: sky, far mountains and snow dunes (the owner's second photo) ---------- */
-
-const SPARKLES = Array.from({ length: 26 }, (_, k): [number, number, number] => [
-  Math.round(seeded(k, 91) * 1440),
-  Math.round(300 + seeded(k, 92) * 112),
-  0.8 + seeded(k, 93) * 1.6,
-]);
-const star = (x: number, y: number, r: number) => `M${x} ${y - r * 2.4} L${x + r * 0.5} ${y - r * 0.5} L${x + r * 2.4} ${y} L${x + r * 0.5} ${y + r * 0.5} L${x} ${y + r * 2.4} L${x - r * 0.5} ${y + r * 0.5} L${x - r * 2.4} ${y} L${x - r * 0.5} ${y - r * 0.5} Z`;
-
-export function WinterBackdrop() {
-  return (
-    <div aria-hidden="true" className="wm-only wm-backdrop pointer-events-none fixed inset-0 overflow-hidden">
-      <div className="wm-sky absolute inset-0" />
-      {/* the night photo's curling wisps, very faint, dark mode only */}
-      <svg className="wm-night absolute inset-x-0 top-0 h-[70%] w-full" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMid slice" fill="none" stroke="var(--wm-wisp)" strokeLinecap="round">
-        <path d="M-40 120 C 180 60 300 220 520 150 S 860 40 1040 130 S 1320 240 1500 160" strokeWidth="1.2" />
-        <path d="M-20 260 C 160 200 340 330 560 280 S 900 190 1120 280 S 1380 340 1480 300" strokeWidth="0.9" />
-        <path d="M200 -20 C 260 80 180 160 300 240 S 420 380 360 460" strokeWidth="0.8" />
-        <path d="M1180 -10 C 1120 100 1240 170 1160 260 S 1100 400 1200 470" strokeWidth="1" />
-        <path d="M700 40 C 760 90 820 60 880 110" strokeWidth="0.7" />
-      </svg>
-      <svg className="absolute inset-x-0 bottom-0 h-[44vh] min-h-[220px] w-full" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice">
-        {/* far mountains in the haze */}
-        <path d="M0 238 Q 90 222 160 230 T 320 214 Q 400 206 470 222 T 640 204 Q 700 192 760 184 Q 800 190 860 206 T 1040 202 Q 1140 214 1240 200 T 1440 210 V 420 H 0 Z" fill="var(--wm-mount-2)" />
-        <path d="M520 262 Q 580 252 610 236 Q 626 218 640 222 Q 652 236 690 248 Q 760 262 840 268 Z" fill="var(--wm-mount-1)" />
-        <path d="M0 262 Q 120 248 260 258 T 520 252 Q 640 262 760 254 T 1040 250 Q 1200 262 1440 246 V 420 H 0 Z" fill="var(--wm-mount-1)" opacity="0.7" />
-        {/* dunes, back to front */}
-        <path d="M0 286 C 200 254 380 304 600 280 S 1000 252 1200 284 S 1390 272 1440 266 V 420 H 0 Z" fill="var(--wm-dune-shade)" />
-        <path d="M0 296 C 200 264 380 314 600 290 S 1000 262 1200 294 S 1390 282 1440 276" fill="none" stroke="var(--wm-dune-1)" strokeWidth="18" opacity="0.5" />
-        <path d="M0 324 C 240 290 420 340 700 310 S 1180 298 1440 316 V 420 H 0 Z" fill="var(--wm-dune-1)" />
-        <path d="M0 324 C 240 290 420 340 700 310 S 1180 298 1440 316" fill="none" stroke="var(--wm-dune-crest)" strokeWidth="2" />
-        <path d="M0 376 C 300 346 520 388 820 362 S 1260 352 1440 368 V 420 H 0 Z" fill="var(--wm-dune-2)" />
-        <path d="M0 376 C 300 346 520 388 820 362 S 1260 352 1440 368" fill="none" stroke="var(--wm-dune-crest)" strokeWidth="2" />
-        <path d="M60 360 C 180 352 280 372 420 368 M900 352 C 1040 344 1160 360 1320 356" fill="none" stroke="var(--wm-dune-shade)" strokeWidth="6" opacity="0.45" strokeLinecap="round" />
-        {/* far pines and a lit house on the back dunes; they float too, where nothing covers them */}
-        <SnowyPine at={[96, 238, 26]} float="behind" />
-        <SnowyPine at={[124, 250, 18]} float="behind" />
-        <SnowyPine at={[1188, 232, 28]} float="behind" />
-        <SnowyPine at={[1222, 244, 20]} float="behind" />
-        <CeramicHouse at={[1248, 250, 34]} float="behind" />
-        <SnowyPine at={[1290, 246, 22]} float="behind" />
-        {/* on the near dunes: a snowman with a lantern, and a sled with gifts */}
-        <Snowman at={[318, 300, 34]} bow float="behind" />
-        <Lantern at={[356, 324, 16]} float="behind" />
-        <Sled at={[930, 330, 76]} float="behind" />
-        {SPARKLES.map(([x, y, r], k) => (
-          <path key={k} d={star(x, y, r)} fill="var(--wm-sparkle)" className={k % 4 === 0 ? "wm-twinkle" : undefined} style={k % 4 === 0 ? { animationDelay: `${-k * 0.4}s` } : undefined} opacity="0.85" />
+    <>
+      <div aria-hidden="true" className="wn-scene pointer-events-none fixed inset-0 overflow-hidden">
+        <canvas ref={stars} className="absolute inset-0 h-full w-full" />
+        {TWINKLES.map(([x, y, s, d], k) => (
+          <span key={k} className="wn-twinkle" style={{ left: `${x}%`, top: `${y}%`, width: s, height: s, animationDuration: `${d}s`, animationDelay: `${-k * 1.7}s` }} />
         ))}
-      </svg>
-    </div>
+        <canvas ref={aurora} className="wn-aurora absolute inset-0 h-full w-full" />
+        <canvas ref={santa} className="absolute inset-x-0 top-0 w-full" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- a fixed scenery picture in two sizes */}
+        <img className="wn-range" alt="" src="/winter/mountains-2k.webp" srcSet="/winter/mountains-2k.webp 1920w, /winter/mountains-4k.webp 3840w" sizes="max(100vw, 1180px)" width={3840} height={948} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- laid exactly over the mountains */}
+        <img className="wn-range wn-range-light" alt="" src="/winter/mountains-light.webp" width={3840} height={948} />
+      </div>
+      <GlassLens />
+    </>
   );
 }
 
-/* ---------- Where the decorations stand ---------- */
+/** A few stars that slowly brighten and fade: left %, top %, size, seconds. */
+const TWINKLES: [number, number, number, number][] = [
+  [8, 9, 3, 5.2], [19, 22, 2.5, 6.8], [27, 6, 3, 4.6], [36, 17, 2.5, 7.4], [44, 8, 3.5, 5.8], [53, 25, 2.5, 6.2],
+  [61, 12, 3, 7.1], [70, 5, 2.5, 4.9], [79, 19, 3, 6.5], [88, 10, 3.5, 5.5], [95, 27, 2.5, 7.8], [13, 38, 2.5, 6.9], [66, 34, 2.5, 5.1], [91, 41, 3, 6.4],
+];
 
-/**
- * Stockings at the top right, the tree with the snowmen at the bottom right, the reindeer and candles
- * at the bottom left. `app`: inside the logged-in frame, only when the margins beside the 1280 px
- * column are wide enough (1840 px and up). `roomy`: pages with wide margins (login).
- */
-export function WinterCorners({ variant }: { variant: "app" | "roomy" }) {
-  const app = variant === "app";
-  return (
-    <div aria-hidden="true" className={cn("wm-only wm-corners pointer-events-none fixed inset-0 overflow-hidden", app ? "wm-corners-app" : "wm-corners-roomy")}>
-      <StockingRow className="wm-corner-stockings absolute top-0" />
-      <ConsoleCorner className="wm-corner-left absolute bottom-0" />
-      <TreeCorner className="wm-corner-right absolute bottom-0" />
-    </div>
-  );
+/* ---------- Stars: drawn once, and again when the window changes size ---------- */
+
+function paintStars(cv: HTMLCanvasElement) {
+  const draw = () => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    const g = cv.getContext("2d");
+    if (!g) return;
+    g.scale(dpr, dpr);
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const count = Math.round((w * h) / 280);
+    for (let i = 0; i < count; i++) {
+      const x = rnd() * w;
+      const y = rnd() * h * 0.86;
+      // more of them along a faint band across the sky, like the Milky Way
+      const band = Math.exp(-(((y - (h * 0.75 - x * 0.42)) / (h * 0.26)) ** 2));
+      if (rnd() > 0.34 + 0.66 * band) continue;
+      const bright = Math.pow(rnd(), 22);
+      const r = 0.28 + rnd() * 0.26 + bright * 0.75;
+      const a = (0.1 + 0.52 * Math.pow(rnd(), 2.2) + bright * 0.5) * (1 - (y / h) * 0.45);
+      const c = rnd();
+      const rgb = c > 0.8 ? "255,236,214" : c > 0.45 ? "205,224,255" : "240,246,255";
+      if (bright > 0.5) {
+        const halo = g.createRadialGradient(x, y, 0, x, y, r * 5);
+        halo.addColorStop(0, `rgba(${rgb},${a * 0.45})`);
+        halo.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = halo;
+        g.beginPath();
+        g.arc(x, y, r * 5, 0, 7);
+        g.fill();
+      }
+      g.fillStyle = `rgba(${rgb},${a})`;
+      g.beginPath();
+      g.arc(x, y, r, 0, 7);
+      g.fill();
+    }
+  };
+  draw();
+  let t = 0;
+  const onResize = () => {
+    window.clearTimeout(t);
+    t = window.setTimeout(draw, 150);
+  };
+  window.addEventListener("resize", onResize);
+  return () => {
+    window.removeEventListener("resize", onResize);
+    window.clearTimeout(t);
+  };
 }
 
-/** Everything a Winter page frame needs: the scene behind, snow, hanging flakes, garland, decorations. */
-export function WinterScene({ roomy = false, home = false }: { roomy?: boolean; home?: boolean }) {
-  return (
-    <div className={cn("wm-only contents", roomy || home ? "wm-roomy" : "wm-app")}>
-      <WinterBackdrop />
-      {home ? null : <HangingFlakes variant={roomy ? "roomy" : "app"} className={roomy ? "hidden sm:block" : "hidden nav:block"} />}
-      {home ? null : <WinterCorners variant={roomy ? "roomy" : "app"} />}
-      <Snowfall />
-      <Garland />
-      <FloatOnTouch />
-    </div>
-  );
+/* ---------- Northern lights ---------- */
+
+/** Drawn a little smaller than the screen (they are soft) at 24 pictures a second; steps down once or twice on slow computers. */
+function runAurora(cv: HTMLCanvasElement) {
+  const gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" });
+  if (!gl) return;
+  const still = lessMotion();
+  const U: Record<string, WebGLUniformLocation | null> = {};
+  try {
+    const sh = (type: number, src: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
+      return s;
+    };
+    const program = gl.createProgram()!;
+    gl.attachShader(program, sh(gl.VERTEX_SHADER, AURORA_VERTEX));
+    gl.attachShader(program, sh(gl.FRAGMENT_SHADER, AURORA_FRAGMENT));
+    gl.linkProgram(program);
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(program, "p");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    for (const k of ["res", "t"]) U[k] = gl.getUniformLocation(program, k);
+  } catch {
+    return; // the plain sky stays
+  }
+
+  let quality = window.innerWidth >= 900 ? 0.62 : 0.75;
+  let fps = 24;
+  const draw = () => {
+    gl.uniform2f(U.res, cv.width, cv.height);
+    // follows the clock, so the lights carry on where they were when the page changes
+    gl.uniform1f(U.t, ((Date.now() / 1000) % 5400) * 0.72);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const fit = () => {
+    cv.width = Math.max(1, Math.round(cv.clientWidth * quality));
+    cv.height = Math.max(1, Math.round(cv.clientHeight * quality));
+    gl.viewport(0, 0, cv.width, cv.height);
+    draw();
+  };
+  let raf = 0;
+  let last = 0;
+  let before = 0;
+  let slow = 0;
+  let seen = 0;
+  const loop = (now: number) => {
+    raf = requestAnimationFrame(loop);
+    if (document.hidden) {
+      before = 0;
+      return;
+    }
+    // Watch how smoothly the page runs; after a slow second and a half, draw less.
+    if (before) {
+      seen++;
+      if (now - before > 34 && now - before < 400) slow++;
+      if (seen >= 90) {
+        if (slow > 45 && quality > 0.3) {
+          quality *= 0.68;
+          fps = 16;
+          document.documentElement.setAttribute("data-glass-plain", "");
+          fit();
+        }
+        seen = 0;
+        slow = 0;
+      }
+    }
+    before = now;
+    if (now - last < 1000 / fps - 4) return;
+    last = now;
+    draw();
+  };
+  const ro = new ResizeObserver(fit);
+  ro.observe(cv);
+  fit();
+  cv.classList.add("on");
+  if (!still) raf = requestAnimationFrame(loop);
+  return () => {
+    cancelAnimationFrame(raf);
+    ro.disconnect();
+    // The context is left alone: React may start this effect again on the same canvas.
+  };
 }
 
-/* ---------- Home page: the cozy row along the bottom of the closing banner ---------- */
+/* ---------- Santa ---------- */
 
-/** Candles, reindeer, the berry vase, the frosted tree with the snowmen and pinecones on snow. */
-export function Hearth({ className, style }: { className?: string; style?: CSSProperties }) {
-  const ground = 166;
-  return (
-    <svg aria-hidden="true" viewBox="0 0 1400 180" preserveAspectRatio="xMidYMax meet" overflow="visible" className={cn("wm-only block w-full", className)} style={style}>
-      <Lantern at={[20, ground - 60, 30]} />
-      <Reindeer at={[64, ground - 94, 80]} />
-      <Reindeer at={[146, ground - 60, 50]} />
-      <PillarCandle at={[210, ground - 118, 30]} tall={62} />
-      <PillarCandle at={[244, ground - 98, 26]} tall={46} />
-      <BerryVase at={[276, ground - 120, 54]} />
-      <BirchCandles at={[340, ground - 28, 64]} />
-      <CeramicHouse at={[430, ground - 60, 34]} kind="tall" />
-      <CeramicHouse at={[462, ground - 44, 44]} />
-      <CeramicHouse at={[504, ground - 62, 36]} kind="chapel" />
-      <Snowman at={[566, ground - 90, 54]} />
-      <FrostedTree at={[640, ground - 150, 92]} />
-      <Gifts at={[700, ground - 40, 50]} />
-      <Snowman at={[756, ground - 62, 38]} bow />
-      <GlassCandle at={[806, ground - 40, 28]} />
-      <CocoaMug at={[850, ground - 36, 32]} />
-      <Reindeer at={[1000, ground - 76, 64]} flip />
-      <PillarCandle at={[1086, ground - 108, 28]} tall={56} />
-      <PillarCandle at={[1118, ground - 88, 24]} tall={40} />
-      <BerryVase at={[1150, ground - 104, 46]} />
-      <Gifts at={[1196, ground - 44, 54]} />
-      <Snowman at={[1270, ground - 76, 46]} bow />
-      <Snowman at={[1318, ground - 54, 32]} />
-      <Lantern at={[1356, ground - 50, 24]} />
-      <path d={`M0 ${ground + 4} C 160 ${ground - 6} 320 ${ground + 6} 520 ${ground} S 900 ${ground - 8} 1100 ${ground + 2} S 1330 ${ground - 4} 1400 ${ground} V 180 H 0 Z`} fill="#f4f8fb" />
-      <path d={`M0 ${ground + 4} C 160 ${ground - 6} 320 ${ground + 6} 520 ${ground} S 900 ${ground - 8} 1100 ${ground + 2} S 1330 ${ground - 4} 1400 ${ground}`} fill="none" stroke="#c9d8e8" strokeWidth="1.6" />
-      <Pinecone at={[470, ground - 10, 16]} tilt={-50} />
-      <Pinecone at={[490, ground - 6, 12]} tilt={30} />
-      <Pinecone at={[900, ground - 10, 15]} tilt={60} />
-    </svg>
-  );
-}
+type Flight = { start: number; seconds: number; top: number; rise: number };
+/** Kept outside the component, so a flight goes on when the student opens another page. */
+let flight: Flight | null = null;
+let nextFlight = 0;
+const wait = () => 38000 + Math.random() * 42000;
 
-/* ---------- Small pieces for page titles ---------- */
+function runSanta(cv: HTMLCanvasElement) {
+  const g = cv.getContext("2d");
+  const sheet = document.createElement("canvas");
+  const s = sheet.getContext("2d");
+  if (!g || !s) return;
+  let raf = 0;
+  let timer = 0;
+  let dust: { x: number; y: number; vx: number; vy: number; born: number; life: number; r: number; gold: boolean }[] = [];
+  let last = 0;
 
-/** A small Winter piece for a page title, picked from its words (replaces the old emoji). */
-export function WinterOrnament({ title, size = 34, className }: { title: string; size?: number; className?: string }) {
-  const t = title.toLowerCase();
-  const cls = cn("wm-only wm-art", className);
-  if (t.includes("dashboard")) return <FrostedTree size={size} className={cls} />;
-  if (t.includes("full test") || t.includes("test")) return <Stocking size={size} className={cls} />;
-  if (t.includes("topic")) return <Snowman size={size} className={cls} />;
-  if (t.includes("result") || t.includes("score")) return <Reindeer size={size} className={cls} />;
-  if (t.includes("mistake")) return <PillarCandle size={size + 6} tall={20} className={cls} />;
-  if (t.includes("profile")) return <Snowman size={size} bow className={cls} />;
-  if (t.includes("shop")) return <Stocking size={size} tone="white" className={cls} />;
-  if (t.includes("month")) return <Lantern size={size + 4} className={cls} />;
-  if (t.includes("admin") || t.includes("student")) return <CeramicHouse size={size} className={cls} />;
-  return <Snowflake size={size * 0.8} className={cls} />;
+  const fly = (now: number) => {
+    if (!flight) return;
+    const w = window.innerWidth;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const size = Math.min(430, Math.max(230, w * 0.27)) / (TEAM.left + TEAM.right); // screen pixels per unit
+    const boxH = Math.round(Math.min(window.innerHeight, flight.top + 130));
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(boxH * dpr)) {
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(boxH * dpr);
+      cv.style.height = `${boxH}px`;
+    }
+    const k = (now - flight.start) / (flight.seconds * 1000);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, boxH);
+    if (k >= 1.18) {
+      // out of sight, and the last of the dust has gone
+      flight = null;
+      dust = [];
+      nextFlight = now + wait();
+      cv.width = cv.height = 1;
+      timer = window.setTimeout(check, 1000);
+      return;
+    }
+    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+    last = now;
+    const t = now / 1000;
+    const x = -TEAM.right * size - 20 + k * (w + (TEAM.left + TEAM.right) * size + 40);
+    const arc = (u: number) => flight!.top - Math.sin(Math.min(1, Math.max(0, u)) * Math.PI) * flight!.rise;
+    const y = arc(k) + Math.sin(t * 0.9) * 3;
+    const tilt = Math.atan2(arc(k + 0.02) - arc(k), 0.02 * w) * 0.8;
+
+    // the dust the sleigh leaves behind
+    if (k < 1 && Math.random() < dt * 85) {
+      const life = 1.5 + Math.random() * 1.9;
+      dust.push({ x: x - 60 * size + Math.random() * 30 * size, y: y + (18 + Math.random() * 26) * size, vx: 8 + Math.random() * 22, vy: 3 + Math.random() * 10, born: t, life, r: 0.5 + Math.random() * 1.1, gold: Math.random() < 0.6 });
+    }
+    g.globalCompositeOperation = "lighter";
+    dust = dust.filter((p) => t - p.born < p.life);
+    for (const p of dust) {
+      const u = (t - p.born) / p.life;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      const a = (1 - u) * (0.55 + 0.45 * Math.sin(t * 11 + p.born * 50));
+      const rgb = p.gold ? "255,222,150" : "205,244,255";
+      g.fillStyle = `rgba(${rgb},${a * 0.22})`;
+      g.beginPath();
+      g.arc(p.x, p.y, p.r * 3.4, 0, 7);
+      g.fill();
+      g.fillStyle = `rgba(${rgb},${a})`;
+      g.beginPath();
+      g.arc(p.x, p.y, p.r * 0.8, 0, 7);
+      g.fill();
+    }
+    g.globalCompositeOperation = "source-over";
+
+    // the team is drawn on its own sheet first, so the night can darken it to a near silhouette
+    const px = size * dpr;
+    const sw = Math.ceil((TEAM.left + TEAM.right) * px);
+    const sheetH = Math.ceil((TEAM.up + TEAM.down) * px);
+    if (sheet.width !== sw || sheet.height !== sheetH) {
+      sheet.width = sw;
+      sheet.height = sheetH;
+    }
+    s.setTransform(1, 0, 0, 1, 0, 0);
+    s.globalCompositeOperation = "source-over";
+    s.clearRect(0, 0, sw, sheetH);
+    s.setTransform(px, 0, 0, px, TEAM.left * px, TEAM.up * px);
+    drawTeam(s, t);
+    s.globalCompositeOperation = "source-atop";
+    s.fillStyle = "rgba(3,14,24,0.36)";
+    s.fillRect(-TEAM.left, -TEAM.up, TEAM.left + TEAM.right, TEAM.up + TEAM.down);
+    s.globalCompositeOperation = "source-over";
+    drawLights(s, t);
+    g.save();
+    g.translate(x, y);
+    g.rotate(tilt);
+    g.drawImage(sheet, -TEAM.left * size, -TEAM.up * size, sw / dpr, sheetH / dpr);
+    g.restore();
+    raf = requestAnimationFrame(fly);
+  };
+
+  const check = () => {
+    window.clearTimeout(timer);
+    const now = performance.now();
+    if (!nextFlight) nextFlight = now + 6000; // the first one soon after the page opens
+    if (!flight && now >= nextFlight && !document.hidden) {
+      const w = window.innerWidth;
+      const size = Math.min(430, Math.max(230, w * 0.27)) / (TEAM.left + TEAM.right);
+      // high up, so it passes over the page title where no card covers it
+      // (the login page has a bar on top, and on phones its card fills the upper half)
+      const bar = document.querySelector<HTMLElement>("main > header.border-b")?.offsetHeight ?? 0;
+      const top = bar && w < 640 ? window.innerHeight * 0.62 : bar + TEAM.up * size * 0.82 + 26 + Math.random() * 34;
+      flight = { start: now, seconds: Math.min(17, Math.max(10, w / 95)), top, rise: 8 + Math.random() * 22 };
+    }
+    if (flight) {
+      last = 0;
+      raf = requestAnimationFrame(fly);
+    } else timer = window.setTimeout(check, 1000);
+  };
+  check();
+  return () => {
+    window.clearTimeout(timer);
+    cancelAnimationFrame(raf);
+  };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "@/core/design/ui";
 import { Btn, Card } from "@/core/shell";
 import { pickRoast } from "../roasts";
 
@@ -8,7 +9,7 @@ import { pickRoast } from "../roasts";
 export function RoastCard({ first, className }: { first: string; className?: string }) {
   const [line, setLine] = useState(first);
   return (
-    <Card className={className ? `flex flex-col ${className}` : "flex flex-col"}>
+    <Card className={cn("wn-fir wn-fir-low flex flex-col", className)}>
       <p aria-live="polite" className="text-[22px] font-bold leading-snug tracking-[-0.01em] sm:text-[24px]">
         {line}
       </p>

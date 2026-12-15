@@ -41,6 +41,9 @@ export function useTheme(): { theme: Theme; toggle: () => void } {
 export const DESIGNS = ["midnight", "default", "strawberry", "premium", "study", "winter"] as const;
 export type Design = (typeof DESIGNS)[number];
 
+/** Designs with no light mode: Midnight, and Winter since 16 Dec 2026 (THEME_SCRIPT knows them too). */
+export const isNightOnly = (d: Design) => d === "midnight" || d === "winter";
+
 function currentDesign(): Design {
   const set = document.documentElement.getAttribute("data-design");
   return (DESIGNS as readonly string[]).includes(set ?? "") ? (set as Design) : "default";
@@ -60,8 +63,8 @@ export function useDesign(): { design: Design; setDesign: (d: Design) => void } 
     const apply = () => {
       if (next === "default") root.removeAttribute("data-design");
       else root.setAttribute("data-design", next);
-      // Midnight is night only; the other designs go back to the light/dark the student chose.
-      if (next === "midnight") root.setAttribute("data-theme", "dark");
+      // Midnight and Winter are night only; the other designs go back to the light/dark the student chose.
+      if (isNightOnly(next)) root.setAttribute("data-theme", "dark");
       else {
         let saved: string | null = null;
         try {

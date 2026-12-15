@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useRef } from "react";
 import { ENABLED_FEATURES } from "@/core/config/features";
 import { isSubjectSlug } from "@/core/config/subjects";
 import { Icon, LogoMark, Wordmark, cn } from "@/core/design/ui";
 import type { ShellBadges, ShellUser } from "@/core/layout/types";
 import { ThemeButton } from "./ThemeButton";
 import { Sticker } from "./stickers";
-import { NavShelf, Snowman, Stocking } from "./winter-art";
+import { NavIce } from "./nav-ice";
 
 function useNavState() {
   const pathname = usePathname();
@@ -43,8 +44,9 @@ export function SideNav({
   signOutAction?: () => Promise<void>;
 }) {
   const { subject, activePath } = useNavState();
+  const tabs = useRef<HTMLElement>(null);
   return (
-    <aside data-snow-wall className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col border-r border-hairline bg-paper px-2 pb-5 pt-7 sm:flex nav:w-[248px] nav:px-3">
+    <aside data-side-menu className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col border-r border-hairline bg-paper px-2 pb-5 pt-7 sm:flex nav:w-[248px] nav:px-3">
       <Link
         href={`/${subject}/dashboard`}
         aria-label="QuantumTest dashboard"
@@ -54,7 +56,8 @@ export function SideNav({
         <Wordmark className="hidden text-[19px] nav:inline" />
       </Link>
 
-      <nav aria-label="Main" className="flex flex-col gap-0.5">
+      <nav ref={tabs} aria-label="Main" className="relative flex flex-col gap-0.5">
+        <NavIce nav={tabs} path={activePath} />
         {ENABLED_FEATURES.map((f) => {
           const active = f.path === activePath;
           const badge = badges[subject]?.[f.key];
@@ -64,6 +67,7 @@ export function SideNav({
               href={`/${subject}/${f.path}`}
               aria-current={active ? "page" : undefined}
               title={f.label}
+              data-tab
               className={cn(
                 "relative flex h-10 items-center justify-center gap-2.5 rounded-[min(var(--fp-r-btn),12px)] text-[15px] transition-colors nav:justify-start nav:px-2.5",
                 f.standout
@@ -97,17 +101,12 @@ export function SideNav({
         <span className="text-[13px] font-bold text-ink-soft">{MOTTOS.strawberry}</span>
         <Sticker emoji="🌸" size={18} tilt={8} className="ml-auto" />
       </div>
-      <NavShelf className="wm-only wm-shelf -mb-1 w-full" />
-      <div aria-hidden="true" className="wm-only mb-4 hidden items-center gap-2 rounded-[14px] border border-dashed border-pine-soft bg-pine-tint px-3 py-2.5 nav:flex">
-        <Snowman size={30} className="wm-art" />
-        <span className="text-[13px] font-bold text-ink-soft">{MOTTOS.winter}</span>
-        <Stocking size={30} className="wm-art wm-sway ml-auto" />
-      </div>
-      <p aria-hidden="true" className="fp-motto rp-hide wm-hide mb-4 hidden rounded-[14px] border border-dashed border-pine-soft bg-pine-tint px-3.5 py-3 text-[13px] font-bold text-ink-soft nav:block">
+      <p aria-hidden="true" className="fp-motto rp-hide mb-4 hidden rounded-[14px] border border-dashed border-pine-soft bg-pine-tint px-3.5 py-3 text-[13px] font-bold text-ink-soft nav:block">
         <span data-motto="midnight">{MOTTOS.midnight}</span>
         <span data-motto="default">{MOTTOS.default}</span>
         <span data-motto="premium">{MOTTOS.premium}</span>
         <span data-motto="study">{MOTTOS.study}</span>
+        <span data-motto="winter">{MOTTOS.winter}</span>
       </p>
 
       <div className="flex flex-col items-center gap-2 border-t border-hairline pt-4 nav:flex-row nav:items-center nav:gap-2.5 nav:px-1">
@@ -159,12 +158,14 @@ export function SideNav({
 /** Phones: the same tabs in a flat bar along the bottom edge. */
 export function BottomTabs() {
   const { subject, activePath } = useNavState();
+  const tabs = useRef<HTMLElement>(null);
   return (
     <nav
+      ref={tabs}
       aria-label="Main"
-      data-snow-floor
       className="qt-tabbar fixed inset-x-0 bottom-0 z-30 flex border-t border-hairline bg-paper px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 sm:hidden"
     >
+      <NavIce nav={tabs} path={activePath} />
       {ENABLED_FEATURES.map((f) => {
         const active = f.path === activePath;
         return (
@@ -172,11 +173,12 @@ export function BottomTabs() {
             key={f.key}
             href={`/${subject}/${f.path}`}
             aria-current={active ? "page" : undefined}
+            data-tab
             className={cn(
-              "flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg py-1 text-[11px]",
+              "relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg py-1 text-[11px]",
               f.standout
                 ? cn("gc-tab", active && "gc-tab-active")
-                : active ? "bg-pine-tint font-extrabold text-pine" : "font-semibold text-ink-soft",
+                : active ? "qt-tab-on bg-pine-tint font-extrabold text-pine" : "font-semibold text-ink-soft",
             )}
           >
             <Sticker emoji={f.emoji} size={20} tilt={active ? -10 : 0} />
@@ -192,6 +194,6 @@ export function BottomTabs() {
 /** Shown while the side panel loads: the same panel, without links. */
 export function SideNavPlaceholder() {
   return (
-    <aside aria-hidden="true" data-snow-wall className="sticky top-0 hidden h-dvh w-16 shrink-0 border-r border-hairline bg-paper sm:block nav:w-[248px]" />
+    <aside aria-hidden="true" data-side-menu className="sticky top-0 hidden h-dvh w-16 shrink-0 border-r border-hairline bg-paper sm:block nav:w-[248px]" />
   );
 }

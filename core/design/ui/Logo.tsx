@@ -13,15 +13,20 @@ type MarkProps = {
 /**
  * The QuantumTest mark: a "Q" ring with a short tail and a small particle in orbit.
  * Its colors follow the design (`--fp-mark-*` in app/globals.css); the Strawberry design shows a
- * strawberry instead, and Winter a frosted wreath (the ring) with a gold ribbon (the tail) and a brass star
- * (the particle).
+ * strawberry instead, and in Winter the mark wears a Santa hat.
  */
 export function LogoMark({ size = 32, variant = "tile", className }: MarkProps) {
   return (
     <>
-      <QuantumMark size={size} variant={variant} className={cn("rp-hide wm-hide", className)} />
+      <span className={cn("rp-hide relative inline-flex shrink-0", className)}>
+        <QuantumMark size={size} variant={variant} />
+        {variant === "tile" ? (
+          <span className="wm-only">
+            <SantaHat size={size} />
+          </span>
+        ) : null}
+      </span>
       <StrawberryMark size={size} variant={variant} className={cn("rp-only", className)} />
-      <WreathMark size={size} variant={variant} className={cn("wm-only", className)} />
     </>
   );
 }
@@ -66,25 +71,19 @@ function StrawberryMark({ size = 32, variant = "tile", className }: MarkProps) {
   );
 }
 
-/**
- * Winter (second look, 5 Dec 2026, from the owner's photos): the Q as a frosted wreath with white
- * pearls, its tail a gold velvet ribbon, its particle a small brass star, on an icy blue tile.
- */
-function WreathMark({ size = 32, variant = "tile", className }: MarkProps) {
-  const pearls = [[60, 70], [128, 66], [52, 120], [92, 142], [138, 116], [94, 52]];
+/** Winter (16 Dec 2026): the mark wears a small Santa hat, hung over its top left corner. */
+function SantaHat({ size }: { size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 200 200" aria-hidden="true" className={cn("shrink-0", className)}>
-      <path d={TILE} fill={variant === "tile" ? "#36569A" : "#FFFFFF"} fillOpacity={variant === "tile" ? 1 : 0.18} />
-      {/* frosted wreath */}
-      <circle cx="94" cy="96" r="44" fill="none" stroke="#5F786A" strokeWidth="28" />
-      <circle cx="94" cy="96" r="44" fill="none" stroke="#F4F8FB" strokeWidth="9" strokeDasharray="5 13" strokeLinecap="round" />
-      {size > 24
-        ? pearls.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="6.5" fill="#FBF8F1" />)
-        : null}
-      {/* gold ribbon tail */}
-      <path d="M106 126 Q 128 150 156 144" stroke="#C09D63" strokeWidth="22" strokeLinecap="round" fill="none" />
-      {/* star */}
-      <path d="M154 26 l 7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2 Z" fill="#E2C891" />
+    <svg width={size * 0.86} height={size * 0.72} viewBox="0 0 172 144" aria-hidden="true" className="pointer-events-none absolute" style={{ left: -size * 0.27, top: -size * 0.43 }}>
+      <g transform="rotate(-17 86 90)">
+        <path d="M42 104 C40 58 66 20 108 18 C136 17 154 34 159 62 C146 52 136 52 131 60 C140 74 143 88 143 104 Z" fill="#c4283a" />
+        <path d="M96 30 C74 44 62 70 62 104 H42 C40 58 66 20 108 18 C104 22 100 26 96 30 Z" fill="#e24a56" />
+        <path d="M131 60 C140 74 143 88 143 104 H118 C122 84 124 70 112 50 C120 48 127 52 131 60 Z" fill="#8c1526" />
+        <rect x="28" y="94" width="130" height="34" rx="17" fill="#f6fbfd" />
+        <path d="M34 114 C60 126 126 126 152 114 C150 123 146 128 141 128 H45 C39 128 35 122 34 114 Z" fill="#c4dae4" />
+        <circle cx="158" cy="68" r="15" fill="#f6fbfd" />
+        <path d="M147 78 C153 84 166 84 171 75 C169 82 163 83 158 83 C153 83 149 81 147 78 Z" fill="#c4dae4" />
+      </g>
     </svg>
   );
 }

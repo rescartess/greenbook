@@ -2,20 +2,18 @@
 
 import { DESIGNS, useDesign, type Design } from "@/core/design/theme";
 import { cn } from "@/core/design/ui";
-import { FrostedTree, Snowflake } from "./winter-art";
 
 /** How each design looks, drawn small. Fixed sample colors (light mode), not theme tokens. */
-const LOOK: Record<Design, { name: string; text: string; canvas: string; card: string; line: string; accent: string; extra?: "berry" | "gold" | "grid" | "snow" | "night" }> = {
+const LOOK: Record<Design, { name: string; text: string; canvas: string; card: string; line: string; accent: string; extra?: "berry" | "gold" | "grid" | "aurora" | "night" }> = {
   midnight: { name: "Midnight", text: "Night sky, Earth and shooting stars", canvas: "#03050c", card: "#0d1428", line: "#1d2742", accent: "#5b95ff", extra: "night" },
   default: { name: "Blue", text: "Bluebook white and blue", canvas: "#f4f6fa", card: "#ffffff", line: "#e1e5ec", accent: "#2e46b8" },
   strawberry: { name: "Strawberry", text: "Pink, sweet, full of stickers", canvas: "#fff4f8", card: "#ffffff", line: "#f6dbe6", accent: "#d6246e", extra: "berry" },
   premium: { name: "Premium", text: "Sand, bronze and espresso", canvas: "#e6d6c5", card: "#f8f1e9", line: "#dcc9b5", accent: "#1d1510", extra: "gold" },
   study: { name: "Nerd", text: "Cream graph paper and green", canvas: "#f6f3ea", card: "#ffffff", line: "#e6e0d2", accent: "#157a3c", extra: "grid" },
-  winter: { name: "Winter", text: "Frost, candles and stockings", canvas: "#9fbdd6", card: "#ffffff", line: "#cfdcec", accent: "#36569a", extra: "snow" },
+  winter: { name: "Winter", text: "Northern lights, ice and Santa", canvas: "#04202e", card: "#0b3444", line: "#1c4d5c", accent: "#5fe0dc", extra: "aurora" },
 };
 
 const THUMB_STARS = [[8, 8, 2], [30, 22, 1], [126, 10, 2], [150, 30, 1], [140, 52, 1], [12, 46, 1], [64, 4, 1]];
-const THUMB_FLAKES = [[2, 40, 12], [4, 10, 8], [132, 6, 10], [146, 48, 13], [118, 58, 7]];
 
 function Thumb({ d }: { d: Design }) {
   const l = LOOK[d];
@@ -27,6 +25,12 @@ function Thumb({ d }: { d: Design }) {
             <span key={`${x}-${y}`} className="absolute rounded-full bg-white" style={{ left: x, top: y, width: s, height: s, opacity: 0.8 }} />
           ))}
           <span className="absolute -bottom-[150px] left-1/2 h-[190px] w-[300px] -translate-x-1/2 rounded-[50%]" style={{ background: "radial-gradient(circle at 50% 8%, #1a2440 0%, #070b16 60%)", boxShadow: "0 -3px 10px rgb(70 130 255 / 0.55)" }} />
+        </>
+      ) : null}
+      {l.extra === "aurora" ? (
+        <>
+          <span className="absolute -inset-4" style={{ background: "radial-gradient(60% 30% at 74% 22%, #35e6c8cc, transparent 70%), radial-gradient(34% 70% at 56% 46%, #2fd6e6aa, transparent 72%), radial-gradient(50% 40% at 8% 62%, #1f9d8a99, transparent 70%)", transform: "rotate(-14deg)" }} />
+          <span className="absolute inset-x-0 bottom-0 h-9" style={{ background: "url(/winter/mountains-2k.webp) 50% 100% / auto 36px no-repeat" }} />
         </>
       ) : null}
       {l.extra === "grid" ? (
@@ -43,7 +47,7 @@ function Thumb({ d }: { d: Design }) {
           <span className="absolute inset-x-3 top-0 h-px" style={{ background: "linear-gradient(90deg,transparent,#9a6b3a,transparent)" }} />
         ) : null}
         {l.extra === "grid" ? <span className="absolute -right-3 -top-3 h-9 w-9 rounded-full" style={{ background: "#f9e4bd" }} /> : null}
-        {l.extra === "snow" ? <span className="absolute inset-x-2 -top-px h-[5px] rounded-b-[4px] bg-white shadow-[0_1px_1px_rgb(40_80_130/0.3)]" /> : null}
+        {l.extra === "aurora" ? <span className="absolute inset-x-0 top-0 h-3" style={{ background: "url(/winter/icicles-s.webp) 0 0 / 347px 12px repeat-x" }} /> : null}
         <span className="absolute left-2.5 top-3 h-1.5 w-12 rounded-full" style={{ background: l.accent, opacity: 0.85 }} />
         <span className="absolute left-2.5 top-6 h-1 w-20 rounded-full" style={{ background: l.line }} />
         <span
@@ -51,15 +55,7 @@ function Thumb({ d }: { d: Design }) {
           style={{ background: l.accent, borderRadius: d === "default" || d === "premium" ? 999 : 4 }}
         />
         {d === "strawberry" ? <span className="absolute bottom-1 right-2 text-[14px] leading-none">🍓</span> : null}
-        {d === "winter" ? <FrostedTree size={30} className="absolute bottom-0 right-1.5" /> : null}
       </span>
-      {l.extra === "snow" ? (
-        <>
-          {THUMB_FLAKES.map(([x, y, s]) => (
-            <Snowflake key={`${x}-${y}`} kind="day" size={s} className="absolute" style={{ left: x, top: y }} />
-          ))}
-        </>
-      ) : null}
     </span>
   );
 }

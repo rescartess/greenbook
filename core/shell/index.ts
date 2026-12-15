@@ -10,7 +10,7 @@ export { DevShell } from "./DevShell";
 export { ScoreScale } from "./ScoreScale";
 export { Sticker, Sprinkles, BerryStripe, titleEmoji } from "./stickers";
 export { MidnightScene } from "./midnight";
-export { WinterScene, HangingFlakes, Hearth, WinterOrnament, Snowflake, Snowman, Stocking, FrostedTree } from "./winter";
+export { WinterScene } from "./winter";
 export { DesignPicker } from "./DesignPicker";
 export { UserColorsStyle } from "./UserColorsStyle";
 export { MAIN_PRESETS, BACKGROUND_PRESETS, DEFAULT_MAIN, DEFAULT_BACKGROUND, USER_COLORS_STYLE_ID, userColorsCss, isHex, type UserColors } from "./colors";
