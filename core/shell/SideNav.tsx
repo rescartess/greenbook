@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { ENABLED_FEATURES } from "@/core/config/features";
 import { isSubjectSlug } from "@/core/config/subjects";
-import { Icon, LogoMark, Wordmark, cn } from "@/core/design/ui";
+import { Icon, Logo, LogoMark, cn } from "@/core/design/ui";
 import type { ShellBadges, ShellUser } from "@/core/layout/types";
 import { ThemeButton } from "./ThemeButton";
 import { Sticker } from "./stickers";
@@ -52,8 +52,12 @@ export function SideNav({
         aria-label="QuantumTest dashboard"
         className="mb-6 flex items-center justify-center gap-2.5 text-ink nav:justify-start nav:px-2"
       >
-        <LogoMark size={28} />
-        <Wordmark className="hidden text-[19px] nav:inline" />
+        <span className="inline-flex nav:hidden">
+          <LogoMark size={36} />
+        </span>
+        <span className="hidden nav:inline-flex">
+          <Logo size={29} />
+        </span>
       </Link>
 
       <nav ref={tabs} aria-label="Main" className="relative flex flex-col gap-0.5">

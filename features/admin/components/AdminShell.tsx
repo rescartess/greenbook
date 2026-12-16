@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Logo } from "@/core/design/ui";
+import { Logo, LogoMark } from "@/core/design/ui";
 import { BtnLink, BerryStripe, Sticker, ThemeButton } from "@/core/shell";
 import { Suspense } from "react";
 import { flaggedLabel } from "../flag-format";
@@ -23,7 +23,12 @@ export function AdminShell({ children, previewFlags }: { children: ReactNode; pr
       <header className="sticky top-0 z-20 border-b border-hairline bg-paper pt-1.5">
         <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6">
           <Link href="/admin" className="flex items-center gap-2.5 text-ink">
-            <Logo size={28} />
+            <span className="inline-flex sm:hidden">
+              <LogoMark size={34} />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <Logo size={28} />
+            </span>
             <span className="inline-flex items-center gap-1.5 text-[15px] font-bold text-graphite">
               Admin <Sticker emoji="🛠️" size={16} tilt={0} />
             </span>
