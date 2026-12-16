@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button, cn } from "@/core/design/ui";
 import type { QuestionChoice } from "./choices";
 import {
@@ -153,7 +154,9 @@ export function ReviewScreen({
   }));
   const groups = [...new Set(shown.map((q) => q.group ?? ""))];
 
-  return (
+  // Drawn on the page itself, never where it was opened: the table it opens from sits on a glass card in
+  // Midnight, Strawberry and Winter, and a blurred card traps a fixed layer inside it (half a page, 16 Dec 2026).
+  return createPortal(
     <div
       ref={rootRef}
       role="dialog"
@@ -346,6 +349,7 @@ export function ReviewScreen({
           ) : null
         }
       />
-    </div>
+    </div>,
+    document.body,
   );
 }
