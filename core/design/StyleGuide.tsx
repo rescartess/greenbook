@@ -98,7 +98,7 @@ export function StyleGuide() {
             <LogoMark size={96} />
             <LogoMark size={48} />
             <LogoMark size={24} />
-            <Logo size={34} wordmarkClassName="text-[21px]" />
+            <Logo size={34} />
           </div>
           <div className="mt-6 flex flex-wrap gap-5 text-ink-soft">
             {ICONS.map((name) => (

@@ -710,29 +710,6 @@ html[data-design="premium"] .gb-colors :is(h1, h2):not(.exam *) {
   letter-spacing: -0.035em;
 }
 
-/* Logo words: "Quantum" + "Test". */
-.fp-word-2 {
-  color: var(--gb-pine);
-}
-html[data-design="strawberry"] .fp-word-1 {
-  background-image: var(--rp-rainbow-ink);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
-html[data-design="strawberry"] .fp-word-2 {
-  color: inherit;
-}
-html[data-design="premium"] .fp-word-2 {
-  color: var(--fp-gold);
-}
-html[data-design="premium"] .fp-wordmark {
-  font-family: "Roboto Variable", Roboto, system-ui, sans-serif;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
 /* Cards. */
 .rp-card {
   position: relative;
@@ -2101,9 +2078,6 @@ html[data-design="strawberry"] .gb-colors :is(.rp-card, section.bg-paper, dialog
 html[data-design="strawberry"] .gb-colors :is(main header p, .rp-card + p, main header a:has(> svg)) {
   color: var(--gb-ink);
 }
-html[data-design="strawberry"] .gb-colors .fp-word-1 {
-  text-shadow: none !important;
-}
 /* Pages without the moving scene (a finished practice, the admin) get the same sky and field, standing still. */
 html[data-design="strawberry"] .gb-colors.bg-canvas:not(:has(.sb-scene)) {
   background:
@@ -2179,15 +2153,6 @@ html[data-design="strawberry"][data-theme="dark"] .gb-colors .rp-btn-primary {
       inset 0 1px 0 rgb(255 255 255 / 0.6),
       inset 0 -1px 0 rgb(255 255 255 / 0.22),
       0 10px 20px -12px rgb(6 0 14 / 0.9);
-  }
-}
-
-html[data-design="strawberry"][data-theme="dark"] .gb-colors .fp-word-1 {
-  background-image: linear-gradient(90deg, #ff9cc2, #ff6f9f);
-}
-@media (prefers-color-scheme: dark) {
-  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors .fp-word-1 {
-    background-image: linear-gradient(90deg, #ff9cc2, #ff6f9f);
   }
 }
 

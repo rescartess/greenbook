@@ -1,8 +1,5 @@
 import { cn } from "./cn";
 
-const TILE =
-  "M100 0C182 0 200 18 200 100C200 182 182 200 100 200C18 200 0 182 0 100C0 18 18 0 100 0Z";
-
 /** The black hole that is the Q: our own render (scripts/logo-art), see-through around the ring. */
 const BLACK_HOLE = "/logo/black-hole-q.webp";
 /** "UANTUMTEST" as shapes (Outfit, light), so the logo never waits for a font. Made by scripts/logo-art/logo.py. */
@@ -38,47 +35,19 @@ function LogoPlate({ height, className }: { height: number; className?: string }
 }
 
 /**
- * The Q alone on a black square, for narrow places. Strawberry keeps its strawberry (owner, 16 Dec 2026:
- * "keep all the other fruit icons same"), and in Winter the logo wears a Santa hat.
+ * The Q alone on a black square, for narrow places. In Winter the logo wears a Santa hat.
  */
 export function LogoMark({ size = 32, className }: MarkProps) {
   return (
-    <>
-      <span className={cn("rp-hide relative inline-flex shrink-0", className)}>
-        <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" className="shrink-0">
-          <rect width="100" height="100" fill="#000000" />
-          <image href={BLACK_HOLE} x="-5.7" y="-6.2" width="112" height="112" />
-        </svg>
-        <span className="wm-only">
-          <SantaHat size={size} />
-        </span>
+    <span className={cn("relative inline-flex shrink-0", className)}>
+      <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" className="shrink-0">
+        <rect width="100" height="100" fill="#000000" />
+        <image href={BLACK_HOLE} x="-5.7" y="-6.2" width="112" height="112" />
+      </svg>
+      <span className="wm-only">
+        <SantaHat size={size} />
       </span>
-      <StrawberryMark size={size} className={cn("rp-only", className)} />
-    </>
-  );
-}
-
-function StrawberryMark({ size = 32, className }: MarkProps) {
-  const small = size <= 24;
-  const seeds = small
-    ? [[82, 104], [118, 104], [100, 132], [84, 150], [116, 150]]
-    : [[74, 100], [100, 94], [126, 100], [86, 124], [114, 124], [72, 146], [100, 148], [128, 146], [88, 170], [112, 170]];
-  return (
-    <svg width={size} height={size} viewBox="0 0 200 200" aria-hidden="true" className={cn("shrink-0", className)}>
-      <path d={TILE} fill="#FFE4EC" />
-      {/* berry */}
-      <path d="M100 66 C 156 56 182 98 166 138 C 152 172 116 192 100 196 C 84 192 48 172 34 138 C 18 98 44 56 100 66 Z" fill="#E11D48" />
-      <path d="M62 84 C 72 74 86 70 98 72" stroke="#FF8FAB" strokeWidth="9" strokeLinecap="round" fill="none" />
-      {/* seeds */}
-      <g fill="#FFE9A8">
-        {seeds.map(([x, y]) => (
-          <ellipse key={`${x}-${y}`} cx={x} cy={y} rx={small ? 5 : 3.6} ry={small ? 7 : 5.4} />
-        ))}
-      </g>
-      {/* leaves and stem */}
-      <path d="M100 74 L 58 50 L 84 56 L 70 24 L 100 46 L 130 24 L 116 56 L 142 50 Z" fill="#2ECC71" stroke="#1F9E55" strokeWidth="4" strokeLinejoin="round" />
-      <path d="M100 46 C 100 34 104 24 112 16" stroke="#1F9E55" strokeWidth="8" strokeLinecap="round" fill="none" />
-    </svg>
+    </span>
   );
 }
 
@@ -99,30 +68,14 @@ function SantaHat({ size }: { size: number }) {
   );
 }
 
-/** "QuantumTest" in plain letters, next to the strawberry (see `.fp-word-*` in app/globals.css). */
-export function Wordmark({ className }: { className?: string }) {
-  return (
-    <span className={cn("fp-wordmark font-black tracking-tight", className)}>
-      <span className="fp-word-1">Quantum</span>
-      <span className="fp-word-2">Test</span>
-    </span>
-  );
-}
-
 /** The full logo. `size` is the size of the old tile: the black rectangle is a little taller. */
-export function Logo({ size = 30, className, wordmarkClassName }: MarkProps & { wordmarkClassName?: string }) {
+export function Logo({ size = 30, className }: MarkProps) {
   return (
-    <>
-      <span className={cn("rp-hide relative inline-flex shrink-0", className)}>
-        <LogoPlate height={Math.round(size * 1.27)} />
-        <span className="wm-only">
-          <SantaHat size={size} />
-        </span>
+    <span className={cn("relative inline-flex shrink-0", className)}>
+      <LogoPlate height={Math.round(size * 1.27)} />
+      <span className="wm-only">
+        <SantaHat size={size} />
       </span>
-      <span className={cn("rp-only inline-flex items-center gap-2.5", className)}>
-        <StrawberryMark size={size} />
-        <Wordmark className={cn("text-xl", wordmarkClassName)} />
-      </span>
-    </>
+    </span>
   );
 }

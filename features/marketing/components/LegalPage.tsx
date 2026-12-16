@@ -12,7 +12,7 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
       <header className="px-5 pt-5 sm:px-8">
         <nav className="mx-auto flex h-14 max-w-[760px] items-center justify-between">
           <Link href="/" className="text-ink">
-            <Logo size={26} wordmarkClassName="text-[18px]" />
+            <Logo size={26} />
           </Link>
           <ThemeButton />
         </nav>
