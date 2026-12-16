@@ -8,7 +8,6 @@ import "./event-horizon.css";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { SAT_DATES, satDateLabel, satDay } from "@/core/config/sat-dates";
-import { LogoPlate } from "@/core/design/ui";
 import { unlockMusic } from "@/core/shell/music";
 import { BLACK_HOLE_SHADER, VERTEX_SHADER } from "./event-horizon";
 
@@ -283,12 +282,10 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
         <div className="eh-page">
           <header className="eh-top">
             <h1 className="eh-word" aria-label="QuantumTest">
-              <svg className="eh-box" aria-hidden="true">
+              <svg aria-hidden="true">
                 <rect x="0" y="0" width="100%" height="100%" rx="3" pathLength={1} vectorEffect="non-scaling-stroke" />
               </svg>
-              <span aria-hidden="true">
-                <LogoPlate bare className="eh-name" />
-              </span>
+              <span aria-hidden="true">QUANTUMTEST</span>
             </h1>
             <Link href="/login" className="eh-signin" onClick={unlockMusic}>
               Sign in

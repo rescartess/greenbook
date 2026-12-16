@@ -69,14 +69,14 @@
 /* The name: drawn in the dark, centred, then it rises into the header (the script sets the transform). */
 .eh-word {
   grid-column: 2; position: relative; margin: 0; display: inline-flex; align-items: center;
-  visibility: hidden; will-change: transform;
+  padding: 0.95em 1.2em 0.9em; font: 300 clamp(9.5px, 1.1vw, 11.5px)/1 var(--eh-wide);
+  letter-spacing: 0.42em; white-space: nowrap; visibility: hidden; will-change: transform;
 }
-.eh-word span { display: inline-flex; }
-.eh-name { display: block; width: clamp(164px, 17vw, 214px); height: auto; }
-.eh-box { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.eh-box rect { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.eh-word span { padding-left: 0.42em; }
+.eh-word svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.eh-word rect { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-dasharray: 1; stroke-dashoffset: 0; }
 .eh-word.in { visibility: visible; }
-.eh-word.in .eh-box rect { animation: eh-stroke 1s cubic-bezier(0.65, 0, 0.25, 1) both; }
+.eh-word.in rect { animation: eh-stroke 1s cubic-bezier(0.65, 0, 0.25, 1) both; }
 .eh-word.in span { animation: eh-rise 1s var(--eh-soft) 0.45s both; }
 .eh-word.fly { transition: transform 1.1s var(--eh-soft); }
 

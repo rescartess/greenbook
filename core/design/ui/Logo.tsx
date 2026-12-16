@@ -17,20 +17,20 @@ type MarkProps = {
 
 /**
  * The QuantumTest logo (owner's choice, 16 Dec 2026): a black rectangle, the dark of space, with a tilted
- * black hole as the Q and the other letters in white. The same in every design.
- * `bare` leaves the black out, for places that are already black (the home page).
+ * black hole as the Q and the other letters in white. The same in every design. Not on the home page,
+ * which keeps its own plain boxed name (owner, 17 Dec 2026).
  */
-export function LogoPlate({ height, bare = false, className }: { height?: number; bare?: boolean; className?: string }) {
+function LogoPlate({ height, className }: { height: number; className?: string }) {
   return (
     <svg
       viewBox={`0 0 ${PLATE.width} ${PLATE.height}`}
-      width={height ? Math.round((height * PLATE.width) / PLATE.height) : undefined}
+      width={Math.round((height * PLATE.width) / PLATE.height)}
       height={height}
       role="img"
       aria-label="QuantumTest"
       className={cn("shrink-0", className)}
     >
-      {bare ? null : <rect width={PLATE.width} height={PLATE.height} fill="#000000" />}
+      <rect width={PLATE.width} height={PLATE.height} fill="#000000" />
       <image href={BLACK_HOLE} x="19.2" y="-8.8" width="216.2" height="216.2" />
       <path d={LETTERS} fill="#FFFFFF" />
     </svg>
