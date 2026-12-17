@@ -27,7 +27,7 @@ export function MistakesPreview() {
 export function MistakeSetPreview() {
   return (
     <DevShell>
-      <MistakeSetView subject="english" practice={groupByPractice(LIST).find((p) => p.title === "Practice test 1") ?? null} />
+      <MistakeSetView subject="english" practice={groupByPractice(LIST).find((p) => p.title === "Practice test 1") ?? null} studentName="Aziza Karimova" />
     </DevShell>
   );
 }

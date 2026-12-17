@@ -48,6 +48,7 @@ export {
   type MapItemState,
 } from "./ExamParts";
 export { useArrowKeys, useCloseHiddenDialogs, useMounted, useHighlights } from "./exam-hooks";
+export { enterFullscreen, useWindowScreen } from "./fullscreen";
 export { VerdictTag } from "./VerdictTag";
 export {
   ReviewScreen,

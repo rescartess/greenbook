@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button, cn } from "@/core/design/ui";
 import type { QuestionChoice } from "./choices";
@@ -8,12 +8,14 @@ import {
   ExamBottomBar,
   ExamTitle,
   ExamTopBar,
+  FullscreenTool,
   MapButton,
   QuestionMapGrid,
   QuestionMapPopover,
   type MapItem,
 } from "./ExamParts";
 import { useArrowKeys } from "./exam-hooks";
+import { useWindowScreen } from "./fullscreen";
 import { QuestionView } from "./QuestionView";
 import { RichText } from "./RichText";
 import { VerdictTag } from "./VerdictTag";
@@ -109,22 +111,7 @@ export function ReviewScreen({
   const [split, setSplit] = useState(50);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // Opens over the whole page; Escape closes it.
-  const closeRef = useRef(onClose);
-  useEffect(() => {
-    closeRef.current = onClose;
-  }, [onClose]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
-    };
-    window.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, []);
+  useWindowScreen(onClose);
 
   const shown = items.filter((q) => matchesFilter(q, filter));
   const index = Math.max(
@@ -195,92 +182,97 @@ export function ReviewScreen({
           </div>
         }
         right={
-          <Button size="sm" onClick={onClose}>
-            Done
-          </Button>
+          <>
+            {/* The narrowest phones have no room for it beside four filters; the review fills them anyway. */}
+            <span className="contents max-[400px]:hidden">
+              <FullscreenTool />
+            </span>
+            <Button size="sm" onClick={onClose}>
+              Done
+            </Button>
+          </>
         }
       />
 
       <main className="mx-auto max-w-[1600px] pb-28 min-[42rem]:pb-[79px]">
         {current ? (
-          <>
-            <QuestionView
-              key={current.id}
-              number={current.number}
-              question={current}
-              selectedId={current.answer}
-              correctId={reveal ? current.correctAnswer : null}
-              pickVerdict={
-                current.answer ? (current.isCorrect ? "right" : "wrong") : null
-              }
-              passageWidth={split}
-              onResize={setSplit}
-              fillHeight
-              headerExtra={
-                current.marked ? (
-                  <span className="text-[15px] font-bold">
-                    Marked for Review
-                  </span>
-                ) : null
-              }
-              headerRight={
-                <>
-                  <VerdictTag
-                    correct={current.isCorrect}
-                    skipped={!current.answer}
-                    className="mr-3"
+          <QuestionView
+            key={current.id}
+            number={current.number}
+            question={current}
+            selectedId={current.answer}
+            correctId={reveal ? current.correctAnswer : null}
+            pickVerdict={
+              current.answer ? (current.isCorrect ? "right" : "wrong") : null
+            }
+            passageWidth={split}
+            onResize={setSplit}
+            fillHeight
+            headerExtra={
+              current.marked ? (
+                <span className="text-[15px] font-bold">
+                  Marked for Review
+                </span>
+              ) : null
+            }
+            headerRight={
+              <>
+                <VerdictTag
+                  correct={current.isCorrect}
+                  skipped={!current.answer}
+                  className="mr-3"
+                />
+                <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={reveal}
+                    onChange={(e) => setReveal(e.target.checked)}
+                    className="h-4 w-4 accent-pine"
                   />
-                  <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold">
-                    <input
-                      type="checkbox"
-                      checked={reveal}
-                      onChange={(e) => setReveal(e.target.checked)}
-                      className="h-4 w-4 accent-pine"
-                    />
-                    <span className="hidden sm:inline">
-                      Show correct answer
-                    </span>
-                    <span className="sm:hidden">Answer</span>
-                  </label>
-                </>
-              }
-              answerSlot={
-                current.type === "spr" ? (
-                  <div className="flex flex-col gap-1 font-sans text-[17px]">
+                  <span className="hidden sm:inline">
+                    Show correct answer
+                  </span>
+                  <span className="sm:hidden">Answer</span>
+                </label>
+              </>
+            }
+            answerSlot={
+              current.type === "spr" ? (
+                <div className="flex flex-col gap-1 font-sans text-[17px]">
+                  <p>
+                    Your answer:{" "}
+                    <strong
+                      className={
+                        current.isCorrect ? "text-correct" : "text-incorrect"
+                      }
+                    >
+                      {current.answer ?? "none"}
+                    </strong>
+                  </p>
+                  {reveal ? (
                     <p>
-                      Your answer:{" "}
-                      <strong
-                        className={
-                          current.isCorrect ? "text-correct" : "text-incorrect"
-                        }
-                      >
-                        {current.answer ?? "none"}
+                      Correct answer:{" "}
+                      <strong className="text-correct">
+                        {current.correctAnswer}
                       </strong>
                     </p>
-                    {reveal ? (
-                      <p>
-                        Correct answer:{" "}
-                        <strong className="text-correct">
-                          {current.correctAnswer}
-                        </strong>
-                      </p>
-                    ) : null}
-                  </div>
-                ) : undefined
-              }
-            />
-            {reveal && current.explanation ? (
-              <section className="mx-auto mt-2 max-w-[820px] px-5">
-                <div className="rounded-panel border border-hairline bg-paper px-6 py-5">
+                  ) : null}
+                </div>
+              ) : undefined
+            }
+            // In the question's own column: under both columns the mouse wheel couldn't reach it (17 Dec 2026).
+            footer={
+              reveal && current.explanation ? (
+                <section className="rounded-panel border border-hairline bg-paper px-5 py-4 font-sans">
                   <p className="text-[15px] font-bold">Explanation</p>
                   <RichText
                     source={current.explanation}
                     className="mt-1.5 text-[15px] leading-relaxed text-ink-soft"
                   />
-                </div>
-              </section>
-            ) : null}
-          </>
+                </section>
+              ) : null
+            }
+          />
         ) : (
           <section className="mx-auto max-w-[560px] px-5 pt-16 text-center">
             <h1 className="text-2xl font-extrabold tracking-tight">

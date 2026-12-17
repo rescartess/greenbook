@@ -52,6 +52,7 @@ export function QuestionPicture({
               role="dialog"
               aria-modal="true"
               aria-label="Picture, enlarged"
+              data-esc-first
               className="fixed inset-0 z-[70] flex cursor-zoom-out flex-col items-center justify-center gap-3 bg-black/75 p-4 font-sans"
               onClick={() => setLarge(false)}
             >

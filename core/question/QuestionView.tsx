@@ -33,6 +33,8 @@ type Props = {
   headerRight?: ReactNode;
   /** Replaces the choice list, e.g. a typed-answer box for Math. */
   answerSlot?: ReactNode;
+  /** Goes under the choices, in the question's own column, e.g. the explanation. */
+  footer?: ReactNode;
   /** Passage width in percent on wide screens (default 50). */
   passageWidth?: number;
   /** When given, the divider between passage and question can be dragged. */
@@ -61,6 +63,7 @@ export function QuestionView({
   headerExtra,
   headerRight,
   answerSlot,
+  footer,
   passageWidth = 50,
   onResize,
   fillHeight,
@@ -305,6 +308,7 @@ export function QuestionView({
               })}
             </div>
           )}
+          {footer}
         </div>
       </div>
     </div>

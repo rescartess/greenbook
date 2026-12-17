@@ -1,38 +1,41 @@
 "use client";
 
-import { useState } from "react";
 import { AnswerCheck } from "@/core/question";
 import { retryMistake } from "../actions";
-import type { Mistake } from "../schema";
+import { retryNote, type Mistake, type RetryFeedback } from "../schema";
+
+type Props = {
+  mistake: Mistake;
+  number: number;
+  /** What was checked on this visit, here or in full screen. */
+  feedback: RetryFeedback | null;
+  onResult: (feedback: RetryFeedback | null) => void;
+};
 
 /** Try one mistake again. Two right in a row and it leaves the list (on the next visit). */
-export function MistakeRetry({ mistake, number }: { mistake: Mistake; number: number }) {
-  const [round, setRound] = useState(0);
-  const [mastered, setMastered] = useState(false);
+export function MistakeRetry({ mistake, number, feedback, onResult }: Props) {
+  const note = feedback ? retryNote(feedback) : null;
   return (
     <AnswerCheck
-      key={round}
+      key={feedback ? "checked" : "open"}
       number={number}
       question={mistake}
+      initialFeedback={feedback}
       onCheck={async (answer) => {
         const f = await retryMistake(mistake.id, answer);
-        setMastered(f.mastered);
+        onResult(f);
         return f;
       }}
-      after={(f) =>
-        mastered ? (
-          <p className="text-[15px] font-bold text-pine">Two right in a row. This question leaves your list.</p>
-        ) : f.isCorrect ? (
+      after={() =>
+        feedback?.mastered ? (
+          <p className="text-[15px] font-bold text-pine">{note}</p>
+        ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-[15px] text-ink-soft">Get it right once more to clear it.</p>
-            <button type="button" onClick={() => setRound((r) => r + 1)} className="inline-flex h-9 items-center rounded-[10px] border border-hairline bg-paper px-4 text-[14px] font-bold hover:bg-mist">
+            {note ? <p className="text-[15px] text-ink-soft">{note}</p> : null}
+            <button type="button" onClick={() => onResult(null)} className="inline-flex h-9 items-center rounded-[10px] border border-hairline bg-paper px-4 text-[14px] font-bold hover:bg-mist">
               Try again
             </button>
           </div>
-        ) : (
-          <button type="button" onClick={() => setRound((r) => r + 1)} className="inline-flex h-9 items-center rounded-[10px] border border-hairline bg-paper px-4 text-[14px] font-bold hover:bg-mist">
-            Try again
-          </button>
         )
       }
     />

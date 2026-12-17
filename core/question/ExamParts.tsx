@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTheme } from "@/core/design/theme";
 import type { ActiveHighlight } from "./exam-hooks";
+import { enterFullscreen, exitFullscreen, useFullscreen } from "./fullscreen";
 import { HIGHLIGHT_COLORS, type HighlightColor } from "./highlights";
 import { cn } from "@/core/design/ui";
 import type { DirectionExample } from "@/core/config/subjects";
@@ -306,66 +307,15 @@ export function HighlightTool({
   );
 }
 
-type FullscreenDoc = Document & {
-  webkitFullscreenElement?: Element | null;
-  webkitFullscreenEnabled?: boolean;
-  webkitExitFullscreen?: () => Promise<void> | void;
-};
-type FullscreenEl = HTMLElement & {
-  webkitRequestFullscreen?: () => Promise<void> | void;
-};
-
-function subscribeFullscreen(onChange: () => void) {
-  document.addEventListener("fullscreenchange", onChange);
-  document.addEventListener("webkitfullscreenchange", onChange);
-  return () => {
-    document.removeEventListener("fullscreenchange", onChange);
-    document.removeEventListener("webkitfullscreenchange", onChange);
-  };
-}
-const fullscreenSupported = () => {
-  const d = document as FullscreenDoc;
-  return Boolean(d.fullscreenEnabled || d.webkitFullscreenEnabled);
-};
-const inFullscreen = () => {
-  const d = document as FullscreenDoc;
-  return Boolean(d.fullscreenElement || d.webkitFullscreenElement);
-};
-
 /** Full screen switch in the top bar, next to Highlight. Hidden where the browser can't do it (iPhone). */
 export function FullscreenTool() {
-  const supported = useSyncExternalStore(
-    subscribeFullscreen,
-    fullscreenSupported,
-    () => false,
-  );
-  const on = useSyncExternalStore(
-    subscribeFullscreen,
-    inFullscreen,
-    () => false,
-  );
+  const { supported, on } = useFullscreen();
   if (!supported) return null;
-  const toggle = () => {
-    const d = document as FullscreenDoc;
-    const el = document.documentElement as FullscreenEl;
-    try {
-      if (on)
-        void (d.exitFullscreen
-          ? d.exitFullscreen()
-          : d.webkitExitFullscreen?.());
-      else
-        void (el.requestFullscreen
-          ? el.requestFullscreen()
-          : el.webkitRequestFullscreen?.());
-    } catch {
-      // The browser refused (for example inside an embedded page); nothing else changes.
-    }
-  };
   return (
     <ToolButton
       label={on ? "Exit full screen" : "Full screen"}
       pressed={on}
-      onClick={toggle}
+      onClick={on ? exitFullscreen : enterFullscreen}
     >
       {on ? (
         <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
@@ -870,6 +820,7 @@ export function QuestionMapPopover({
         className="relative rounded-xl border border-hairline bg-paper px-5 pb-6 pt-5 shadow-xl sm:px-10"
         role="dialog"
         aria-label="Questions"
+        data-esc-first
       >
         <div className="relative mb-4 flex items-center justify-center border-b border-control pb-4">
           <p className="px-10 text-center text-[18px] font-bold sm:text-[21px]">

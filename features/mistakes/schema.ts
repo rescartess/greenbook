@@ -56,6 +56,12 @@ export function parseRetry(json: unknown): RetryFeedback {
   };
 }
 
+/** What a checked answer means for the list: gone after two right in a row. Nothing to add when it was wrong. */
+export function retryNote(f: Pick<RetryFeedback, "isCorrect" | "mastered">): string | null {
+  if (f.mastered) return "Two right in a row. This question leaves your list.";
+  return f.isCorrect ? "Get it right once more to clear it." : null;
+}
+
 /** Groups mistakes by area, then topic, keeping the database's order. */
 export function groupMistakes(list: Mistake[]) {
   const areas: { area: string; topics: { topic: string; items: Mistake[] }[] }[] = [];

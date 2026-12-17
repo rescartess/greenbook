@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupMistakes, parseMistakes, parseRetry } from "./schema";
+import { groupMistakes, parseMistakes, parseRetry, retryNote } from "./schema";
 
 describe("mistakes", () => {
   const list = parseMistakes([
@@ -19,6 +19,14 @@ describe("mistakes", () => {
       isCorrect: true,
       mastered: true,
     });
+  });
+});
+
+describe("retryNote", () => {
+  it("says what a checked answer means for the list", () => {
+    expect(retryNote({ isCorrect: true, mastered: true })).toMatch(/leaves your list/);
+    expect(retryNote({ isCorrect: true, mastered: false })).toMatch(/once more/);
+    expect(retryNote({ isCorrect: false, mastered: false })).toBeNull();
   });
 });
 
