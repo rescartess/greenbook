@@ -54,7 +54,7 @@ export function QuestionsOverview({
   };
 
   return (
-    <section className="mt-8 rounded-[14px] border border-hairline bg-paper px-4 py-7 sm:px-8 sm:py-9">
+    <section className="mt-8 rounded-[14px] border border-hairline bg-paper text-ink px-4 py-7 sm:px-8 sm:py-9">
       <h2 className="text-[30px] font-bold leading-tight tracking-[-0.01em] sm:text-[36px]">Questions Overview</h2>
       <p className="mt-1 text-[17px]">{subtitle}</p>
 
