@@ -88,12 +88,12 @@ export function useDesign(): { design: Design; setDesign: (d: Design) => void } 
 }
 
 /**
- * Switching designs plays "glass lens pulse" from the gallery at animation-gallery-xi.vercel.app, for every design
- * (owner, 20 Dec 2026: "strawberry and midnight animations are lagging soooooo much, maybe just use what blue is
- * using for them as well"; Midnight's black hole and the effects tried before it are in git history). Our own
- * version, made with the browser's page transitions: the browser keeps a picture of the old page, the new design is
- * put in place under it, and CSS (globals.css, "Switching designs") opens it in a growing circle with a glass ring
- * (`.qt-fx`). No screenshots are taken by us and no WebGL runs, so it costs nothing before or after the switch. The
+ * Switching designs plays "glass lens pulse" from the gallery at animation-gallery-xi.vercel.app, and a fall into a
+ * black hole for Midnight (owner, 20 Dec 2026). Our own versions, made with the browser's page transitions: the
+ * browser keeps a picture of the old page, the new design is put in place under it, and CSS (globals.css,
+ * "Switching designs") opens it in a growing circle with a glass ring, or lets the black hole swallow the screen
+ * (`.qt-fx`). Strawberry and Winter are drawn without their frost while the lens plays (`data-qt-light`): see
+ * globals.css. No screenshots are taken by us and no WebGL runs, so it costs nothing before or after the switch. The
  * effect starts where the student pressed (the design chip). Browsers without page transitions, and people who ask
  * for less motion, get the new design at once. While it plays (under a second) the page doesn't take clicks.
  *
@@ -103,11 +103,11 @@ export function useDesign(): { design: Design; setDesign: (d: Design) => void } 
  * and inside the switch the page is given a moment to draw its scene before the browser starts showing it. The
  * old and the new page look exactly as they do outside the switch: nothing about them is changed while it plays.
  */
-type Effect = "lens";
+type Effect = "lens" | "ink";
 
+/** Midnight falls into a black hole (owner, 20 Dec 2026: "the midnight mode was fine"); the others get the lens. */
 function effectFor(design: Design): Effect {
-  void design;
-  return "lens";
+  return design === "midnight" ? "ink" : "lens";
 }
 
 /** Where the student last pressed, so the effect can start there. */
@@ -166,11 +166,16 @@ function turnPage(change: (() => void) | null, effect: Effect, design: Design) {
   preparing = true;
   void ready(design).then(() => {
     preparing = false;
-    play(change, effect, doc);
+    play(change, effect, doc, design === "strawberry" || design === "winter");
   });
 }
 
-function play(change: () => void, effect: Effect, doc: Document & { startViewTransition?: (update: () => void | Promise<void>) => { finished: Promise<void> } }) {
+function play(
+  change: () => void,
+  effect: Effect,
+  doc: Document & { startViewTransition?: (update: () => void | Promise<void>) => { finished: Promise<void> } },
+  light: boolean,
+) {
   const root = document.documentElement;
   if (typeof doc.startViewTransition !== "function" || root.hasAttribute("data-qt-fx")) {
     change();
@@ -193,11 +198,14 @@ function play(change: () => void, effect: Effect, doc: Document & { startViewTra
   const done = () => {
     layer?.remove();
     root.removeAttribute("data-qt-fx");
+    root.removeAttribute("data-qt-light");
     for (const k of ["--qt-fx-x", "--qt-fx-y", "--qt-fx-reach", "--qt-fx-k"]) root.style.removeProperty(k);
   };
   try {
     doc
       .startViewTransition(async () => {
+        // Set only now, after the browser has its picture of the old page, so only the new page is affected.
+        if (light) root.setAttribute("data-qt-light", "");
         change();
         // The glow of the effect lives in the new page (so it moves while the pictures move) and is gone at the end.
         layer = document.createElement("div");
