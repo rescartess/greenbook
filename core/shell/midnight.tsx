@@ -19,9 +19,8 @@ export function MidnightScene() {
 
 const TURN_SECONDS = 600; // one full turn of the Earth: ten minutes
 const TILT = 0.46; // looks down on the northern half, where most of the lights are
-const FPS = 20;
-/** The Earth waits this long after the last scroll before it turns on (ms). */
-const SCROLL_REST_MS = 300;
+/** Pictures of the Earth a second: 30 (was 20 until 19 Dec 2026; owner: "make it smoother"). */
+const FPS = 30;
 
 const VERTEX = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
 const EARTH = `precision highp float;
@@ -249,29 +248,17 @@ function Sky() {
       raf = requestAnimationFrame(loop);
       // A few ms of slack: frames never arrive exactly on time, and without it a frame that came 0.1 ms
       // early was skipped, so every so often the Earth waited one refresh longer and moved in a jerk.
-      // With it the Earth is drawn every 3rd refresh on a 60 Hz screen, every 6th on 120 Hz, every 7th on 144 Hz.
-      if (document.hidden || now - scrolledAt < SCROLL_REST_MS || now - last < 1000 / FPS - 4) return;
+      // With it the Earth is drawn every 2nd refresh on a 60 Hz screen, every 4th on 120 Hz, every 5th on 144 Hz:
+      // always the same rhythm. It keeps turning while the page scrolls (owner, 19 Dec 2026: "keep the earth
+      // moving all the time"; holding it still during a scroll made it jump when the scroll ended).
+      if (document.hidden || now - last < 1000 / FPS - 4) return;
       last = now;
       draw();
     };
-    // While the student scrolls, the Earth holds still: it lies under the lower glass panes, and each new picture
-    // of it made the browser blur them again on top of the scrolling (owner, 19 Dec 2026). It follows the clock,
-    // so it catches up a few pixels when the scrolling stops. Only the page's own scroll and the student's wheel
-    // or finger count, not the leaderboard drifting by itself.
-    let scrolledAt = 0;
-    const scrolled = () => {
-      scrolledAt = performance.now();
-    };
-    window.addEventListener("scroll", scrolled, { passive: true });
-    window.addEventListener("wheel", scrolled, { passive: true });
-    window.addEventListener("touchmove", scrolled, { passive: true });
     const ro = new ResizeObserver(fit);
     ro.observe(cv);
     fit();
     return () => {
-      window.removeEventListener("scroll", scrolled);
-      window.removeEventListener("wheel", scrolled);
-      window.removeEventListener("touchmove", scrolled);
       gone = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
