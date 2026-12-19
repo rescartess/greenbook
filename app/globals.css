@@ -1320,16 +1320,17 @@ html[data-theme="dark"] .qt-disc {
   table-layout: fixed;
 }
 
-/* ---------- Switching designs (core/design/theme.ts, owner request 19 Dec 2026) ----------
-   Three effects in turn, our own versions of the gallery's "glass lens pulse", "blooming ink drift" (as a fall
-   into a black hole) and "spiral vortex pull". Only while `data-qt-fx` is on <html>. The browser holds a picture of
-   the old page (`old`) on top of the new design (`new`, live); everything here moves, masks or shades those two
-   pictures, plus one glowing layer `.qt-fx` (its own picture, `qt-fx`, on top). Transforms, opacity and filters run
-   on the graphics chip; the masks are plain gradients. `--qt-fx-x`/`--qt-fx-y` = where the student pressed,
-   `--qt-fx-reach` = from there to the farthest corner. */
+/* ---------- Switching designs (core/design/theme.ts, owner requests 19 and 20 Dec 2026) ----------
+   One effect per design switched to, our own versions of the gallery's: Winter "electric arc surge", Midnight
+   "hyperspace light warp", every other design "glass lens pulse". Only while `data-qt-fx` is on <html>. The browser
+   holds a picture of the old page (`old`) on top of the new design (`new`, live); everything here moves, masks or
+   shades those two pictures, plus one glowing layer `.qt-fx` (its own picture, `qt-fx`, on top). Transforms,
+   opacity and filters run on the graphics chip; the masks are plain gradients or one small drawing.
+   `--qt-fx-x`/`--qt-fx-y` = where it starts (the press, or the middle for Midnight), `--qt-fx-reach` = from there to
+   the farthest corner. */
 @property --qt-hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --qt-ring { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@property --qt-swirl { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --qt-a { syntax: "<number>"; inherits: false; initial-value: 1; }
 
 html[data-qt-fx]::view-transition-image-pair(root) {
   isolation: auto;
@@ -1364,7 +1365,7 @@ html[data-qt-fx]::view-transition-new(qt-fx) {
   animation-fill-mode: both;
 }
 
-/* 1. Glass lens pulse: a lens opens from the press and grows over the screen; the old page swells a little behind
+/* 1. Glass lens pulse (every design but Winter and Midnight): a lens opens from the press and grows over the screen; the old page swells a little behind
    its rim, the new one settles in with a flash of light, and a second, fainter ring follows. 0.95 s. */
 html[data-qt-fx="lens"]::view-transition-group(root) { animation-duration: 0.95s; }
 html[data-qt-fx="lens"]::view-transition-old(root) {
@@ -1396,81 +1397,125 @@ html[data-qt-fx="lens"]::view-transition-new(root) {
   100% { --qt-ring: calc(var(--qt-fx-reach) + 70px); opacity: 0; }
 }
 
-/* 2. Into the black hole: the old page is pulled toward the press, turning, darkening and shrinking into a black
-   hole with a glowing ring; the hole opens over the whole screen (the ring sweeps past like the flash of crossing
-   the edge), and the new design blooms out of the dark like ink. 1.35 s. Two layers in `.qt-fx-ink`: the hole and
-   its ring (`--qt-ring`, faded by `--qt-a`), and the dark veil the new page blooms through (`--qt-hole`). */
-@property --qt-a { syntax: "<number>"; inherits: false; initial-value: 1; }
-html[data-qt-fx="ink"]::view-transition-group(root) { animation-duration: 1.35s; }
-html[data-qt-fx="ink"]::view-transition-old(root) {
-  animation: qt-ink-old 1.35s linear both;
+/* 2. Electric arc surge (switching to Winter): a jagged ring of lightning runs out from the press over the whole
+   screen; inside it is the new design, outside the old page, and the bolt flickers between two drawings with small
+   branches. The ring and bolts are drawn new each time by `arcPictures` (theme.ts) as `--qt-arc-mask`, `--qt-arc-a`
+   and `--qt-arc-b`: a 200 x 200 picture whose ring has radius 60 to 75 (branches out to about 96), so a picture
+   `--qt-ring` x 2 wide, centred on the press, has its jagged edge 0.6 to 0.75 x `--qt-ring` away. 1.1 s. */
+html[data-qt-fx="arc"]::view-transition-group(root) { animation-duration: 1.1s; }
+html[data-qt-fx="arc"]::view-transition-old(root),
+html[data-qt-fx="arc"] .qt-fx-arc::before,
+html[data-qt-fx="arc"] .qt-fx-arc::after {
+  --qt-arc-at: calc(var(--qt-fx-x) - var(--qt-ring)) calc(var(--qt-fx-y) - var(--qt-ring));
+  --qt-arc-size: calc(var(--qt-ring) * 2) calc(var(--qt-ring) * 2);
 }
-html[data-qt-fx="ink"]::view-transition-new(root) {
-  animation: qt-ink-new 1.35s linear both;
+html[data-qt-fx="arc"]::view-transition-old(root) {
+  -webkit-mask: var(--qt-arc-mask) var(--qt-arc-at) / var(--qt-arc-size) no-repeat, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: var(--qt-arc-mask) var(--qt-arc-at) / var(--qt-arc-size) no-repeat exclude, linear-gradient(#000 0 0);
+  animation: qt-arc-run 1.1s cubic-bezier(0.35, 0.1, 0.65, 0.9) both, qt-arc-old 1.1s linear both;
 }
-@keyframes qt-ink-old {
-  0% { transform: none; filter: none; opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35); }
-  52% { transform: scale(0.05) rotate(150deg); filter: brightness(0.3) blur(5px); opacity: 1; }
-  53%, 100% { transform: scale(0.05) rotate(150deg); opacity: 0; }
+html[data-qt-fx="arc"]::view-transition-new(root) {
+  animation: qt-arc-new 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-@keyframes qt-ink-new {
-  0%, 52% { transform: scale(1.2); filter: brightness(0.08); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
-  100% { transform: none; filter: none; }
+@keyframes qt-arc-run {
+  from { --qt-ring: 0px; }
+  to { --qt-ring: calc(var(--qt-fx-reach) * 1.67 + 60px); }
 }
-.qt-fx-ink {
-  background:
-    radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y),
-      rgb(0 0 0 / var(--qt-a)) calc(var(--qt-ring) * 0.55),
-      rgb(255 190 100 / calc(0.95 * var(--qt-a))) calc(var(--qt-ring) * 0.62),
-      rgb(255 120 40 / calc(0.55 * var(--qt-a))) calc(var(--qt-ring) * 0.74),
-      rgb(110 150 255 / calc(0.2 * var(--qt-a))) calc(var(--qt-ring) * 0.95),
-      transparent calc(var(--qt-ring) * 1.3)),
-    radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), transparent var(--qt-hole), rgb(0 0 0 / 0.97) calc(var(--qt-hole) * 1.3 + 70px));
-  animation: qt-ink-hole 1.35s linear both;
+@keyframes qt-arc-old {
+  0% { filter: none; transform: none; }
+  20% { filter: brightness(1.1) saturate(1.15); transform: translate(1px, -1px); }
+  40% { transform: translate(-1px, 1px); }
+  60% { filter: brightness(1.15) saturate(1.2); transform: translate(1px, 1px); }
+  100% { filter: brightness(1.2) saturate(1.2); transform: none; }
 }
-@keyframes qt-ink-hole {
-  0% { --qt-ring: 0px; --qt-a: 1; --qt-hole: calc(var(--qt-fx-reach) * 3); opacity: 0; }
-  8% { --qt-ring: 26px; opacity: 1; }
-  44% { --qt-ring: 96px; animation-timing-function: cubic-bezier(0.6, 0, 1, 1); }
-  /* crossing the edge: the hole covers everything and its ring sweeps past */
-  56% { --qt-ring: calc(var(--qt-fx-reach) * 1.9); --qt-a: 1; --qt-hole: calc(var(--qt-fx-reach) * 3); }
-  57% { --qt-hole: 0px; }
-  62% { --qt-a: 0; animation-timing-function: cubic-bezier(0.3, 0.6, 0.3, 1); }
-  /* the new design blooms out of the dark */
-  98% { --qt-hole: calc(var(--qt-fx-reach) + 30px); opacity: 1; }
-  100% { --qt-ring: calc(var(--qt-fx-reach) * 1.9); --qt-a: 0; --qt-hole: calc(var(--qt-fx-reach) + 30px); opacity: 0; }
+@keyframes qt-arc-new {
+  from { filter: brightness(1.5) saturate(1.3); }
+  to { filter: none; }
+}
+.qt-fx-arc {
+  opacity: 1;
+}
+.qt-fx-arc::before,
+.qt-fx-arc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: var(--qt-arc-at);
+  background-size: var(--qt-arc-size);
+}
+.qt-fx-arc::before {
+  background-image: var(--qt-arc-a);
+  animation: qt-arc-run 1.1s cubic-bezier(0.35, 0.1, 0.65, 0.9) both, qt-arc-flicker-a 1.1s linear both;
+}
+.qt-fx-arc::after {
+  background-image: var(--qt-arc-b);
+  animation: qt-arc-run 1.1s cubic-bezier(0.35, 0.1, 0.65, 0.9) both, qt-arc-flicker-b 1.1s linear both;
+}
+/* The bolt crackles: the two drawings take turns about every 50 ms, brightest in the middle of the run. */
+@keyframes qt-arc-flicker-a {
+  0% { opacity: 0; }
+  6% { opacity: 1; } 10% { opacity: 0.2; } 15% { opacity: 1; } 20% { opacity: 0.3; } 26% { opacity: 0.95; }
+  31% { opacity: 0.25; } 37% { opacity: 1; } 42% { opacity: 0.3; } 48% { opacity: 1; } 53% { opacity: 0.2; }
+  59% { opacity: 0.9; } 64% { opacity: 0.25; } 70% { opacity: 0.8; } 76% { opacity: 0.2; } 82% { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+@keyframes qt-arc-flicker-b {
+  0% { opacity: 0; }
+  6% { opacity: 0.2; } 10% { opacity: 1; } 15% { opacity: 0.25; } 20% { opacity: 1; } 26% { opacity: 0.3; }
+  31% { opacity: 1; } 37% { opacity: 0.2; } 42% { opacity: 1; } 48% { opacity: 0.3; } 53% { opacity: 0.95; }
+  59% { opacity: 0.2; } 64% { opacity: 0.85; } 70% { opacity: 0.25; } 76% { opacity: 0.7; } 82% { opacity: 0.2; }
+  100% { opacity: 0; }
 }
 
-/* 3. Spiral vortex pull: the old page winds into the press like water down a drain, its edges going first; the
-   new design is already there underneath, and arms of light in its main color spin out. 1.1 s. */
-html[data-qt-fx="vortex"]::view-transition-group(root) { animation-duration: 1.1s; }
-html[data-qt-fx="vortex"]::view-transition-old(root) {
-  -webkit-mask-image: radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), #000 var(--qt-hole), transparent calc(var(--qt-hole) + 140px));
-  mask-image: radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), #000 var(--qt-hole), transparent calc(var(--qt-hole) + 140px));
-  animation: qt-vortex-old 1.1s cubic-bezier(0.55, 0, 0.8, 0.25) both;
+/* 3. Hyperspace light warp (switching to Midnight), always from the middle of the screen, like flying into the
+   black hole: the old page rushes past (it swells and brightens) while a soft hole opens in the middle, the new
+   design comes out of it toward you, streaks of starlight shoot outward and a white-blue light glows in the
+   centre. 1.1 s. */
+html[data-qt-fx="warp"]::view-transition-group(root) { animation-duration: 1.1s; }
+html[data-qt-fx="warp"]::view-transition-old(root) {
+  -webkit-mask-image: radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), transparent var(--qt-hole), #000 calc(var(--qt-hole) + var(--qt-fx-reach) * 0.55));
+  mask-image: radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), transparent var(--qt-hole), #000 calc(var(--qt-hole) + var(--qt-fx-reach) * 0.55));
+  animation: qt-warp-hole 1.1s cubic-bezier(0.4, 0, 0.6, 1) both, qt-warp-old 1.1s cubic-bezier(0.5, 0, 0.75, 0) both;
 }
-html[data-qt-fx="vortex"]::view-transition-new(root) {
-  animation: qt-vortex-new 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+html[data-qt-fx="warp"]::view-transition-new(root) {
+  animation: qt-warp-new 1.1s cubic-bezier(0.2, 0.8, 0.25, 1) both;
 }
-@keyframes qt-vortex-old {
-  from { --qt-hole: var(--qt-fx-reach); transform: none; filter: none; }
-  to { --qt-hole: 0px; transform: rotate(-320deg) scale(0.04); filter: blur(4px) brightness(0.7); }
+@keyframes qt-warp-hole {
+  from { --qt-hole: calc(var(--qt-fx-reach) * -0.5); }
+  to { --qt-hole: calc(var(--qt-fx-reach) * 1.05); }
 }
-@keyframes qt-vortex-new {
-  from { transform: scale(1.06) rotate(6deg); filter: brightness(0.75); }
+@keyframes qt-warp-old {
+  from { transform: none; filter: none; }
+  to { transform: scale(1.45); filter: blur(3px) brightness(1.5); }
+}
+@keyframes qt-warp-new {
+  from { transform: scale(0.72); filter: brightness(1.9) saturate(1.2); }
   to { transform: none; filter: none; }
 }
-.qt-fx-vortex {
-  background: repeating-conic-gradient(from var(--qt-swirl) at var(--qt-fx-x) var(--qt-fx-y), color-mix(in srgb, var(--gb-pine, #5b95ff) 34%, transparent) 0deg 5deg, transparent 9deg 45deg);
-  -webkit-mask-image: radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), transparent 20px, #000 90px, transparent calc(var(--qt-fx-reach) * 0.55));
-  mask-image: radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), transparent 20px, #000 90px, transparent calc(var(--qt-fx-reach) * 0.55));
-  animation: qt-vortex-arms 1.1s cubic-bezier(0.4, 0, 0.2, 1) both;
+.qt-fx-warp {
+  background:
+    radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), rgb(225 235 255 / calc(0.95 * var(--qt-a))) 0, rgb(150 180 255 / calc(0.55 * var(--qt-a))) 5vmin, rgb(100 140 255 / calc(0.18 * var(--qt-a))) 16vmin, transparent 34vmin),
+    repeating-conic-gradient(from 0deg at var(--qt-fx-x) var(--qt-fx-y), rgb(205 222 255 / 0.95) 0deg 0.3deg, transparent 0.3deg 7.3deg),
+    repeating-conic-gradient(from 2.6deg at var(--qt-fx-x) var(--qt-fx-y), rgb(140 175 255 / 0.75) 0deg 0.45deg, transparent 0.45deg 4.1deg),
+    repeating-conic-gradient(from 5.1deg at var(--qt-fx-x) var(--qt-fx-y), rgb(110 150 255 / 0.5) 0deg 1.1deg, transparent 1.1deg 11.7deg);
+  /* The rays show only in a band that rushes outward, which turns them into streaks. The light in the middle
+     (first layer) is left whole by the second mask layer. */
+  -webkit-mask:
+    radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), transparent calc(var(--qt-ring) * 0.25), #000 calc(var(--qt-ring) * 0.6), transparent var(--qt-ring)),
+    radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), #000 6vmin, transparent 34vmin);
+  mask:
+    radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), transparent calc(var(--qt-ring) * 0.25), #000 calc(var(--qt-ring) * 0.6), transparent var(--qt-ring)),
+    radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), #000 6vmin, transparent 34vmin);
+  animation: qt-warp-light 1.1s cubic-bezier(0.55, 0, 0.6, 1) both;
 }
-@keyframes qt-vortex-arms {
-  0% { --qt-swirl: 0deg; opacity: 0; }
-  20% { opacity: 0.65; }
-  70% { opacity: 0.4; }
-  100% { --qt-swirl: -540deg; opacity: 0; }
+@keyframes qt-warp-light {
+  0% { --qt-ring: 0px; --qt-a: 0; opacity: 0; }
+  12% { opacity: 1; }
+  45% { --qt-a: 1; }
+  80% { opacity: 0.85; }
+  100% { --qt-ring: calc(var(--qt-fx-reach) * 2.2); --qt-a: 0; opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
