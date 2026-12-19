@@ -82,7 +82,7 @@ export function useDesign(): { design: Design; setDesign: (d: Design) => void } 
     } catch {
       // Storage can be blocked (private mode); the design still changes for this visit.
     }
-    turnPage(next === currentDesign() ? null : apply, effectFor(next));
+    turnPage(next === currentDesign() ? null : apply, effectFor(next), next);
   };
   return { design, setDesign };
 }
@@ -95,9 +95,13 @@ export function useDesign(): { design: Design; setDesign: (d: Design) => void } 
  * put in place under it, and CSS (globals.css, "Switching designs") opens it in a growing circle with a glass ring
  * (`.qt-fx`). No screenshots are taken by us and no WebGL runs, so it costs nothing before or after the switch. The
  * effect starts where the student pressed (the design chip). Browsers without page transitions, and people who ask
- * for less motion, get the new design at once. While it plays (under a second) the page doesn't take clicks, and
- * everything that moves on the page waits (CSS animations, the leaderboard's drift, the scenes' first drawing):
- * the browser draws the new design again on every frame anything on it moves, and with glass that is heavy.
+ * for less motion, get the new design at once. While it plays (under a second) the page doesn't take clicks.
+ *
+ * The new design is shown only once it is ready (owner, 20 Dec 2026: "the whole page is literally shaking ... and
+ * even fully disappearing before appearing on strawberry and winter, make them appear the same way as blue"):
+ * its pictures are fetched and decoded first (`designPictures`; at most 0.9 s, and instant once they are cached),
+ * and inside the switch the page is given a moment to draw its scene before the browser starts showing it. The
+ * old and the new page look exactly as they do outside the switch: nothing about them is changed while it plays.
  */
 type Effect = "lens";
 
@@ -118,12 +122,57 @@ if (typeof window !== "undefined") {
   );
 }
 
-function turnPage(change: (() => void) | null, effect: Effect) {
+/** The pictures a design's page paints, so they can be ready before it is shown. */
+function designPictures(design: Design): string[] {
+  const dpr = window.devicePixelRatio || 1;
+  if (design === "winter") {
+    const snow = Math.max(window.innerWidth, 1180) * dpr > 1920 ? "4k" : "2k";
+    return [`/winter/snowfield-${snow}.webp`, "/winter/snowfield-light.webp", "/winter/icicles.webp", "/winter/icicles-s.webp", "/winter/fir.webp", "/winter/frost-pill.webp"];
+  }
+  if (design === "strawberry") {
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem("theme");
+    } catch {
+      // Storage can be blocked; go by the device's setting.
+    }
+    const night = saved === "dark" || (saved !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    const size = window.innerWidth >= 1100 || dpr >= 1.5 ? "4k" : "2k";
+    return [`/strawberry/field-${night ? "night" : "day"}-${size}.webp`, night ? "/strawberry/milky-way.webp" : "/strawberry/clouds.webp"];
+  }
+  return [];
+}
+
+function ready(design: Design): Promise<unknown> {
+  const pictures = designPictures(design).map((src) => {
+    const img = new Image();
+    img.src = src;
+    return img.decode().catch(() => {});
+  });
+  return Promise.race([Promise.all(pictures), new Promise((done) => window.setTimeout(done, 900))]);
+}
+
+let preparing = false;
+
+function turnPage(change: (() => void) | null, effect: Effect, design: Design) {
   if (!change) return;
   const root = document.documentElement;
-  const doc = document as Document & { startViewTransition?: (update: () => void) => { finished: Promise<void> } };
+  const doc = document as Document & { startViewTransition?: (update: () => void | Promise<void>) => { finished: Promise<void> } };
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (typeof doc.startViewTransition !== "function" || calm || root.hasAttribute("data-qt-fx")) {
+  if (typeof doc.startViewTransition !== "function" || calm || preparing || root.hasAttribute("data-qt-fx")) {
+    change();
+    return;
+  }
+  preparing = true;
+  void ready(design).then(() => {
+    preparing = false;
+    play(change, effect, doc);
+  });
+}
+
+function play(change: () => void, effect: Effect, doc: Document & { startViewTransition?: (update: () => void | Promise<void>) => { finished: Promise<void> } }) {
+  const root = document.documentElement;
+  if (typeof doc.startViewTransition !== "function" || root.hasAttribute("data-qt-fx")) {
     change();
     return;
   }
@@ -148,13 +197,16 @@ function turnPage(change: (() => void) | null, effect: Effect) {
   };
   try {
     doc
-      .startViewTransition(() => {
+      .startViewTransition(async () => {
         change();
         // The glow of the effect lives in the new page (so it moves while the pictures move) and is gone at the end.
         layer = document.createElement("div");
         layer.className = `qt-fx qt-fx-${effect}`;
         layer.setAttribute("aria-hidden", "true");
         (document.querySelector(".gb-colors.min-h-dvh") ?? document.body).appendChild(layer);
+        // A moment for the page to put the new design's scene in place (React draws it after the change); the old
+        // page stays on screen, still, until then.
+        await new Promise((done) => window.setTimeout(done, 60));
       })
       .finished.catch(() => {})
       .finally(done);
@@ -165,9 +217,9 @@ function turnPage(change: (() => void) | null, effect: Effect) {
 }
 
 /**
- * False while a design switch is playing. The scenes wait for it before their heavy first work (Midnight's Earth
- * loads its maps onto the graphics chip, Winter draws its northern lights): done during the switch, that work
- * made the effect stutter (owner, 20 Dec 2026: "animations are kinda not smooth and look heavy").
+ * False while a design switch is playing. Midnight's Earth waits for it before its heavy first work (loading its
+ * maps onto the graphics chip and starting its 30-a-second drawing); done during the switch, that made the effect
+ * stutter (owner, 20 Dec 2026: "animations are kinda not smooth and look heavy").
  */
 export function useDesignSettled(): boolean {
   return useSyncExternalStore(subscribeSwitch, () => !document.documentElement.hasAttribute("data-qt-fx"), () => true);

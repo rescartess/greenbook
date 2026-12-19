@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useDesign, useDesignSettled } from "@/core/design/theme";
+import { useDesign } from "@/core/design/theme";
 import { AURORA_FRAGMENT, AURORA_VERTEX } from "./winter-aurora";
 import { paintStars } from "./stars";
 
@@ -45,9 +45,8 @@ function Night() {
   }, []);
 
   useEffect(() => (stars.current ? paintStars(stars.current, { reach: 0.79, band: (x, y) => Math.exp(-(((y - (0.75 - x * 0.62)) / 0.24) ** 2)) }) : undefined), []);
-  // The northern lights are drawn after a design switch has finished playing, so drawing them can't make it stutter.
-  const settled = useDesignSettled();
-  useEffect(() => (aurora.current && settled ? paintAurora(aurora.current) : undefined), [settled]);
+  // Drawn once, straight away: during a design switch that is before the new page is shown, so Winter appears whole.
+  useEffect(() => (aurora.current ? paintAurora(aurora.current) : undefined), []);
 
   return (
     <>
