@@ -1321,29 +1321,22 @@ html[data-theme="dark"] .qt-disc {
 }
 
 /* ---------- Switching designs (core/design/theme.ts, owner requests 19 and 20 Dec 2026) ----------
-   One effect per design switched to, our own versions of the gallery's: Midnight "blooming ink drift" as a fall
-   into a black hole, every other design "glass lens pulse". Only while `data-qt-fx` is on <html>. The browser
-   holds a picture of the old page (`old`) on top of the new design (`new`, live); everything here moves, masks or
-   shades those two pictures, plus one glowing layer `.qt-fx` (its own picture, `qt-fx`, on top). Transforms,
-   opacity and filters run on the graphics chip; the masks are plain gradients.
-   `--qt-fx-x`/`--qt-fx-y` = where the student pressed, `--qt-fx-reach` = from there to the farthest corner. */
-@property --qt-hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@property --qt-ring { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@property --qt-a { syntax: "<number>"; inherits: false; initial-value: 1; }
-
+   One effect per design switched to, our own versions of the gallery's: Midnight a fall into a black hole, every
+   other design "glass lens pulse". Only while `data-qt-fx` is on <html>. The browser holds a picture of the old page
+   (`old`) and the new design (`new`, live); here they are moved, faded and clipped, plus one glowing layer `.qt-fx`
+   (its own picture, `qt-fx`, on top). Built to be light (owner, 20 Dec 2026: "kinda not smooth and look heavy"):
+   only transform, opacity and brightness change from frame to frame, which the graphics chip does by itself; the
+   glow is a 600 px circle painted once and then only grown (`--qt-fx-k` = the growth that reaches the farthest
+   corner); the lens's opening is a plain circle clip, never a soft mask or a blur, which the browser had to redraw
+   over the whole screen on every frame. `--qt-fx-x`/`--qt-fx-y` = where the student pressed. */
 html[data-qt-fx]::view-transition-image-pair(root) {
   isolation: auto;
 }
 html[data-qt-fx]::view-transition-group(root) {
   z-index: 1;
 }
-html[data-qt-fx]::view-transition-old(root) {
-  z-index: 2;
-  mix-blend-mode: normal;
-  transform-origin: var(--qt-fx-x) var(--qt-fx-y);
-}
+html[data-qt-fx]::view-transition-old(root),
 html[data-qt-fx]::view-transition-new(root) {
-  z-index: 1;
   mix-blend-mode: normal;
   transform-origin: var(--qt-fx-x) var(--qt-fx-y);
 }
@@ -1359,85 +1352,95 @@ html[data-qt-fx]::view-transition-new(qt-fx) {
   position: fixed;
   inset: 0;
   z-index: 2147483000;
+  overflow: hidden;
   pointer-events: none;
-  opacity: 0;
-  animation-fill-mode: both;
+}
+/* The glow: a circle 600 px across, centred on the press, grown by transform only. */
+.qt-fx::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--qt-fx-x) - 300px);
+  top: calc(var(--qt-fx-y) - 300px);
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  will-change: transform, opacity;
+  transform: scale(0.001);
 }
 
-/* 1. Glass lens pulse (every design but Midnight): a lens opens from the press and grows over the screen; the old page swells a little behind
-   its rim, the new one settles in with a flash of light, and a second, fainter ring follows. 0.95 s. */
+/* 1. Glass lens pulse (every design but Midnight): the new design opens in a growing circle from the press, inside
+   a glass ring with a fainter ring behind it; the old page swells a little, the new one settles in with a flash of
+   light. 0.95 s. The ring is drawn just inside the circle's edge (96% of its radius), and grows with the same timing
+   as the clip, so it rides the edge. */
 html[data-qt-fx="lens"]::view-transition-group(root) { animation-duration: 0.95s; }
 html[data-qt-fx="lens"]::view-transition-old(root) {
-  -webkit-mask-image: radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), transparent var(--qt-hole), #000 calc(var(--qt-hole) + 70px));
-  mask-image: radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), transparent var(--qt-hole), #000 calc(var(--qt-hole) + 70px));
+  z-index: 1;
   animation: qt-lens-old 0.95s cubic-bezier(0.55, 0.06, 0.25, 1) both;
 }
 html[data-qt-fx="lens"]::view-transition-new(root) {
-  animation: qt-lens-new 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+  z-index: 2;
+  animation: qt-lens-open 0.95s cubic-bezier(0.55, 0.06, 0.25, 1) both, qt-lens-new 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes qt-lens-old {
-  from { --qt-hole: 0px; transform: scale(1); filter: blur(0); }
-  to { --qt-hole: calc(var(--qt-fx-reach) + 20px); transform: scale(1.06); filter: blur(2px); }
+  from { transform: none; }
+  to { transform: scale(1.04); }
+}
+@keyframes qt-lens-open {
+  from { clip-path: circle(0px at var(--qt-fx-x) var(--qt-fx-y)); }
+  to { clip-path: circle(calc(var(--qt-fx-reach) * 1.08 + 30px) at var(--qt-fx-x) var(--qt-fx-y)); }
 }
 @keyframes qt-lens-new {
-  from { transform: scale(0.93); filter: brightness(1.35) saturate(1.2); }
+  from { transform: scale(0.95); filter: brightness(1.3); }
   to { transform: none; filter: none; }
 }
-.qt-fx-lens {
-  background:
-    radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), transparent calc(var(--qt-ring) - 30px), rgb(255 255 255 / 0.5) calc(var(--qt-ring) - 4px), rgb(170 220 255 / 0.32) var(--qt-ring), transparent calc(var(--qt-ring) + 34px)),
-    radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), transparent calc(var(--qt-ring) * 0.62 - 12px), rgb(255 255 255 / 0.18) calc(var(--qt-ring) * 0.62), transparent calc(var(--qt-ring) * 0.62 + 18px));
+.qt-fx-lens::before {
+  background: radial-gradient(closest-side,
+    transparent 56%, rgb(255 255 255 / 0.16) 61%, transparent 66%,
+    transparent 84%, rgb(170 220 255 / 0.3) 91%, rgb(255 255 255 / 0.55) 96%, transparent 100%);
   animation: qt-lens-ring 0.95s cubic-bezier(0.55, 0.06, 0.25, 1) both;
 }
 @keyframes qt-lens-ring {
-  0% { --qt-ring: 0px; opacity: 0; }
+  0% { transform: scale(0.001); opacity: 0; }
   12% { opacity: 1; }
   75% { opacity: 0.9; }
-  100% { --qt-ring: calc(var(--qt-fx-reach) + 70px); opacity: 0; }
+  100% { transform: scale(calc(var(--qt-fx-k) * 1.13 + 0.1)); opacity: 0; }
 }
 
-/* 2. Into the black hole (switching to Midnight): the old page is pulled toward the press, turning, darkening and shrinking into a black
-   hole with a glowing ring; the hole opens over the whole screen (the ring sweeps past like the flash of crossing
-   the edge), and the new design blooms out of the dark like ink. 1.35 s. Two layers in `.qt-fx-ink`: the hole and
-   its ring (`--qt-ring`, faded by `--qt-a`), and the dark veil the new page blooms through (`--qt-hole`). */
-html[data-qt-fx="ink"]::view-transition-group(root) { animation-duration: 1.35s; }
+/* 2. Into the black hole (switching to Midnight; owner, 20 Dec 2026: "dont turn the page ... just black hole
+   immersion"): the page stays where it is while a black hole with a glowing ring opens at the press and grows,
+   slowly and then faster, until its dark covers the whole screen; in the dark the old page is gone, and Midnight
+   comes up out of it, settling from a little closer. 1.3 s. */
+html[data-qt-fx="ink"]::view-transition-group(root) { animation-duration: 1.3s; }
 html[data-qt-fx="ink"]::view-transition-old(root) {
-  animation: qt-ink-old 1.35s linear both;
+  z-index: 2;
+  animation: qt-ink-old 1.3s linear both;
 }
 html[data-qt-fx="ink"]::view-transition-new(root) {
-  animation: qt-ink-new 1.35s linear both;
+  z-index: 1;
+  animation: qt-ink-new 1.3s linear both;
 }
 @keyframes qt-ink-old {
-  0% { transform: none; filter: none; opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35); }
-  52% { transform: scale(0.05) rotate(150deg); filter: brightness(0.3) blur(5px); opacity: 1; }
-  53%, 100% { transform: scale(0.05) rotate(150deg); opacity: 0; }
+  0%, 54% { opacity: 1; }
+  55%, 100% { opacity: 0; }
 }
 @keyframes qt-ink-new {
-  0%, 52% { transform: scale(1.2); filter: brightness(0.08); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
-  100% { transform: none; filter: none; }
+  0%, 54% { transform: scale(1.1); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+  100% { transform: none; }
 }
-.qt-fx-ink {
-  background:
-    radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y),
-      rgb(0 0 0 / var(--qt-a)) calc(var(--qt-ring) * 0.55),
-      rgb(255 190 100 / calc(0.95 * var(--qt-a))) calc(var(--qt-ring) * 0.62),
-      rgb(255 120 40 / calc(0.55 * var(--qt-a))) calc(var(--qt-ring) * 0.74),
-      rgb(110 150 255 / calc(0.2 * var(--qt-a))) calc(var(--qt-ring) * 0.95),
-      transparent calc(var(--qt-ring) * 1.3)),
-    radial-gradient(circle at var(--qt-fx-x) var(--qt-fx-y), transparent var(--qt-hole), rgb(0 0 0 / 0.97) calc(var(--qt-hole) * 1.3 + 70px));
-  animation: qt-ink-hole 1.35s linear both;
+/* The hole: dark core to 44% of the circle, the glowing ring around it, a faint blue halo outside. Its core covers
+   the screen once the circle is grown by k x 2.4. */
+.qt-fx-ink::before {
+  background: radial-gradient(closest-side,
+    #000 0 42%, rgb(8 4 2) 44%,
+    rgb(255 196 110 / 0.95) 47%, rgb(255 130 50 / 0.6) 53%, rgb(255 110 40 / 0.22) 62%,
+    rgb(110 150 255 / 0.12) 78%, transparent 100%);
+  animation: qt-ink-hole 1.3s linear both;
 }
 @keyframes qt-ink-hole {
-  0% { --qt-ring: 0px; --qt-a: 1; --qt-hole: calc(var(--qt-fx-reach) * 3); opacity: 0; }
-  8% { --qt-ring: 26px; opacity: 1; }
-  44% { --qt-ring: 96px; animation-timing-function: cubic-bezier(0.6, 0, 1, 1); }
-  /* crossing the edge: the hole covers everything and its ring sweeps past */
-  56% { --qt-ring: calc(var(--qt-fx-reach) * 1.9); --qt-a: 1; --qt-hole: calc(var(--qt-fx-reach) * 3); }
-  57% { --qt-hole: 0px; }
-  62% { --qt-a: 0; animation-timing-function: cubic-bezier(0.3, 0.6, 0.3, 1); }
-  /* the new design blooms out of the dark */
-  98% { --qt-hole: calc(var(--qt-fx-reach) + 30px); opacity: 1; }
-  100% { --qt-ring: calc(var(--qt-fx-reach) * 1.9); --qt-a: 0; --qt-hole: calc(var(--qt-fx-reach) + 30px); opacity: 0; }
+  0% { transform: scale(0.04); opacity: 0; animation-timing-function: ease-out; }
+  6% { transform: scale(0.1); opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.35); }
+  54% { transform: scale(calc(var(--qt-fx-k) * 2.6 + 0.2)); opacity: 1; animation-timing-function: cubic-bezier(0.3, 0.6, 0.3, 1); }
+  100% { transform: scale(calc(var(--qt-fx-k) * 3.2 + 0.3)); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

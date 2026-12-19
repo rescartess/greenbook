@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useDesign } from "@/core/design/theme";
+import { useDesign, useDesignSettled } from "@/core/design/theme";
 
 /**
  * Midnight (owner request 15 Dec 2026): the scene behind every Midnight page. A dark starry sky, the Earth
@@ -65,6 +65,8 @@ function Sky() {
   // Bumped when the graphics card was reset (phones do this after switching apps): a new canvas is made and
   // the Earth is set up again, instead of staying blank until the page is reloaded (found 19 Dec 2026).
   const [earthGen, setEarthGen] = useState(0);
+  // The Earth starts after a design switch has finished playing (its first frames are the heaviest work here).
+  const settled = useDesignSettled();
 
   // Night only: keep the page dark while Midnight is on (the switch is hidden in this design).
   useEffect(() => {
@@ -142,7 +144,7 @@ function Sky() {
   // The Earth.
   useEffect(() => {
     const cv = earth.current;
-    if (!cv) return;
+    if (!cv || !settled) return;
     const lost = (e: Event) => e.preventDefault(); // asks the browser to give the context back
     const restored = () => setEarthGen((n) => n + 1);
     cv.addEventListener("webglcontextlost", lost);
@@ -265,7 +267,7 @@ function Sky() {
       unlisten();
       // The context is left alone: React may start this effect again on the same canvas.
     };
-  }, [earthGen]);
+  }, [earthGen, settled]);
 
   return (
     <div aria-hidden="true" className="mn-scene pointer-events-none fixed inset-0 overflow-hidden">

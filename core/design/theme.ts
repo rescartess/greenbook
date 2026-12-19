@@ -135,12 +135,15 @@ function turnPage(change: (() => void) | null, effect: Effect) {
   root.style.setProperty("--qt-fx-x", `${Math.round(x)}px`);
   root.style.setProperty("--qt-fx-y", `${Math.round(y)}px`);
   root.style.setProperty("--qt-fx-reach", `${reach}px`);
+  // The glowing layers are 600 px circles that only grow (a transform, which the graphics chip does on its own);
+  // k is how much they must grow for their edge to reach the farthest corner.
+  root.style.setProperty("--qt-fx-k", String(reach / 300));
   root.setAttribute("data-qt-fx", effect);
   let layer: HTMLDivElement | null = null;
   const done = () => {
     layer?.remove();
     root.removeAttribute("data-qt-fx");
-    for (const k of ["--qt-fx-x", "--qt-fx-y", "--qt-fx-reach"]) root.style.removeProperty(k);
+    for (const k of ["--qt-fx-x", "--qt-fx-y", "--qt-fx-reach", "--qt-fx-k"]) root.style.removeProperty(k);
   };
   try {
     doc
@@ -158,4 +161,19 @@ function turnPage(change: (() => void) | null, effect: Effect) {
     done();
     change();
   }
+}
+
+/**
+ * False while a design switch is playing. The scenes wait for it before their heavy first work (Midnight's Earth
+ * loads its maps onto the graphics chip, Winter draws its northern lights): done during the switch, that work
+ * made the effect stutter (owner, 20 Dec 2026: "animations are kinda not smooth and look heavy").
+ */
+export function useDesignSettled(): boolean {
+  return useSyncExternalStore(subscribeSwitch, () => !document.documentElement.hasAttribute("data-qt-fx"), () => true);
+}
+
+function subscribeSwitch(onChange: () => void) {
+  const mo = new MutationObserver(onChange);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-qt-fx"] });
+  return () => mo.disconnect();
 }
