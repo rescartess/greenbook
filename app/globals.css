@@ -1711,20 +1711,15 @@ html[data-design="midnight"] .qt-disc {
    blurred. A card wearing a shop background keeps it. Text stays on the glass's own dark tint. */
 html[data-design="midnight"] .gb-colors :is(.rp-card, main section.bg-paper, aside[data-side-menu], .qt-tabbar):not(.qt-ember) {
   background-color: rgb(22 34 66 / 0.34);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  backdrop-filter: blur(22px) saturate(170%);
+  /* 14 px (was 22 until 19 Dec 2026): a blur costs more the wider it is, and on this dark sky they look alike. */
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
   border-color: rgb(255 255 255 / 0.1);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.025), 0 18px 40px -20px rgb(0 0 0 / 0.75);
 }
 html[data-design="midnight"] .gb-colors aside[data-side-menu] {
   background-color: rgb(10 16 34 / 0.42);
   box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.06);
-}
-@media (max-width: 639px) {
-  html[data-design="midnight"] .gb-colors :is(.rp-card, main section.bg-paper, .qt-tabbar):not(.qt-ember) {
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    backdrop-filter: blur(16px) saturate(160%);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .mn-earth { transition: none; }
@@ -2280,6 +2275,54 @@ html[data-design="strawberry"][data-theme="dark"] .gb-colors main :is(a.bg-paper
 html[data-design="strawberry"] .gb-colors main nav[aria-label].border {
   -webkit-backdrop-filter: blur(10px) saturate(170%);
   backdrop-filter: blur(10px) saturate(170%);
+}
+
+/* ---------- Phones: tinted glass without the blur (owner, 19 Dec 2026: "u can do all") ----------
+   On phones the glass panes of Midnight, Winter and Strawberry keep their tint, rim and corners but no longer
+   blur what lies behind them: phones have the weakest graphics, and every blurred pane had to be blurred again
+   on every frame of a scroll (the glass designs did 3 to 10 times the drawing work of the flat ones). The tint
+   is deeper so words stay easy to read over the stars and the field. */
+@media (max-width: 767px) {
+  html:is([data-design="midnight"], [data-design="winter"], [data-design="strawberry"]) .gb-colors :is(.rp-card, main section.bg-paper, aside[data-side-menu], .qt-tabbar, header.bg-paper, dialog.bg-paper, main nav[aria-label].border):not(.qt-ember) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html[data-design="midnight"] .gb-colors :is(.rp-card, main section.bg-paper, .qt-tabbar):not(.qt-ember) {
+    background-color: rgb(14 22 46 / 0.88);
+  }
+  html[data-design="winter"] .gb-colors :is(.rp-card, main section.bg-paper, .qt-tabbar):not(.qt-ember) {
+    background-color: rgb(4 22 33 / 0.88);
+  }
+  html[data-design="strawberry"] .gb-colors :is(.rp-card, main section.bg-paper, .qt-tabbar):not(.qt-ember) {
+    background-color: rgb(255 244 249 / 0.9);
+  }
+  html[data-design="strawberry"][data-theme="dark"] .gb-colors :is(.rp-card, main section.bg-paper, .qt-tabbar):not(.qt-ember) {
+    background-color: rgb(26 11 38 / 0.88);
+  }
+  html[data-design="strawberry"] .gb-colors header.bg-paper {
+    background-color: rgb(255 244 249 / 0.92);
+  }
+  html:is([data-design="midnight"], [data-design="winter"]) .gb-colors header.bg-paper,
+  html[data-design="strawberry"][data-theme="dark"] .gb-colors header.bg-paper {
+    background-color: rgb(6 14 26 / 0.92);
+  }
+  html:is([data-design="midnight"], [data-design="winter"], [data-design="strawberry"]) .gb-colors dialog.bg-paper {
+    background-color: var(--gb-paper);
+  }
+  /* The tab bar lies over the page's words as it scrolls, so it is solid. */
+  html[data-design="midnight"] .gb-colors .qt-tabbar.qt-tabbar:not(.qt-ember) { background-color: rgb(12 19 40); }
+  html[data-design="winter"] .gb-colors .qt-tabbar.qt-tabbar:not(.qt-ember) { background-color: rgb(4 20 30); }
+  html[data-design="strawberry"] .gb-colors .qt-tabbar.qt-tabbar:not(.qt-ember) { background-color: rgb(255 244 249); }
+  html[data-design="strawberry"][data-theme="dark"] .gb-colors .qt-tabbar.qt-tabbar:not(.qt-ember) { background-color: rgb(24 10 35); }
+}
+@media (max-width: 767px) and (prefers-color-scheme: dark) {
+  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors :is(.rp-card, main section.bg-paper, .qt-tabbar):not(.qt-ember) {
+    background-color: rgb(26 11 38 / 0.88);
+  }
+  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors header.bg-paper {
+    background-color: rgb(6 14 26 / 0.92);
+  }
+  html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors .qt-tabbar.qt-tabbar:not(.qt-ember) { background-color: rgb(24 10 35); }
 }
 html[data-design="strawberry"] .gb-colors main :is(a, button).bg-paper:not(.rp-card):hover {
   filter: brightness(1.06);

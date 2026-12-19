@@ -92,8 +92,9 @@ export function ResultsBoard({ subject, attempts, retake }: { subject: string; a
         </p>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-4">
+          {/* Cards off screen aren't drawn until they scroll near (owner, 19 Dec 2026: smoother scrolling on long lists). */}
           {shown.map((a) => (
-            <li key={a.id}>
+            <li key={a.id} className="[contain-intrinsic-size:auto_210px] [content-visibility:auto]">
               <ResultCard attempt={a} subject={subject} when={when(a.startedAt, inBrowser)} retake={retake} />
             </li>
           ))}

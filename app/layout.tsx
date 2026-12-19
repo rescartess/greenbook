@@ -18,6 +18,8 @@ export const metadata: Metadata = {
   title: { default: "QuantumTest, free SAT practice", template: "%s | QuantumTest" },
   description: DESCRIPTION,
   applicationName: "QuantumTest",
+  // Added to an iPhone's home screen, the site opens without Safari's bars (the manifest does the same on Android).
+  appleWebApp: { capable: true, title: "QuantumTest", statusBarStyle: "black" },
   keywords: ["QuantumTest", "Quantum Test", "SAT practice", "free SAT practice test", "Bluebook practice", "digital SAT"],
 };
 
