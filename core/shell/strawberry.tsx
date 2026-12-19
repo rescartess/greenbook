@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import { useDesign } from "@/core/design/theme";
-import { GlassLens } from "./glass-lens";
 import { paintStars } from "./stars";
 
 /**
@@ -39,7 +38,6 @@ function Field() {
           <div className="sb-field" />
         </div>
       </div>
-      <GlassLens />
     </>
   );
 }

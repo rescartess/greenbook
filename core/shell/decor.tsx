@@ -47,7 +47,7 @@ export function FramedAvatar({ frame, lite = false, className, children }: { fra
   );
 }
 
-/** The wavy lens the flames are seen through (an SVG filter; the rings turn behind it, so they flicker). */
+/** The wavy lens the flames are seen through (an SVG filter; the rings stand still, so it is drawn once). */
 function FlameLens() {
   return (
     <svg aria-hidden="true" width="0" height="0" className="absolute">

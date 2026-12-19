@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import { useDesign } from "@/core/design/theme";
 import { AURORA_FRAGMENT, AURORA_VERTEX } from "./winter-aurora";
-import { GlassLens } from "./glass-lens";
 import { paintStars } from "./stars";
 
 /**
@@ -61,7 +60,6 @@ function Night() {
         {/* eslint-disable-next-line @next/next/no-img-element -- laid exactly over the land */}
         <img className="wn-range wn-range-light" alt="" src="/winter/snowfield-light.webp" width={3840} height={740} />
       </div>
-      <GlassLens />
     </>
   );
 }

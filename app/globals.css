@@ -1429,7 +1429,7 @@ html[data-page-turn]::view-transition-new(root) {
   inset: 0;
   border-radius: 9999px;
 }
-/* Sharp flames: two rings of color turning against each other behind a wavy lens (the #qt-flame filter). */
+/* Sharp flames: two rings of color seen through a wavy lens (the #qt-flame filter). */
 .qt-aurora-flames {
   filter: url(#qt-flame);
 }
@@ -1752,7 +1752,7 @@ html[data-design="winter"] .gb-colors .rp-card + p {
 
 /* ---------- Winter glass: liquid glass like Apple's (owner request 16 Dec 2026) ----------
    Clear panes: a light blur, a dark sea tint so words stay easy to read, a bright rim that catches light at the
-   top left and bottom right, and in Chrome and Edge bent edges (`--wn-lens`, core/shell/winter-glass.tsx). */
+   top left and bottom right, and a drawn thick rim (`--wn-rim`, below). */
 html[data-design="winter"] .gb-colors :is(.rp-card, main section.bg-paper, aside[data-side-menu], .qt-tabbar):not(.qt-ember) {
   background-color: rgb(5 26 38 / 0.44);
   background-image:
@@ -1761,14 +1761,23 @@ html[data-design="winter"] .gb-colors :is(.rp-card, main section.bg-paper, aside
   -webkit-backdrop-filter: blur(9px) saturate(165%);
   backdrop-filter: blur(9px) saturate(165%);
   border-color: rgb(214 247 255 / 0.16);
-  box-shadow:
-    inset 1px 1px 0 -0.25px rgb(255 255 255 / 0.36),
-    inset -1px -1px 0 -0.25px rgb(220 250 255 / 0.22),
+  box-shadow: var(--wn-rim),
     inset 0 0 22px -8px rgb(190 245 255 / 0.3),
     0 22px 44px -24px rgb(0 8 16 / 0.85);
 }
-html[data-design="winter"] .gb-colors.gb-colors [data-lens]:not(.qt-ember) {
-  backdrop-filter: blur(5px) var(--wn-lens) blur(2px) saturate(175%);
+/* The thick edge of the glass, drawn (owner, 19 Dec 2026: "replace it with a smoother wrapped box, keeping the
+   same smooth corners"). It used to be real bending of what lies behind (glass-lens.tsx, in git history), which
+   the browser had to redo on every frame of a scroll; this is painted once with the pane. A thin bright line on the
+   very edge, light caught along the top-left curve, a cooler glint along the bottom-right, and a faint second line
+   just inside, so the rim reads as a few pixels of curved glass. Same rounded corners as before. */
+html[data-design="winter"] .gb-colors {
+  --wn-rim:
+    inset 0 0 0 1px rgb(214 247 255 / 0.1),
+    inset 1px 1px 0 -0.25px rgb(255 255 255 / 0.42),
+    inset -1px -1px 0 -0.25px rgb(220 250 255 / 0.24),
+    inset 3px 4px 7px -4px rgb(255 255 255 / 0.3),
+    inset -3px -4px 8px -4px rgb(150 235 245 / 0.2),
+    inset 0 0 0 4px rgb(214 247 255 / 0.035);
 }
 html[data-design="winter"] .gb-colors aside[data-side-menu] {
   background-color: rgb(3 18 28 / 0.46);
@@ -2135,7 +2144,7 @@ html[data-design="strawberry"][data-theme="dark"] .gb-colors .rp-btn-primary {
   }
 }
 
-/* Strawberry's liquid glass: clear and light by day, dark plum at night (the bent edges: glass-lens.tsx). */
+/* Strawberry's liquid glass: clear and light by day, dark plum at night; the thick rim is drawn, like Winter's. */
 html[data-design="strawberry"] .gb-colors :is(.rp-card, main section.bg-paper, aside[data-side-menu], .qt-tabbar):not(.qt-ember) {
   background-color: rgb(255 243 249 / 0.5);
   background-image:
@@ -2145,8 +2154,12 @@ html[data-design="strawberry"] .gb-colors :is(.rp-card, main section.bg-paper, a
   backdrop-filter: blur(12px) saturate(165%);
   border-color: rgb(255 255 255 / 0.5);
   box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.22),
     inset 1px 1px 0 -0.25px rgb(255 255 255 / 0.95),
     inset -1px -1px 0 -0.25px rgb(255 255 255 / 0.65),
+    inset 3px 4px 7px -4px rgb(255 255 255 / 0.85),
+    inset -3px -4px 8px -4px rgb(255 205 228 / 0.55),
+    inset 0 0 0 4px rgb(255 255 255 / 0.08),
     inset 0 0 22px -8px rgb(255 255 255 / 0.8),
     0 20px 40px -26px rgb(96 22 70 / 0.5);
 }
@@ -2157,8 +2170,12 @@ html[data-design="strawberry"][data-theme="dark"] .gb-colors :is(.rp-card, main 
     radial-gradient(110% 90% at 100% 100%, rgb(255 130 190 / 0.1), transparent 50%);
   border-color: rgb(255 220 242 / 0.16);
   box-shadow:
-    inset 1px 1px 0 -0.25px rgb(255 255 255 / 0.34),
-    inset -1px -1px 0 -0.25px rgb(255 220 242 / 0.22),
+    inset 0 0 0 1px rgb(255 220 242 / 0.08),
+    inset 1px 1px 0 -0.25px rgb(255 255 255 / 0.38),
+    inset -1px -1px 0 -0.25px rgb(255 220 242 / 0.24),
+    inset 3px 4px 7px -4px rgb(255 255 255 / 0.26),
+    inset -3px -4px 8px -4px rgb(255 160 210 / 0.2),
+    inset 0 0 0 4px rgb(255 220 242 / 0.03),
     inset 0 0 22px -8px rgb(255 190 225 / 0.28),
     0 22px 44px -24px rgb(6 0 14 / 0.85);
 }
@@ -2170,14 +2187,15 @@ html[data-design="strawberry"][data-theme="dark"] .gb-colors :is(.rp-card, main 
       radial-gradient(110% 90% at 100% 100%, rgb(255 130 190 / 0.1), transparent 50%);
     border-color: rgb(255 220 242 / 0.16);
     box-shadow:
-      inset 1px 1px 0 -0.25px rgb(255 255 255 / 0.34),
-      inset -1px -1px 0 -0.25px rgb(255 220 242 / 0.22),
+      inset 0 0 0 1px rgb(255 220 242 / 0.08),
+      inset 1px 1px 0 -0.25px rgb(255 255 255 / 0.38),
+      inset -1px -1px 0 -0.25px rgb(255 220 242 / 0.24),
+      inset 3px 4px 7px -4px rgb(255 255 255 / 0.26),
+      inset -3px -4px 8px -4px rgb(255 160 210 / 0.2),
+      inset 0 0 0 4px rgb(255 220 242 / 0.03),
       inset 0 0 22px -8px rgb(255 190 225 / 0.28),
       0 22px 44px -24px rgb(6 0 14 / 0.85);
   }
-}
-html[data-design="strawberry"] .gb-colors.gb-colors [data-lens]:not(.qt-ember) {
-  backdrop-filter: blur(6px) var(--wn-lens) blur(3px) saturate(175%);
 }
 html[data-design="strawberry"] .gb-colors header.border-b.bg-paper {
   background-color: rgb(255 243 249 / 0.5);
