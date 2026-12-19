@@ -6,9 +6,10 @@ import { useDesign } from "@/core/design/theme";
 /**
  * Midnight (owner request 15 Dec 2026): the scene behind every Midnight page. A dark starry sky, the Earth
  * at night along the bottom of the screen turning very slowly (real coastlines and city lights, drawn by
- * WebGL from public/midnight/), and now and then a shooting star. Mounted by Shell and the login page; it
+ * WebGL from public/midnight/). The Earth is the only thing that moves (owner, 19 Dec 2026: "make everything
+ * static except rotating earth"; the shooting stars are gone, they are in git history). Mounted by Shell and the login page; it
  * draws nothing in the other designs. Midnight is night only, so it keeps the page in dark mode. Less
- * motion: the Earth is drawn once and no stars shoot.
+ * motion: the Earth is drawn once.
  */
 export function MidnightScene() {
   const { design } = useDesign();
@@ -60,7 +61,6 @@ void main(){
 function Sky() {
   const stars = useRef<HTMLCanvasElement>(null);
   const earth = useRef<HTMLCanvasElement>(null);
-  const meteors = useRef<HTMLDivElement>(null);
 
   // Night only: keep the page dark while Midnight is on (the switch is hidden in this design).
   useEffect(() => {
@@ -125,30 +125,6 @@ function Sky() {
       window.removeEventListener("resize", onResize);
       window.clearTimeout(t);
     };
-  }, []);
-
-  // Shooting stars, now and then (every 5 to 13 seconds).
-  useEffect(() => {
-    const box = meteors.current;
-    if (!box || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let t = 0;
-    const shoot = () => {
-      if (!document.hidden) {
-        const m = document.createElement("span");
-        m.className = "mn-meteor";
-        const fromLeft = Math.random() < 0.5;
-        m.style.top = `${4 + Math.random() * 46}%`;
-        m.style.left = `${fromLeft ? 5 + Math.random() * 45 : 50 + Math.random() * 45}%`;
-        m.style.setProperty("--mn-angle", `${(fromLeft ? 1 : -1) * (14 + Math.random() * 22)}deg`);
-        m.style.setProperty("--mn-len", `${110 + Math.random() * 130}px`);
-        m.style.setProperty("--mn-flip", fromLeft ? "1" : "-1");
-        m.addEventListener("animationend", () => m.remove());
-        box.appendChild(m);
-      }
-      t = window.setTimeout(shoot, 5000 + Math.random() * 8000);
-    };
-    t = window.setTimeout(shoot, 2500 + Math.random() * 3000);
-    return () => window.clearTimeout(t);
   }, []);
 
   // The Earth.
@@ -268,7 +244,6 @@ function Sky() {
   return (
     <div aria-hidden="true" className="mn-scene pointer-events-none fixed inset-0 overflow-hidden">
       <canvas ref={stars} className="absolute inset-0 h-full w-full" />
-      <div ref={meteors} className="absolute inset-0" />
       <canvas ref={earth} className="mn-earth absolute inset-x-0 bottom-0 w-full" />
     </div>
   );

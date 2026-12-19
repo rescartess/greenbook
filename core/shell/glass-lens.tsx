@@ -8,8 +8,8 @@ import { useEffect } from "react";
  * what is behind them, like a thick piece of glass. Each pane gets an SVG filter with a small picture that
  * says how far to push every pixel. Only browsers that can use an SVG filter behind an element do this
  * (Chrome, Edge); others show the same glass without the bend. Skipped on small screens, on weak computers
- * and for more than a dozen panes, and dropped when the page turns out to run slowly (`data-glass-plain`,
- * set by winter.tsx).
+ * and for more than a dozen panes, and dropped whenever `data-glass-plain` is on `<html>` (nothing sets it
+ * since Winter's sky stopped moving, 19 Dec 2026).
  */
 const PANES = ".gb-colors aside[data-side-menu], .gb-colors main .rp-card:not(.qt-ember), .gb-colors main section.bg-paper:not(.qt-ember)";
 const MOST = 12;
