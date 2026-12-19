@@ -1655,11 +1655,44 @@ html[data-page-turn]::view-transition-new(root) {
   color: inherit;
 }
 
+/* ---------- The sky behind Midnight, Winter and Strawberry pages ----------
+   Each design sets `--qt-sky` (below). The page's own frame (`.min-h-dvh`) paints it on a layer of its own
+   that stays put, like Premium's glow above, instead of with `background-attachment: fixed`: that made the
+   browser repaint the whole screen, and blur every glass pane again, on every frame of a scroll (found again
+   19 Dec 2026). The layer and the moving scenes are as tall as the window with a phone's address bar hidden
+   (`lvh`), so they don't change size, and aren't redrawn, while the bar slides in and out. */
+html:is([data-design="midnight"], [data-design="winter"], [data-design="strawberry"]) .gb-colors.bg-canvas {
+  background: var(--qt-sky);
+}
+html:is([data-design="midnight"], [data-design="winter"], [data-design="strawberry"]) .gb-colors.bg-canvas.min-h-dvh {
+  background: none;
+  isolation: isolate;
+}
+html:is([data-design="midnight"], [data-design="winter"], [data-design="strawberry"]) .gb-colors.bg-canvas.min-h-dvh::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--qt-sky);
+}
+.mn-scene,
+.wn-scene,
+.sb-scene {
+  bottom: auto;
+  height: 100vh;
+  height: 100lvh;
+}
+
 /* ---------- Midnight scene (core/shell/midnight.tsx) ---------- */
 /* The sky of the owner's photo: near-black at the top, deep blue towards the horizon. */
-html[data-design="midnight"] .gb-colors.bg-canvas,
+html[data-design="midnight"] .gb-colors.bg-canvas {
+  --qt-sky: linear-gradient(180deg, #010208 0%, #030714 45%, #061226 78%, #0a1b33 100%);
+}
 .mn-scene {
-  background: linear-gradient(180deg, #010208 0%, #030714 45%, #061226 78%, #0a1b33 100%) fixed;
+  background: linear-gradient(180deg, #010208 0%, #030714 45%, #061226 78%, #0a1b33 100%);
 }
 /* The Earth along the bottom; it fades in once its maps have loaded. */
 .mn-earth {
@@ -1699,13 +1732,13 @@ html[data-design="midnight"] .gb-colors aside[data-side-menu] {
 
 /* ---------- Winter scene (core/shell/winter.tsx, owner request 16 Dec 2026) ---------- */
 html[data-design="winter"] .gb-colors.bg-canvas {
-  background: linear-gradient(180deg, #01070e 0%, #031626 30%, #06293d 58%, #0b3d4e 80%, #0d4754 100%) fixed;
+  --qt-sky: linear-gradient(180deg, #01070e 0%, #031626 30%, #06293d 58%, #0b3d4e 80%, #0d4754 100%);
 }
 /* Pages without the moving scene (a finished practice, the admin) get the same sky and land, standing still. */
 html[data-design="winter"] .gb-colors.bg-canvas:not(:has(.wn-scene)) {
-  background:
-    url("/winter/snowfield-4k.webp") 50% 100% / max(100vw, 1180px) auto no-repeat fixed,
-    linear-gradient(180deg, #01070e 0%, #031626 30%, #06293d 58%, #0b3d4e 80%, #0d4754 100%) fixed;
+  --qt-sky:
+    url("/winter/snowfield-4k.webp") 50% 100% / max(100vw, 1180px) auto no-repeat,
+    linear-gradient(180deg, #01070e 0%, #031626 30%, #06293d 58%, #0b3d4e 80%, #0d4754 100%);
 }
 /* Words that lie straight on the sky or the snow get a soft dark halo. */
 html[data-design="winter"] .gb-colors :is(main header, main h2, main p) {
@@ -1986,16 +2019,18 @@ html[data-design="winter"] .gb-colors [data-tab][data-lit] .fp-icon {
 /* ---------- Strawberry scene (core/shell/strawberry.tsx, owner request 16 Dec 2026) ----------
    A pink field under a vast sky. The horizon is low and the field is as wide as the window (at least 1180 px,
    so it never looks near on phones); the skies end a little below the horizon, behind the field. */
-html[data-design="strawberry"] .gb-colors.bg-canvas,
+html[data-design="strawberry"] .gb-colors.bg-canvas {
+  --qt-sky: linear-gradient(180deg, #6690c9 0%, #7fa2d4 18%, #9bb4dc 36%, #bcc2df 52%, #dccdd9 66%, #f2d3d1 78%, #fbdccb 88%);
+}
 .sb-day {
-  background: linear-gradient(180deg, #6690c9 0%, #7fa2d4 18%, #9bb4dc 36%, #bcc2df 52%, #dccdd9 66%, #f2d3d1 78%, #fbdccb 88%) fixed;
+  background: linear-gradient(180deg, #6690c9 0%, #7fa2d4 18%, #9bb4dc 36%, #bcc2df 52%, #dccdd9 66%, #f2d3d1 78%, #fbdccb 88%);
 }
 html[data-design="strawberry"][data-theme="dark"] .gb-colors.bg-canvas {
-  background: linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%) fixed;
+  --qt-sky: linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%);
 }
 @media (prefers-color-scheme: dark) {
   html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors.bg-canvas {
-    background: linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%) fixed;
+    --qt-sky: linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%);
   }
 }
 .sb-scene {
@@ -2003,7 +2038,7 @@ html[data-design="strawberry"][data-theme="dark"] .gb-colors.bg-canvas {
 }
 .sb-night {
   display: none;
-  background: linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%) fixed;
+  background: linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%);
 }
 html[data-design="strawberry"][data-theme="dark"] .sb-night {
   display: block;
@@ -2068,20 +2103,20 @@ html[data-design="strawberry"] .gb-colors :is(main header p, .rp-card + p, main 
 }
 /* Pages without the moving scene (a finished practice, the admin) get the same sky and field, standing still. */
 html[data-design="strawberry"] .gb-colors.bg-canvas:not(:has(.sb-scene)) {
-  background:
-    url("/strawberry/field-day-4k.webp") 50% 100% / max(100vw, 1180px) auto no-repeat fixed,
-    linear-gradient(180deg, #6690c9 0%, #7fa2d4 18%, #9bb4dc 36%, #bcc2df 52%, #dccdd9 66%, #f2d3d1 78%, #fbdccb 88%) fixed;
+  --qt-sky:
+    url("/strawberry/field-day-4k.webp") 50% 100% / max(100vw, 1180px) auto no-repeat,
+    linear-gradient(180deg, #6690c9 0%, #7fa2d4 18%, #9bb4dc 36%, #bcc2df 52%, #dccdd9 66%, #f2d3d1 78%, #fbdccb 88%);
 }
 html[data-design="strawberry"][data-theme="dark"] .gb-colors.bg-canvas:not(:has(.sb-scene)) {
-  background:
-    url("/strawberry/field-night-4k.webp") 50% 100% / max(100vw, 1180px) auto no-repeat fixed,
-    linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%) fixed;
+  --qt-sky:
+    url("/strawberry/field-night-4k.webp") 50% 100% / max(100vw, 1180px) auto no-repeat,
+    linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%);
 }
 @media (prefers-color-scheme: dark) {
   html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors.bg-canvas:not(:has(.sb-scene)) {
-    background:
-      url("/strawberry/field-night-4k.webp") 50% 100% / max(100vw, 1180px) auto no-repeat fixed,
-      linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%) fixed;
+    --qt-sky:
+      url("/strawberry/field-night-4k.webp") 50% 100% / max(100vw, 1180px) auto no-repeat,
+      linear-gradient(180deg, #050818 0%, #0d0e2a 28%, #211842 50%, #462a5c 66%, #704070 76%);
   }
 }
 

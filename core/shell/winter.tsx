@@ -84,6 +84,21 @@ const AURORA_MOMENT = 3200;
  * busy and a lost graphics context can't blank the sky.
  */
 function paintAurora(cv: HTMLCanvasElement) {
+  let stop = startAurora(cv);
+  // A browser may throw a canvas's picture away when memory runs low or the graphics card resets (phones,
+  // after switching apps): then everything is set up and drawn again.
+  const again = () => {
+    stop?.();
+    stop = startAurora(cv);
+  };
+  cv.addEventListener("contextrestored", again);
+  return () => {
+    stop?.();
+    cv.removeEventListener("contextrestored", again);
+  };
+}
+
+function startAurora(cv: HTMLCanvasElement) {
   const out = cv.getContext("2d");
   if (!out) return;
   const work = document.createElement("canvas");

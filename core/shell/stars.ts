@@ -1,13 +1,17 @@
 /**
- * A night sky full of fine stars, drawn once on a canvas (and again when the window changes size). Used by
- * Winter and by Strawberry at night. Many tiny stars and very few bright ones make the sky look far away.
+ * A night sky full of fine stars, drawn once on a canvas (and again only when the canvas changes size: the
+ * scenes are as tall as the window with a phone's address bar hidden, so the bar sliding in and out while
+ * scrolling doesn't redraw it). Used by Winter and by Strawberry at night. Many tiny stars and very few bright ones make the sky look far away.
  * `band` says where the faint band of more stars lies, like the Milky Way: 1 in its middle, 0 outside.
  */
 export function paintStars(cv: HTMLCanvasElement, { reach, band }: { reach: number; band: (x: number, y: number) => number }) {
-  const draw = () => {
+  let size = "";
+  const draw = (force = false) => {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = cv.clientWidth || window.innerWidth;
+    const h = cv.clientHeight || window.innerHeight;
+    if (!force && size === `${w}x${h}x${dpr}`) return;
+    size = `${w}x${h}x${dpr}`;
     cv.width = Math.round(w * dpr);
     cv.height = Math.round(h * dpr);
     const g = cv.getContext("2d");
@@ -44,13 +48,18 @@ export function paintStars(cv: HTMLCanvasElement, { reach, band }: { reach: numb
   };
   draw();
   let t = 0;
-  const onResize = () => {
+  const later = () => {
     window.clearTimeout(t);
-    t = window.setTimeout(draw, 150);
+    t = window.setTimeout(() => draw(), 150);
   };
-  window.addEventListener("resize", onResize);
+  const ro = new ResizeObserver(later);
+  ro.observe(cv);
+  // A browser may throw a canvas's picture away when memory runs low (phones, after switching apps).
+  const again = () => draw(true);
+  cv.addEventListener("contextrestored", again);
   return () => {
-    window.removeEventListener("resize", onResize);
+    ro.disconnect();
+    cv.removeEventListener("contextrestored", again);
     window.clearTimeout(t);
   };
 }

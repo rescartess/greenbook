@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDesign } from "@/core/design/theme";
 
 /**
@@ -61,6 +61,9 @@ void main(){
 function Sky() {
   const stars = useRef<HTMLCanvasElement>(null);
   const earth = useRef<HTMLCanvasElement>(null);
+  // Bumped when the graphics card was reset (phones do this after switching apps): a new canvas is made and
+  // the Earth is set up again, instead of staying blank until the page is reloaded (found 19 Dec 2026).
+  const [earthGen, setEarthGen] = useState(0);
 
   // Night only: keep the page dark while Midnight is on (the switch is hidden in this design).
   useEffect(() => {
@@ -74,14 +77,18 @@ function Sky() {
     return () => mo.disconnect();
   }, []);
 
-  // The stars: drawn once (and again when the window changes size).
+  // The stars: drawn once, and again only when the canvas changes size (the scene is as tall as the window
+  // with a phone's address bar hidden, so the bar sliding in and out while scrolling doesn't redraw them).
   useEffect(() => {
     const cv = stars.current;
     if (!cv) return;
-    const draw = () => {
+    let size = "";
+    const draw = (force = false) => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const w = cv.clientWidth || window.innerWidth;
+      const h = cv.clientHeight || window.innerHeight;
+      if (!force && size === `${w}x${h}x${dpr}`) return;
+      size = `${w}x${h}x${dpr}`;
       cv.width = Math.round(w * dpr);
       cv.height = Math.round(h * dpr);
       const g = cv.getContext("2d");
@@ -116,13 +123,17 @@ function Sky() {
     };
     draw();
     let t = 0;
-    const onResize = () => {
+    const ro = new ResizeObserver(() => {
       window.clearTimeout(t);
-      t = window.setTimeout(draw, 150);
-    };
-    window.addEventListener("resize", onResize);
+      t = window.setTimeout(() => draw(), 150);
+    });
+    ro.observe(cv);
+    // A browser may throw a canvas's picture away when memory runs low (phones, after switching apps).
+    const again = () => draw(true);
+    cv.addEventListener("contextrestored", again);
     return () => {
-      window.removeEventListener("resize", onResize);
+      ro.disconnect();
+      cv.removeEventListener("contextrestored", again);
       window.clearTimeout(t);
     };
   }, []);
@@ -131,8 +142,16 @@ function Sky() {
   useEffect(() => {
     const cv = earth.current;
     if (!cv) return;
+    const lost = (e: Event) => e.preventDefault(); // asks the browser to give the context back
+    const restored = () => setEarthGen((n) => n + 1);
+    cv.addEventListener("webglcontextlost", lost);
+    cv.addEventListener("webglcontextrestored", restored);
+    const unlisten = () => {
+      cv.removeEventListener("webglcontextlost", lost);
+      cv.removeEventListener("webglcontextrestored", restored);
+    };
     const gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
-    if (!gl) return;
+    if (!gl) return unlisten;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
     let last = 0;
@@ -160,7 +179,7 @@ function Sky() {
       gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       for (const k of ["res", "R", "topY", "rot", "dpr", "drift", "landT", "lightsT", "cloudT"]) U[k] = gl.getUniformLocation(program, k);
     } catch {
-      return;
+      return unlisten;
     }
 
     // 8K city lights where the screen and graphics card allow it; lighter maps on phones.
@@ -226,7 +245,10 @@ function Sky() {
     };
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      if (document.hidden || now - last < 1000 / FPS) return;
+      // A few ms of slack: frames never arrive exactly on time, and without it a frame that came 0.1 ms
+      // early was skipped, so every so often the Earth waited one refresh longer and moved in a jerk.
+      // With it the Earth is drawn every 3rd refresh on a 60 Hz screen, every 6th on 120 Hz, every 7th on 144 Hz.
+      if (document.hidden || now - last < 1000 / FPS - 4) return;
       last = now;
       draw();
     };
@@ -237,14 +259,15 @@ function Sky() {
       gone = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
+      unlisten();
       // The context is left alone: React may start this effect again on the same canvas.
     };
-  }, []);
+  }, [earthGen]);
 
   return (
     <div aria-hidden="true" className="mn-scene pointer-events-none fixed inset-0 overflow-hidden">
       <canvas ref={stars} className="absolute inset-0 h-full w-full" />
-      <canvas ref={earth} className="mn-earth absolute inset-x-0 bottom-0 w-full" />
+      <canvas key={earthGen} ref={earth} className="mn-earth absolute inset-x-0 bottom-0 w-full" />
     </div>
   );
 }
