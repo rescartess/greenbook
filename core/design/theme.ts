@@ -88,29 +88,82 @@ export function useDesign(): { design: Design; setDesign: (d: Design) => void } 
 }
 
 /**
- * Switching designs turns the page like a book (owner request 30 Nov 2026: "a smooth animation,
- * almost like a page opening"): the browser takes a picture of the page, the new design is put in
- * place underneath, and the old picture swings away from its left edge (CSS: `data-page-turn` in
- * globals.css). Browsers without page transitions, and people who ask for less motion, get the new
- * design at once. While the page turns (under a second) the page doesn't take clicks.
+ * Switching designs plays one of three effects, in turn (owner request 19 Dec 2026: the gallery at
+ * animation-gallery-xi.vercel.app, "glass lens pulse", "blooming ink drift but gives the sensation of u getting into
+ * the black hole", "spiral vortex pull"; they replace the book page of 30 Nov 2026). Our own versions, made with the
+ * browser's page transitions: the browser keeps a picture of the old page, the new design is put in place under it,
+ * and CSS (globals.css, "Switching designs") moves, masks and shades the two pictures, with one extra glowing layer
+ * (`.qt-fx`). No screenshots are taken by us and no WebGL runs, so it costs nothing before or after the switch.
+ * The effect starts where the student pressed (the design chip). Browsers without page transitions, and people who
+ * ask for less motion, get the new design at once. While it plays (about a second) the page doesn't take clicks.
  */
+const EFFECTS = ["lens", "ink", "vortex"] as const;
+type Effect = (typeof EFFECTS)[number];
+
+/** Where the student last pressed, so the effect can start there. */
+let pressed: { x: number; y: number; at: number } | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      pressed = { x: e.clientX, y: e.clientY, at: performance.now() };
+    },
+    { capture: true, passive: true },
+  );
+}
+
+/** The next effect: lens, ink, vortex, lens, ... (remembered on the device). */
+function nextEffect(): Effect {
+  let turn = 0;
+  try {
+    turn = (Number(localStorage.getItem("qt-switch-turn")) || 0) % EFFECTS.length;
+    localStorage.setItem("qt-switch-turn", String(turn + 1));
+  } catch {
+    turn = Math.floor(Math.random() * EFFECTS.length);
+  }
+  return EFFECTS[turn];
+}
+
 function turnPage(change: (() => void) | null) {
   if (!change) return;
   const root = document.documentElement;
   const doc = document as Document & { startViewTransition?: (update: () => void) => { finished: Promise<void> } };
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (typeof doc.startViewTransition !== "function" || calm || root.hasAttribute("data-page-turn")) {
+  if (typeof doc.startViewTransition !== "function" || calm || root.hasAttribute("data-qt-fx")) {
     change();
     return;
   }
-  root.setAttribute("data-page-turn", "");
+  const effect = nextEffect();
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const near = pressed && performance.now() - pressed.at < 1500 ? pressed : null;
+  const x = near ? near.x : w / 2;
+  const y = near ? near.y : h / 2;
+  const reach = Math.ceil(Math.max(Math.hypot(x, y), Math.hypot(w - x, y), Math.hypot(x, h - y), Math.hypot(w - x, h - y)));
+  root.style.setProperty("--qt-fx-x", `${Math.round(x)}px`);
+  root.style.setProperty("--qt-fx-y", `${Math.round(y)}px`);
+  root.style.setProperty("--qt-fx-reach", `${reach}px`);
+  root.setAttribute("data-qt-fx", effect);
+  let layer: HTMLDivElement | null = null;
+  const done = () => {
+    layer?.remove();
+    root.removeAttribute("data-qt-fx");
+    for (const k of ["--qt-fx-x", "--qt-fx-y", "--qt-fx-reach"]) root.style.removeProperty(k);
+  };
   try {
     doc
-      .startViewTransition(change)
+      .startViewTransition(() => {
+        change();
+        // The glow of the effect lives in the new page (so it moves while the pictures move) and is gone at the end.
+        layer = document.createElement("div");
+        layer.className = `qt-fx qt-fx-${effect}`;
+        layer.setAttribute("aria-hidden", "true");
+        (document.querySelector(".gb-colors.min-h-dvh") ?? document.body).appendChild(layer);
+      })
       .finished.catch(() => {})
-      .finally(() => root.removeAttribute("data-page-turn"));
+      .finally(done);
   } catch {
-    root.removeAttribute("data-page-turn");
+    done();
     change();
   }
 }
