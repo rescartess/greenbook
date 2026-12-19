@@ -99,7 +99,12 @@ export function RankingScroller({ moving, className, children }: { moving: boole
       // Keyboard focus inside pauses it (a name being tabbed to must not slide away). A mouse click or
       // tap leaves focus on the name it hit; that must not freeze the drift for good (fixed 2 Dec 2026).
       const focused = document.activeElement;
-      const busy = now < restUntil || (el.contains(focused) && Boolean(focused?.matches(":focus-visible")));
+      // It also waits while a design switch plays: any movement on the page makes the browser draw the whole
+      // new design (with its glass) again on every frame of the switch (owner, 20 Dec 2026: "lagging soooo much").
+      const busy =
+        now < restUntil ||
+        (el.contains(focused) && Boolean(focused?.matches(":focus-visible"))) ||
+        document.documentElement.hasAttribute("data-qt-fx");
 
       if (!busy && max > 0) {
         if (phase === "hold" && now >= holdUntil) {

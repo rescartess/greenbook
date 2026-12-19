@@ -88,21 +88,22 @@ export function useDesign(): { design: Design; setDesign: (d: Design) => void } 
 }
 
 /**
- * Switching designs plays an effect chosen by the design being switched to (owner requests 20 Dec 2026, from the
- * gallery at animation-gallery-xi.vercel.app): Midnight gets the fall into a black hole (the gallery's "blooming ink
- * drift": the old page spins into a glowing black hole, the dark swallows the screen and Midnight blooms out of it),
- * every other design, Winter included, gets "glass lens pulse". (That night Winter had "electric arc surge" and
- * Midnight "hyperspace light warp" for a few minutes; in git history.) Our own versions, made with the browser's page
- * transitions: the browser keeps a picture of the old page, the new design is put in place under it, and CSS
- * (globals.css, "Switching designs") moves, masks and shades the two pictures, with one extra glowing layer
+ * Switching designs plays "glass lens pulse" from the gallery at animation-gallery-xi.vercel.app, for every design
+ * (owner, 20 Dec 2026: "strawberry and midnight animations are lagging soooooo much, maybe just use what blue is
+ * using for them as well"; Midnight's black hole and the effects tried before it are in git history). Our own
+ * version, made with the browser's page transitions: the browser keeps a picture of the old page, the new design is
+ * put in place under it, and CSS (globals.css, "Switching designs") opens it in a growing circle with a glass ring
  * (`.qt-fx`). No screenshots are taken by us and no WebGL runs, so it costs nothing before or after the switch. The
  * effect starts where the student pressed (the design chip). Browsers without page transitions, and people who ask
- * for less motion, get the new design at once. While it plays (about a second) the page doesn't take clicks.
+ * for less motion, get the new design at once. While it plays (under a second) the page doesn't take clicks, and
+ * everything that moves on the page waits (CSS animations, the leaderboard's drift, the scenes' first drawing):
+ * the browser draws the new design again on every frame anything on it moves, and with glass that is heavy.
  */
-type Effect = "lens" | "ink";
+type Effect = "lens";
 
 function effectFor(design: Design): Effect {
-  return design === "midnight" ? "ink" : "lens";
+  void design;
+  return "lens";
 }
 
 /** Where the student last pressed, so the effect can start there. */

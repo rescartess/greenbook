@@ -1321,8 +1321,7 @@ html[data-theme="dark"] .qt-disc {
 }
 
 /* ---------- Switching designs (core/design/theme.ts, owner requests 19 and 20 Dec 2026) ----------
-   One effect per design switched to, our own versions of the gallery's: Midnight a fall into a black hole, every
-   other design "glass lens pulse". Only while `data-qt-fx` is on <html>. The browser holds a picture of the old page
+   One effect for every design, our own version of the gallery's "glass lens pulse". Only while `data-qt-fx` is on <html>. The browser holds a picture of the old page
    (`old`) and the new design (`new`, live); here they are moved, faded and clipped, plus one glowing layer `.qt-fx`
    (its own picture, `qt-fx`, on top). Built to be light (owner, 20 Dec 2026: "kinda not smooth and look heavy"):
    only transform, opacity and brightness change from frame to frame, which the graphics chip does by itself; the
@@ -1368,7 +1367,7 @@ html[data-qt-fx]::view-transition-new(qt-fx) {
   transform: scale(0.001);
 }
 
-/* 1. Glass lens pulse (every design but Midnight): the new design opens in a growing circle from the press, inside
+/* Glass lens pulse: the new design opens in a growing circle from the press, inside
    a glass ring with a fainter ring behind it; the old page swells a little, the new one settles in with a flash of
    light. 0.95 s. The ring is drawn just inside the circle's edge (96% of its radius), and grows with the same timing
    as the clip, so it rides the edge. */
@@ -1406,41 +1405,15 @@ html[data-qt-fx="lens"]::view-transition-new(root) {
   100% { transform: scale(calc(var(--qt-fx-k) * 1.13 + 0.1)); opacity: 0; }
 }
 
-/* 2. Into the black hole (switching to Midnight; owner, 20 Dec 2026: "dont turn the page ... just black hole
-   immersion"): the page stays where it is while a black hole with a glowing ring opens at the press and grows,
-   slowly and then faster, until its dark covers the whole screen; in the dark the old page is gone, and Midnight
-   comes up out of it, settling from a little closer. 1.3 s. */
-html[data-qt-fx="ink"]::view-transition-group(root) { animation-duration: 1.3s; }
-html[data-qt-fx="ink"]::view-transition-old(root) {
-  z-index: 2;
-  animation: qt-ink-old 1.3s linear both;
-}
-html[data-qt-fx="ink"]::view-transition-new(root) {
-  z-index: 1;
-  animation: qt-ink-new 1.3s linear both;
-}
-@keyframes qt-ink-old {
-  0%, 54% { opacity: 1; }
-  55%, 100% { opacity: 0; }
-}
-@keyframes qt-ink-new {
-  0%, 54% { transform: scale(1.1); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
-  100% { transform: none; }
-}
-/* The hole: dark core to 44% of the circle, the glowing ring around it, a faint blue halo outside. Its core covers
-   the screen once the circle is grown by k x 2.4. */
-.qt-fx-ink::before {
-  background: radial-gradient(closest-side,
-    #000 0 42%, rgb(8 4 2) 44%,
-    rgb(255 196 110 / 0.95) 47%, rgb(255 130 50 / 0.6) 53%, rgb(255 110 40 / 0.22) 62%,
-    rgb(110 150 255 / 0.12) 78%, transparent 100%);
-  animation: qt-ink-hole 1.3s linear both;
-}
-@keyframes qt-ink-hole {
-  0% { transform: scale(0.04); opacity: 0; animation-timing-function: ease-out; }
-  6% { transform: scale(0.1); opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.35); }
-  54% { transform: scale(calc(var(--qt-fx-k) * 2.6 + 0.2)); opacity: 1; animation-timing-function: cubic-bezier(0.3, 0.6, 0.3, 1); }
-  100% { transform: scale(calc(var(--qt-fx-k) * 3.2 + 0.3)); opacity: 0; }
+/* While the switch plays, the glass panes of the new design are tinted without their blur, and everything that
+   moves on the page waits. The browser blurs every pane again on every frame anything on the screen moves, the
+   effect included: switching to Strawberry or Midnight drew 61 frames where switching to Blue drew about 114
+   (headless Chrome, 20 Dec 2026); without the blur, 89 and 91. The frosting comes back as the ring fades (under a
+   second). The effect's own layers are pseudo-elements, which these rules don't reach. */
+html[data-qt-fx] body * {
+  animation-play-state: paused !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
