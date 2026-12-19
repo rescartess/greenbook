@@ -1120,16 +1120,38 @@ html[data-theme="dark"] .qt-disc {
 .qt-disc[data-playing] .qt-disc-spin {
   animation-play-state: running;
 }
+/* The arm moves like a real one (19 Dec 2026). It turns about its base at (108, 12). At rest (-24deg) it sits
+   beside the record. Playing, it sets down on the outer groove (-3.5deg, needle about 44 from the centre) and
+   creeps to the last groove by the label (+14deg, about 24 from the centre) as the song goes on
+   (--qt-track, 0 to 1, set by MusicDisc twice a second). When the song starts again it swings back out.
+   Inside it, the sway: a hair to each side once per turn of the record (1.8 s, the record's own speed),
+   because a real record never sits exactly on centre and the arm follows the groove. */
 .qt-disc-arm {
   transform-origin: 108px 12px;
   transform: rotate(-24deg);
-  transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.3, 1);
+  transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 .qt-disc[data-playing] .qt-disc-arm {
-  transform: rotate(0deg);
+  transform: rotate(calc(-3.5deg + 17.5deg * var(--qt-track, 0)));
 }
 .qt-disc:hover:not([data-playing]) .qt-disc-arm {
   transform: rotate(-18deg);
+}
+.qt-disc-sway {
+  transform-origin: 108px 12px;
+  animation: qt-sway 0.9s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+.qt-disc[data-playing] .qt-disc-sway {
+  animation-play-state: running;
+}
+@keyframes qt-sway {
+  from {
+    transform: rotate(-0.9deg);
+  }
+  to {
+    transform: rotate(0.9deg);
+  }
 }
 /* Easy to spot: a ring pulses around the record while it isn't playing, and a caption says what a tap does. */
 .qt-disc-ring {
@@ -1205,6 +1227,7 @@ html[data-theme="dark"] .qt-disc {
 }
 @media (prefers-reduced-motion: reduce) {
   .qt-disc-spin,
+  .qt-disc-sway,
   .qt-eq i {
     animation: none;
   }

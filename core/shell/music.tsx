@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { DESIGNS_WITH_MUSIC, SONGS, type Song } from "@/core/config/music";
 import { useDesign } from "@/core/design/theme";
 
@@ -183,19 +183,43 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   return <MusicContext.Provider value={{ state, song, toggle }}>{children}</MusicContext.Provider>;
 }
 
+/** How far into the song we are, 0 to 1 (0 when nothing is loaded yet). */
+function songProgress() {
+  const a = (window as Unlocked).__qtAudio;
+  if (!a || !a.duration || !Number.isFinite(a.duration) || a.src.startsWith("data:")) return 0;
+  return Math.min(1, Math.max(0, a.currentTime / a.duration));
+}
+
 /**
- * The record in every page title's top-right corner. Tap to play or stop. It spins and the needle sits on
- * it while playing; when stopped or waiting it pulses so students see it can be pressed.
+ * The record in every page title's top-right corner. Tap to play or stop. It moves like a real record
+ * player (owner, 19 Dec 2026: "its the disc thats moving not the stick, make the stick moving"): the record
+ * turns in place; on play the arm swings over and sets down on the outer edge, then creeps toward the
+ * label as the song goes on (`--qt-track`, 0 to 1), swaying a hair once per turn of the record, as arms do
+ * on a record that sits a little off-centre; when the song starts again it swings back to the edge, and on
+ * stop it returns to its rest. When stopped or waiting the record pulses so students see it can be pressed.
  */
 export function MusicDisc() {
   const music = useContext(MusicContext);
+  const disc = useRef<HTMLButtonElement>(null);
+  const playing = music?.state === "playing";
+
+  // The arm follows the song: read where the song is twice a second and hand it to the CSS.
+  useEffect(() => {
+    const el = disc.current;
+    if (!el || !playing) return;
+    const follow = () => el.style.setProperty("--qt-track", songProgress().toFixed(4));
+    follow();
+    const timer = window.setInterval(follow, 500);
+    return () => window.clearInterval(timer);
+  }, [playing]);
+
   if (!music) return null;
   const { state, song, toggle } = music;
-  const playing = state === "playing";
   const caption = !song ? "" : playing ? song.title : state === "waiting" ? "Tap to play" : "Play music";
   return (
     <div className="qt-music" data-for={DESIGNS_WITH_MUSIC.join(" ")}>
       <button
+        ref={disc}
         type="button"
         onClick={toggle}
         disabled={!song}
@@ -221,11 +245,13 @@ export function MusicDisc() {
             <path d="M50 50 L22 13 A48 48 0 0 1 38 4 Z" fill="#fff" opacity="0.07" />
             <path d="M50 50 L78 87 A48 48 0 0 1 62 96 Z" fill="#fff" opacity="0.07" />
             <circle cx="50" cy="50" r="47.6" fill="none" stroke="#fff" strokeOpacity="0.12" strokeWidth="0.8" />
+            <circle cx="108" cy="12" r="6.5" fill="var(--qt-arm-base)" />
             <g className="qt-disc-arm">
-              <circle cx="108" cy="12" r="6.5" fill="var(--qt-arm-base)" />
-              <circle cx="108" cy="12" r="2.6" fill="var(--qt-arm)" />
-              <path d="M108 12 L104 58 L86 74" fill="none" stroke="var(--qt-arm)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-              <rect x="79" y="70" width="10" height="6" rx="1.5" transform="rotate(-40 84 73)" fill="var(--qt-arm)" />
+              <g className="qt-disc-sway">
+                <path d="M108 12 L104 58 L86 74" fill="none" stroke="var(--qt-arm)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                <rect x="79" y="70" width="10" height="6" rx="1.5" transform="rotate(-40 84 73)" fill="var(--qt-arm)" />
+                <circle cx="108" cy="12" r="2.6" fill="var(--qt-arm)" />
+              </g>
             </g>
           </svg>
         </span>
