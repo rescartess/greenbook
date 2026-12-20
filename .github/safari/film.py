@@ -31,25 +31,29 @@ def save():
 info["macos"] = sh("sw_vers")
 info["safari"] = sh('/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" /Applications/Safari.app/Contents/Info.plist')
 info["display"] = sh("system_profiler SPDisplaysDataType | grep -i -E 'resolution|chipset|metal|vendor|displays|type'")
-info["ffmpeg"] = sh("which ffmpeg")
-info["reduceMotion"] = sh("defaults read com.apple.universalaccess reduceMotion")
+FFMPEG = os.environ.get("FFMPEG", "")
+info["ffmpeg"] = FFMPEG if FFMPEG and os.path.exists(FFMPEG) else sh("which ffmpeg")
+info["reduceMotion_before"] = sh("defaults read com.apple.universalaccess reduceMotion")
+info["reduceMotion_write"] = sh("defaults write com.apple.universalaccess reduceMotion -bool false; defaults write com.apple.Accessibility ReduceMotionEnabled -bool false; defaults read com.apple.universalaccess reduceMotion")
 print(json.dumps(info, indent=1)); save()
 
 # ---- which way of filming the screen works here ----
-shot = sh(f"screencapture -x {OUT}/screen-test.png; ls -la {OUT}/screen-test.png")
-info["screenshot_test"] = shot
-p = subprocess.Popen(["screencapture", "-x", "-v", "-V", "2", f"{OUT}/video-test.mov"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-try:
-    o, _ = p.communicate(timeout=25)
-    info["video_test_out"] = o.decode(errors="replace")[:400]
-except subprocess.TimeoutExpired:
-    p.kill(); info["video_test_out"] = "timeout"
-info["video_test"] = sh(f"ls -la {OUT}/video-test.mov")
-VIDEO = os.path.exists(f"{OUT}/video-test.mov") and os.path.getsize(f"{OUT}/video-test.mov") > 20000
-FF = bool(info["ffmpeg"]) and not info["ffmpeg"].startswith("ERR") and "/" in info["ffmpeg"]
+info["screenshot_test"] = sh(f"screencapture -x {OUT}/screen-test.png; ls -la {OUT}/screen-test.png")
+FF = info["ffmpeg"] if info["ffmpeg"] and "/" in info["ffmpeg"] and not info["ffmpeg"].startswith("ERR") else ""
+SCREEN, RATE = "", "60"
 if FF:
-    info["ff_devices"] = sh('ffmpeg -hide_banner -f avfoundation -list_devices true -i "" 2>&1 | tail -12')
-info["film_with"] = "screencapture -v" if VIDEO else ("ffmpeg" if FF else "screenshots")
+    info["ff_devices"] = sh(f'"{FF}" -hide_banner -f avfoundation -list_devices true -i "" 2>&1 | tail -14')
+    for line in info["ff_devices"].splitlines():
+        if "Capture screen 0" in line:
+            SCREEN = line.split("Capture screen 0")[0].rstrip().rstrip("]").split("[")[-1]
+    for rate in ("60", "30"):
+        if not SCREEN: break
+        info[f"ff_test_{rate}"] = sh(f'"{FF}" -v error -y -f avfoundation -framerate {rate} -capture_cursor 1 -i "{SCREEN}:none" -t 2 -c:v libx264 -preset ultrafast -crf 24 -pix_fmt yuv420p {OUT}/video-test.mp4 2>&1 | tail -5; ls -la {OUT}/video-test.mp4', timeout=40)
+        if os.path.exists(f"{OUT}/video-test.mp4") and os.path.getsize(f"{OUT}/video-test.mp4") > 20000:
+            RATE = rate; break
+        SCREEN = SCREEN if rate == "60" else ""
+VIDEO = bool(FF and SCREEN and os.path.exists(f"{OUT}/video-test.mp4") and os.path.getsize(f"{OUT}/video-test.mp4") > 20000)
+info["film_with"] = f"ffmpeg screen {SCREEN} at {RATE}" if VIDEO else "screenshots"
 print("film with:", info["film_with"]); save()
 
 class Film:
@@ -57,13 +61,7 @@ class Film:
         self.name, self.seconds, self.proc, self.thread, self.stop = name, seconds, None, None, False
     def start(self):
         if VIDEO:
-            self.proc = subprocess.Popen(["screencapture", "-x", "-v", "-V", str(self.seconds), f"{OUT}/{self.name}.mov"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        elif FF:
-            idx = "1"
-            for line in info.get("ff_devices", "").splitlines():
-                if "Capture screen 0" in line and "[" in line:
-                    idx = line.split("]")[-2].split("[")[-1] if line.count("[") >= 2 else "1"
-            self.proc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "avfoundation", "-framerate", "30", "-capture_cursor", "1", "-i", f"{idx}:none", "-t", str(self.seconds), "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p", f"{OUT}/{self.name}.mp4"], stdin=subprocess.DEVNULL)
+            self.proc = subprocess.Popen([FF, "-v", "error", "-y", "-f", "avfoundation", "-framerate", RATE, "-capture_cursor", "1", "-i", f"{SCREEN}:none", "-t", str(self.seconds), "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p", f"{OUT}/raw_{self.name}.mp4"], stdin=subprocess.DEVNULL)
         else:
             os.makedirs(f"{OUT}/{self.name}", exist_ok=True)
             def loop():
@@ -108,6 +106,7 @@ def switch(name, label, variant):
           arguments[0].scrollIntoView({block: 'center'});
           const root = document.documentElement;
           if (arguments[1]) root.setAttribute('data-qt-variant', arguments[1]); else root.removeAttribute('data-qt-variant');
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) root.setAttribute('data-qt-force', '');
           window.__log = []; window.__t0 = performance.now();
           window.__mo && window.__mo.disconnect();
           window.__mo = new MutationObserver(() => window.__log.push([Math.round(performance.now() - window.__t0), root.getAttribute('data-qt-fx'), ['data-qt-bare','data-qt-light','data-qt-hole','data-qt-clear'].filter(a => root.hasAttribute(a)).join('+'), root.dataset.design || 'default']));
@@ -153,4 +152,14 @@ finally:
     try: call("DELETE", P)
     except Exception as e: print("close", e)
     drv.terminate()
-print(sh(f"ls -la {OUT}"))
+if VIDEO:
+    for c in info["clips"]:
+        raw = f"{OUT}/raw_{c['name']}.mp4"
+        if os.path.exists(raw):
+            sh(f'"{FF}" -v error -y -i {raw} -vf scale=1280:-2 -c:v libx264 -preset medium -crf 27 -pix_fmt yuv420p {OUT}/{c["name"]}.mp4', timeout=120)
+            os.remove(raw)
+else:
+    sh(f"sips -Z 1100 -s formatOptions 55 {OUT}/*/*.jpg", timeout=300)
+for junk in ("video-test.mp4", "video-test.mov"):
+    if os.path.exists(f"{OUT}/{junk}"): os.remove(f"{OUT}/{junk}")
+print(sh(f"ls -la {OUT}; du -sh {OUT}"))

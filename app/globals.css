@@ -1515,11 +1515,11 @@ html[data-qt-fx] .wn-aurora {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-qt-fx]::view-transition-old(root),
-  html[data-qt-fx]::view-transition-new(root) {
+  html[data-qt-fx]:not([data-qt-force])::view-transition-old(root),
+  html[data-qt-fx]:not([data-qt-force])::view-transition-new(root) {
     animation: none;
   }
-  .qt-fx { display: none; }
+  html:not([data-qt-force]) .qt-fx { display: none; }
 }
 
 /* ------------------------------------------------------------------------------------------------

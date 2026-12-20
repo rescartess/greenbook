@@ -5,6 +5,9 @@ on:
   push:
     branches: [safari-test]
 
+permissions:
+  contents: write
+
 jobs:
   safari:
     strategy:
@@ -12,7 +15,7 @@ jobs:
       matrix:
         os: [macos-26, macos-15]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,6 +23,20 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Get a screen recorder
+        run: |
+          mkdir -p "$RUNNER_TEMP/ff" && cd "$RUNNER_TEMP/ff"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund ffmpeg-static > /dev/null 2>&1 || true
+          FF="$RUNNER_TEMP/ff/node_modules/ffmpeg-static/ffmpeg"
+          if [ ! -x "$FF" ] || ! "$FF" -hide_banner -devices 2>/dev/null | grep -q avfoundation; then
+            echo "no usable ffmpeg from npm, trying Homebrew"
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg > /dev/null 2>&1 || true
+            FF="$(command -v ffmpeg || true)"
+          fi
+          echo "FFMPEG=$FF" >> "$GITHUB_ENV"
+          echo "recorder: $FF"
+          [ -n "$FF" ] && "$FF" -hide_banner -version | head -1 || true
       - name: Start the site with sample data
         run: |
           NEXT_PUBLIC_SUPABASE_URL=off npx next dev -p 3123 > dev.log 2>&1 &
@@ -30,12 +47,17 @@ jobs:
           tail -5 dev.log
       - name: Film the design switches in Safari
         run: python3 .github/safari/film.py
-      - name: Keep the films
+      - name: Keep the films on a throwaway branch
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: safari-${{ matrix.os }}
-          path: |
-            out/
-            dev.log
-          retention-days: 3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          printf '{"git":{"deploymentEnabled":false}}\n' > vercel.json
+          git init -q -b results
+          git config user.name GreenBook
+          git config user.email greenbook@localhost
+          git add -A
+          git commit -q -m "Safari films (${{ matrix.os }})"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" results:safari-out-${{ matrix.os }}
+          du -sh .

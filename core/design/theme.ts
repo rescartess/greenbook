@@ -164,7 +164,8 @@ function turnPage(change: (() => void) | null, effect: Effect, design: Design) {
   if (!change) return;
   const root = document.documentElement;
   const doc = document as Document & { startViewTransition?: (update: () => void | Promise<void>) => { finished: Promise<void>; ready: Promise<void> } };
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // TEST BRANCH ONLY: GitHub's Macs have "Reduce motion" on; `data-qt-force` plays the effect anyway.
+  const calm = !root.hasAttribute("data-qt-force") && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (typeof doc.startViewTransition !== "function" || calm || preparing || root.hasAttribute("data-qt-fx")) {
     change();
     return;
