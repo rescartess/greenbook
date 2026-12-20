@@ -1,5 +1,7 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { SUBJECTS, type SubjectSlug } from "@/core/config/subjects";
+import { cn } from "@/core/design/ui";
 import { Card, PageTitle } from "@/core/shell";
 import { getCurrentUser } from "@/features/auth";
 import { BioEditor, ColorSettings, getLook } from "@/features/profile";
@@ -13,7 +15,11 @@ import { RoastCard } from "./RoastCard";
 const SCALE_MIN = 200;
 const SCALE_MAX = 800;
 
-/** The dashboard frame shows at once; the student's own numbers stream in. */
+/**
+ * The dashboard frame shows at once and each part arrives when its own numbers are ready (21 Dec 2026, owner:
+ * "make the page even smoother and less heavy and faster"): the banner, the leaderboard, the roast and the look
+ * card no longer wait for each other. Every waiting box has the size of what comes, so nothing jumps.
+ */
 export function DashboardPage({ subject }: { subject: SubjectSlug }) {
   return (
     <>
@@ -21,48 +27,114 @@ export function DashboardPage({ subject }: { subject: SubjectSlug }) {
         title="Dashboard"
         subtitle={SUBJECTS[subject].name}
       />
-      <Suspense fallback={<DashboardLoading />}>
-        <DashboardContent subject={subject} />
+      <Suspense fallback={null}>
+        <FirstTimeNote subject={subject} />
       </Suspense>
+      <DashboardGrid
+        top={
+          <Suspense fallback={<BannerLoading />}>
+            <BannerPart subject={subject} />
+          </Suspense>
+        }
+        ranking={
+          <Suspense fallback={<LoadingBox className="h-[332px]" />}>
+            <RankingPart subject={subject} />
+          </Suspense>
+        }
+        roast={
+          <Suspense fallback={<LoadingBox className="h-[167px] sm:h-[147px] lg:h-auto" />}>
+            <RoastPart />
+          </Suspense>
+        }
+        design={
+          <Suspense fallback={<LoadingBox className="h-[587px] sm:h-[509px] md:h-[423px] lg:col-span-2 lg:h-[377px] xl:h-[358px] 2xl:h-[268px]" />}>
+            <LookPart />
+          </Suspense>
+        }
+      />
     </>
   );
 }
 
-function DashboardLoading() {
+/** An empty box the size of what is coming; it shimmers while it waits (globals.css, "Opening a page"). */
+function LoadingBox({ className }: { className?: string }) {
+  return <div aria-busy="true" className={cn("rp-card rounded-[var(--fp-r-card)] border border-hairline bg-paper", className)} />;
+}
+
+function BannerLoading() {
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.7fr_1fr]" aria-busy="true">
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="h-[248px] rp-card rounded-[var(--fp-r-card)] border border-hairline bg-paper" />
-      ))}
+    <div className="grid gap-4 lg:col-span-2" aria-busy="true">
+      <div className="h-[490px] rounded-[14px] bg-paper lg:h-[422px] xl:h-[259px]" />
+      <div className="h-[127px] rounded-[14px] bg-paper xl:h-[84px]" />
     </div>
   );
 }
 
-async function DashboardContent({ subject }: { subject: SubjectSlug }) {
-  const [data, look, user, banner, board] = await Promise.all([getDashboard(subject), getLook(), getCurrentUser(), getBanner(subject), getLeaderboard(subject)]);
+async function FirstTimeNote({ subject }: { subject: SubjectSlug }) {
+  const data = await getDashboard(subject);
+  return data.firstTime ? <FirstTime /> : null;
+}
+
+function FirstTime() {
   return (
-    <DashboardView
-      subject={subject}
-      data={data}
-      roast={pickRoast()}
-      ranking={<RankingCard board={board} subject={subject} />}
-      top={
-        <ProfileBanner
-          subjectLabel={SUBJECTS[subject].label}
-          name={user.name}
-          initials={user.initials}
-          avatarUrl={look.avatarUrl}
-          banner={banner}
-          score={data.score}
-          bio={<BioEditor initial={banner.bio} />}
-          profileHref={`/${subject}/profile`}
-        />
-      }
-      design={<ColorSettings initial={look.colors} compact />}
+    <p className="-mt-3 mb-6 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+      Start with a full test or a short topic set. Your score, accuracy and mistakes will show up here as you go.
+    </p>
+  );
+}
+
+async function BannerPart({ subject }: { subject: SubjectSlug }) {
+  const [data, look, user, banner] = await Promise.all([getDashboard(subject), getLook(), getCurrentUser(), getBanner(subject)]);
+  return (
+    <ProfileBanner
+      subjectLabel={SUBJECTS[subject].label}
+      name={user.name}
+      initials={user.initials}
+      avatarUrl={look.avatarUrl}
+      banner={banner}
+      score={data.score}
+      bio={<BioEditor initial={banner.bio} />}
+      profileHref={`/${subject}/profile`}
     />
   );
 }
 
+async function RankingPart({ subject }: { subject: SubjectSlug }) {
+  return <RankingCard board={await getLeaderboard(subject)} subject={subject} />;
+}
+
+/** A new line on every load, so it is picked when the page is asked for, never when the site is built. */
+async function RoastPart() {
+  await connection();
+  return <RoastCard first={pickRoast()} />;
+}
+
+async function LookPart() {
+  const look = await getLook();
+  return <LookCard>{<ColorSettings initial={look.colors} compact />}</LookCard>;
+}
+
+function LookCard({ children }: { children: React.ReactNode }) {
+  return (
+    <Card className="lg:col-span-2">
+      <h2 className="text-[17px] font-bold">Your look</h2>
+      {children}
+    </Card>
+  );
+}
+
+function DashboardGrid({ top, ranking, roast, design }: { top: React.ReactNode; ranking: React.ReactNode; roast: React.ReactNode; design: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.7fr_1fr]">
+      {top}
+      {ranking}
+      {roast}
+      {design}
+    </div>
+  );
+}
+
+/** The whole dashboard from ready-made pieces: the local previews (/dev/dashboard) use it. */
 export function DashboardView({
   data,
   roast,
@@ -78,28 +150,15 @@ export function DashboardView({
   ranking?: React.ReactNode;
   design?: React.ReactNode;
 }) {
-  const measured = data.domains.filter((d) => d.accuracy !== null).map((d) => d.accuracy!);
-  const firstTime = !data.resume && !data.score && measured.length === 0;
   return (
     <>
-      {firstTime ? (
-        <p className="-mt-3 mb-6 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          Start with a full test or a short topic set. Your score, accuracy and mistakes will show up here as you go.
-        </p>
-      ) : null}
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.7fr_1fr]">
-        {top ?? (data.score ? <ScoreCard score={data.score} className="lg:col-span-2" /> : null)}
-        {ranking}
-        <RoastCard first={roast} className={ranking ? undefined : "lg:col-span-2"} />
-
-        {design ? (
-          <Card className="lg:col-span-2">
-            <h2 className="text-[17px] font-bold">Your look</h2>
-            {design}
-          </Card>
-        ) : null}
-      </div>
+      {data.firstTime ? <FirstTime /> : null}
+      <DashboardGrid
+        top={top ?? (data.score ? <ScoreCard score={data.score} className="lg:col-span-2" /> : null)}
+        ranking={ranking}
+        roast={<RoastCard first={roast} className={ranking ? undefined : "lg:col-span-2"} />}
+        design={design ? <LookCard>{design}</LookCard> : null}
+      />
     </>
   );
 }

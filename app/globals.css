@@ -2475,6 +2475,39 @@ html[data-design="strawberry"] .gb-colors main nav[aria-label].border {
   }
   html[data-design="strawberry"]:not([data-theme="light"]) .gb-colors .qt-tabbar.qt-tabbar:not(.qt-ember) { background-color: rgb(24 10 35); }
 }
+/* ---------- Weak computers: the same tinted glass without the blur (21 Dec 2026, owner: "publish all 7") ----------
+   The before-paint script (THEME_SCRIPT, core/layout/ThemeToggle.tsx) puts `data-qt-lite` on <html> when the
+   computer has 4 processor threads or fewer, 4 GB of memory or less (where the browser tells), or its owner asked
+   the system for less transparency. Those get what phones get above: tint, rim and corners, no blur. The side menu
+   is on screen here (phones have none), so it gets a deeper tint too. Keep this block and the phone block alike.
+   To try it on any computer: localStorage.glass = "plain" (and "full" to never get it), then reload. */
+html[data-qt-lite]:is([data-design="midnight"], [data-design="winter"], [data-design="strawberry"]) .gb-colors :is(.rp-card, main section.bg-paper, aside[data-side-menu], .qt-tabbar, header.bg-paper, header.border-b.bg-paper, dialog.bg-paper, main nav[aria-label].border):not(.qt-ember) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-qt-lite][data-design="midnight"] .gb-colors :is(.rp-card, main section.bg-paper, .qt-tabbar):not(.qt-ember) { background-color: rgb(14 22 46 / 0.88); }
+html[data-qt-lite][data-design="winter"] .gb-colors :is(.rp-card, main section.bg-paper, .qt-tabbar):not(.qt-ember) { background-color: rgb(4 22 33 / 0.88); }
+html[data-qt-lite][data-design="strawberry"] .gb-colors :is(.rp-card, main section.bg-paper, .qt-tabbar):not(.qt-ember) { background-color: rgb(255 244 249 / 0.9); }
+html[data-qt-lite][data-design="strawberry"][data-theme="dark"] .gb-colors :is(.rp-card, main section.bg-paper, .qt-tabbar):not(.qt-ember) { background-color: rgb(26 11 38 / 0.88); }
+html[data-qt-lite][data-design="midnight"] .gb-colors aside[data-side-menu] { background-color: rgb(9 14 30 / 0.9); }
+html[data-qt-lite][data-design="winter"] .gb-colors aside[data-side-menu] { background-color: rgb(3 16 25 / 0.9); }
+html[data-qt-lite][data-design="strawberry"] .gb-colors aside[data-side-menu] { background-color: rgb(255 244 249 / 0.92); }
+html[data-qt-lite][data-design="strawberry"][data-theme="dark"] .gb-colors aside[data-side-menu] { background-color: rgb(22 9 33 / 0.9); }
+html[data-qt-lite][data-design="strawberry"] .gb-colors :is(header.bg-paper, header.border-b.bg-paper) { background-color: rgb(255 244 249 / 0.92); }
+html[data-qt-lite]:is([data-design="midnight"], [data-design="winter"]) .gb-colors :is(header.bg-paper, header.border-b.bg-paper),
+html[data-qt-lite][data-design="strawberry"][data-theme="dark"] .gb-colors :is(header.bg-paper, header.border-b.bg-paper) { background-color: rgb(6 14 26 / 0.92); }
+html[data-qt-lite]:is([data-design="midnight"], [data-design="winter"], [data-design="strawberry"]) .gb-colors dialog.bg-paper { background-color: var(--gb-paper); }
+html[data-qt-lite][data-design="midnight"] .gb-colors .qt-tabbar.qt-tabbar:not(.qt-ember) { background-color: rgb(12 19 40); }
+html[data-qt-lite][data-design="winter"] .gb-colors .qt-tabbar.qt-tabbar:not(.qt-ember) { background-color: rgb(4 20 30); }
+html[data-qt-lite][data-design="strawberry"] .gb-colors .qt-tabbar.qt-tabbar:not(.qt-ember) { background-color: rgb(255 244 249); }
+html[data-qt-lite][data-design="strawberry"][data-theme="dark"] .gb-colors .qt-tabbar.qt-tabbar:not(.qt-ember) { background-color: rgb(24 10 35); }
+@media (prefers-color-scheme: dark) {
+  html[data-qt-lite][data-design="strawberry"]:not([data-theme="light"]) .gb-colors :is(.rp-card, main section.bg-paper, .qt-tabbar):not(.qt-ember) { background-color: rgb(26 11 38 / 0.88); }
+  html[data-qt-lite][data-design="strawberry"]:not([data-theme="light"]) .gb-colors aside[data-side-menu] { background-color: rgb(22 9 33 / 0.9); }
+  html[data-qt-lite][data-design="strawberry"]:not([data-theme="light"]) .gb-colors :is(header.bg-paper, header.border-b.bg-paper) { background-color: rgb(6 14 26 / 0.92); }
+  html[data-qt-lite][data-design="strawberry"]:not([data-theme="light"]) .gb-colors .qt-tabbar.qt-tabbar:not(.qt-ember) { background-color: rgb(24 10 35); }
+}
+
 html[data-design="strawberry"] .gb-colors main :is(a, button).bg-paper:not(.rp-card):hover {
   filter: brightness(1.06);
 }
@@ -2518,8 +2551,24 @@ html[data-design="strawberry"] .gb-colors main section > span.bg-canvas {
 .gb-colors main :is(.rp-card, section):not(:empty):nth-child(4) { animation-delay: 0.15s; }
 .gb-colors main :is(.rp-card, section):not(:empty):nth-child(5) { animation-delay: 0.2s; }
 .gb-colors main :is(.rp-card, section):not(:empty):nth-child(n + 6) { animation-delay: 0.24s; }
-@keyframes qt-card-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes qt-card-in { from { opacity: 0; transform: translateY(var(--qt-rise, 8px)); } }
 @media (prefers-reduced-motion: reduce) {
   .qt-nav-progress, .qt-nav-progress-done, .qt-page, .gb-colors main :is(.rp-card, section),
   .gb-colors main :is(.rp-card, .bg-paper):empty::after { animation: none; }
+}
+/* 5. The glass designs open a page with one soft fade (21 Dec 2026). The page itself no longer fades or rises:
+   while a box with glass panes inside it is see-through, the browser cannot blur what lies behind those panes,
+   so the sky showed sharp through every card for the length of the fade and snapped to frosted at the end
+   (seen in Chrome with the fade frozen halfway). Each pane now fades by its own opacity, all together and
+   without moving, so the frost comes in with the pane and each pane is blurred for 0.3 s instead of up to 0.66 s.
+   The animations keep their names and only change their numbers: a new name would start them again on every
+   card the moment a student switches between a glass design and a flat one. */
+@media (prefers-reduced-motion: no-preference) {
+  html:is([data-design="midnight"], [data-design="winter"], [data-design="strawberry"]) .qt-page { animation-duration: 1ms; }
+  html:is([data-design="midnight"], [data-design="winter"], [data-design="strawberry"]) .gb-colors main :is(.rp-card, section):not(:empty) {
+    --qt-rise: 0px;
+    animation-duration: 0.3s;
+    animation-timing-function: ease-out;
+    animation-delay: 0s;
+  }
 }

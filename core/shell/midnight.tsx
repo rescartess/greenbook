@@ -185,7 +185,10 @@ function Sky() {
       return unlisten;
     }
 
-    // 8K city lights where the screen and graphics card allow it; lighter maps on phones.
+    // 8K city lights where the screen and graphics card allow it; lighter maps on phones. WebP since 21 Dec 2026:
+    // the same grey maps at a little over half the download (1.56 MB became 0.86 MB on a wide screen); a picture
+    // of the Earth drawn from them matches the JPEG one to 54 dB. The .jpg files stay in public/midnight/ for
+    // pages that were opened before that day; they can be deleted later.
     const wide = window.innerWidth >= 900;
     const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
     const lightsSize = wide && maxTex >= 8192 ? "8k" : "4k";
@@ -218,11 +221,14 @@ function Sky() {
       };
       img.src = src;
     };
-    texture(0, `/midnight/land-${landSize}.jpg`, gl.CLAMP_TO_EDGE);
-    texture(1, `/midnight/lights-${lightsSize}.jpg`, gl.CLAMP_TO_EDGE);
-    texture(2, "/midnight/clouds.jpg", gl.REPEAT);
+    texture(0, `/midnight/land-${landSize}.webp`, gl.CLAMP_TO_EDGE);
+    texture(1, `/midnight/lights-${lightsSize}.webp`, gl.CLAMP_TO_EDGE);
+    texture(2, "/midnight/clouds.webp", gl.REPEAT);
 
-    const dpr = () => Math.min(wide ? 1.75 : 1.5, window.devicePixelRatio || 1);
+    // Sharpness of the Earth. Wide screens: 1.25 picture pixels per screen pixel since 21 Dec 2026 (1.75 before),
+    // about half as many pixels to fill 30 times a second; side by side on a 2x screen the city lights look the
+    // same at normal size (/home/claude/shots/earth_compare.png, outside the repo). Phones stay at up to 1.5.
+    const dpr = () => Math.min(wide ? 1.25 : 1.5, window.devicePixelRatio || 1);
     const fit = () => {
       cv.width = Math.round(cv.clientWidth * dpr());
       cv.height = Math.round(cv.clientHeight * dpr());

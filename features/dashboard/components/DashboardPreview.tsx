@@ -8,27 +8,8 @@ import { DashboardView } from "./DashboardPage";
 import { RankingCard } from "./RankingCard";
 
 const SAMPLE: DashboardData = {
-  resume: { title: "Boundaries", detail: "0 of 20 checked", progress: 0, done: 0, total: 20, href: "#" },
-  score: {
-    value: 230,
-    first: 220,
-    changeSinceFirst: 10,
-    trend: [220, 230],
-    latest: "Practice test 1, November 26",
-    estimated: true,
-    detail: "",
-  },
-  domains: [
-    { name: "Information and Ideas", accuracy: 9, answered: 22 },
-    { name: "Craft and Structure", accuracy: 11, answered: 18 },
-    { name: "Expression of Ideas", accuracy: 0, answered: 9 },
-    { name: "Standard English Conventions", accuracy: 14, answered: 21 },
-  ],
-  mistakeCount: 65,
-  next: [
-    { title: "Practice Expression of Ideas", detail: "Your weakest area right now, 0% correct", href: "#", primary: true },
-    { title: "Review mistakes", detail: "65 questions waiting", href: "#" },
-  ],
+  score: { value: 230, first: 220, changeSinceFirst: 10, latest: "Practice test 1, November 26", estimated: true },
+  firstTime: false,
 };
 
 const SAMPLE_BOARD = {

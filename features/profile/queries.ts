@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { cache } from "react";
 import { AUTH_ENABLED } from "@/core/config/supabase";
 import { createDbClient } from "@/core/db/server";
 import { avatarUrl } from "@/core/shell";
@@ -78,7 +79,7 @@ export async function getProfile(): Promise<Profile> {
 export type Look = { colors: { main: string | null; background: string | null }; avatarUrl: string | null };
 
 /** The signed-in student's colors and photo, for the menu and every page around the exam. */
-export async function getLook(): Promise<Look> {
+export const getLook = cache(async (): Promise<Look> => {
   const none: Look = { colors: { main: null, background: null }, avatarUrl: null };
   if (!AUTH_ENABLED) return none;
   const supabase = await createDbClient();
@@ -87,4 +88,4 @@ export async function getLook(): Promise<Look> {
   if (!userId) return none;
   const { data } = await supabase.from("profiles").select("accent_color, background_color, avatar_path").eq("id", userId).maybeSingle();
   return { colors: { main: data?.accent_color ?? null, background: data?.background_color ?? null }, avatarUrl: avatarUrl(data?.avatar_path) };
-}
+});

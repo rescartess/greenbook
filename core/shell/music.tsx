@@ -80,7 +80,10 @@ function createPlayer(onState: (s: State) => void, onEnded: () => void) {
     if (!audio) {
       audio = sharedAudio();
       audio.volume = 0.45;
-      audio.preload = "auto";
+      // Nothing is downloaded until the song really plays (21 Dec 2026). With "auto" the whole song (1 to 2 MB)
+      // came down on every visit, also for students whose browser was still waiting for a first click and who
+      // never gave one. play() fetches what it needs by itself the moment the browser lets it start.
+      audio.preload = "none";
       audio.onended = onEnded;
     }
     audio.loop = count === 1;

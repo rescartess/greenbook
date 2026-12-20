@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { AUTH_ENABLED, HOME_AFTER_LOGIN, PAUSED_CODE, PAUSED_PATH } from "@/core/config/supabase";
 import { createDbClient } from "@/core/db/server";
@@ -17,8 +18,9 @@ function initialsOf(name: string): string {
  * The signed-in student, checked against Supabase on the server.
  * Sends signed-out visitors to /login. Must be called inside a <Suspense> boundary.
  * Until Supabase is connected it returns a sample student.
+ * Asked once per page: the side menu and the page share the answer (React cache, one request only).
  */
-export async function getCurrentUser(): Promise<CurrentUser> {
+export const getCurrentUser = cache(async (): Promise<CurrentUser> => {
   if (!AUTH_ENABLED) return SAMPLE_USER;
 
   const supabase = await createDbClient();
@@ -37,7 +39,7 @@ export async function getCurrentUser(): Promise<CurrentUser> {
   const email = typeof data?.claims?.email === "string" ? data.claims.email : "";
   const name = profile?.display_name || email.split("@")[0] || "Student";
   return { id: userId, name, initials: initialsOf(name), role: profile?.role === "admin" ? "admin" : "student" };
-}
+});
 
 /**
  * For admin pages: the signed-in admin, or a plain "not found" page for everyone else,
