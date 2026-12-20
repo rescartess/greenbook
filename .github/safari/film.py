@@ -1,0 +1,156 @@
+# TEST BRANCH ONLY. Films the design switch in a real Safari on a GitHub Mac, once for each way of showing
+# Strawberry and Winter (data-qt-variant), so the frames can be looked at afterwards.
+import json, os, subprocess, sys, threading, time, urllib.request, urllib.error
+
+OUT = "out"
+os.makedirs(OUT, exist_ok=True)
+BASE = "http://127.0.0.1:4444"
+URL = "http://localhost:3123/dev/pages/dashboard-worn"
+info = {"clips": []}
+
+def sh(cmd, timeout=60):
+    try:
+        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        return (r.stdout + r.stderr).strip()
+    except Exception as e:
+        return f"ERR {e}"
+
+def call(method, path, body=None, timeout=90):
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode() or "{}").get("value")
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"{method} {path}: {e.code} {e.read().decode()[:500]}")
+
+def save():
+    with open(f"{OUT}/info.json", "w") as f:
+        json.dump(info, f, indent=1)
+
+info["macos"] = sh("sw_vers")
+info["safari"] = sh('/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" /Applications/Safari.app/Contents/Info.plist')
+info["display"] = sh("system_profiler SPDisplaysDataType | grep -i -E 'resolution|chipset|metal|vendor|displays|type'")
+info["ffmpeg"] = sh("which ffmpeg")
+info["reduceMotion"] = sh("defaults read com.apple.universalaccess reduceMotion")
+print(json.dumps(info, indent=1)); save()
+
+# ---- which way of filming the screen works here ----
+shot = sh(f"screencapture -x {OUT}/screen-test.png; ls -la {OUT}/screen-test.png")
+info["screenshot_test"] = shot
+p = subprocess.Popen(["screencapture", "-x", "-v", "-V", "2", f"{OUT}/video-test.mov"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+try:
+    o, _ = p.communicate(timeout=25)
+    info["video_test_out"] = o.decode(errors="replace")[:400]
+except subprocess.TimeoutExpired:
+    p.kill(); info["video_test_out"] = "timeout"
+info["video_test"] = sh(f"ls -la {OUT}/video-test.mov")
+VIDEO = os.path.exists(f"{OUT}/video-test.mov") and os.path.getsize(f"{OUT}/video-test.mov") > 20000
+FF = bool(info["ffmpeg"]) and not info["ffmpeg"].startswith("ERR") and "/" in info["ffmpeg"]
+if FF:
+    info["ff_devices"] = sh('ffmpeg -hide_banner -f avfoundation -list_devices true -i "" 2>&1 | tail -12')
+info["film_with"] = "screencapture -v" if VIDEO else ("ffmpeg" if FF else "screenshots")
+print("film with:", info["film_with"]); save()
+
+class Film:
+    def __init__(self, name, seconds=6):
+        self.name, self.seconds, self.proc, self.thread, self.stop = name, seconds, None, None, False
+    def start(self):
+        if VIDEO:
+            self.proc = subprocess.Popen(["screencapture", "-x", "-v", "-V", str(self.seconds), f"{OUT}/{self.name}.mov"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif FF:
+            idx = "1"
+            for line in info.get("ff_devices", "").splitlines():
+                if "Capture screen 0" in line and "[" in line:
+                    idx = line.split("]")[-2].split("[")[-1] if line.count("[") >= 2 else "1"
+            self.proc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "avfoundation", "-framerate", "30", "-capture_cursor", "1", "-i", f"{idx}:none", "-t", str(self.seconds), "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p", f"{OUT}/{self.name}.mp4"], stdin=subprocess.DEVNULL)
+        else:
+            os.makedirs(f"{OUT}/{self.name}", exist_ok=True)
+            def loop():
+                t0, i = time.time(), 0
+                while not self.stop and time.time() - t0 < self.seconds:
+                    subprocess.run(["screencapture", "-x", "-t", "jpg", f"{OUT}/{self.name}/f_{i:03d}_{time.time() - t0:.2f}.jpg"])
+                    i += 1
+            self.thread = threading.Thread(target=loop); self.thread.start()
+    def wait(self):
+        if self.proc:
+            try: self.proc.wait(timeout=self.seconds + 25)
+            except subprocess.TimeoutExpired: self.proc.kill()
+        if self.thread:
+            self.thread.join()
+
+sh("sudo safaridriver --enable")
+drv = subprocess.Popen(["safaridriver", "-p", "4444"], stdout=open(f"{OUT}/driver.log", "w"), stderr=subprocess.STDOUT)
+time.sleep(3)
+s = call("POST", "/session", {"capabilities": {"alwaysMatch": {"browserName": "safari"}}})
+P = f"/session/{s['sessionId']}"
+info["session"] = {k: s.get("capabilities", {}).get(k) for k in ("browserName", "browserVersion", "platformName")}
+
+def js(script, args=None):
+    return call("POST", P + "/execute/sync", {"script": script, "args": args or []})
+
+def open_in(design):
+    call("POST", P + "/url", {"url": URL})
+    js(f"localStorage.setItem('design', '{design}'); localStorage.setItem('theme', 'light'); sessionStorage.setItem('music', 'off');")
+    call("POST", P + "/url", {"url": URL})
+    time.sleep(7)
+
+def chip(label):
+    el = call("POST", P + "/element", {"using": "xpath", "value": f"//button[@role='radio' and contains(normalize-space(.), '{label}')]"})
+    return list(el.values())[0]
+
+def switch(name, label, variant):
+    """Film one press of a design chip."""
+    clip = {"name": name, "to": label, "variant": variant}
+    try:
+        eid = chip(label)
+        js("""
+          arguments[0].scrollIntoView({block: 'center'});
+          const root = document.documentElement;
+          if (arguments[1]) root.setAttribute('data-qt-variant', arguments[1]); else root.removeAttribute('data-qt-variant');
+          window.__log = []; window.__t0 = performance.now();
+          window.__mo && window.__mo.disconnect();
+          window.__mo = new MutationObserver(() => window.__log.push([Math.round(performance.now() - window.__t0), root.getAttribute('data-qt-fx'), ['data-qt-bare','data-qt-light','data-qt-hole','data-qt-clear'].filter(a => root.hasAttribute(a)).join('+'), root.dataset.design || 'default']));
+          window.__mo.observe(root, {attributes: true});
+          window.__errs = window.__errs || []; window.onerror = (m) => { window.__errs.push(String(m)); };
+        """, [{"element-6066-11e4-a52e-4f735466cecf": eid}, variant])
+        time.sleep(1.0)
+        film = Film(name); film.start()
+        time.sleep(2.2)
+        clip["click_at"] = round(time.time(), 2)
+        call("POST", P + f"/element/{eid}/click", {})
+        time.sleep(3.2)
+        film.wait()
+        clip["after"] = js("""
+          const root = document.documentElement;
+          return {log: window.__log, errs: window.__errs, design: root.dataset.design || 'default', fx: root.getAttribute('data-qt-fx'), bare: root.hasAttribute('data-qt-bare'),
+                  layer: !!document.querySelector('.qt-fx'), mainVis: getComputedStyle(document.querySelector('main')).visibility,
+                  active: document.activeElement ? document.activeElement.tagName + ':' + (document.activeElement.textContent || '').trim().slice(0, 16) : null};
+        """)
+    except Exception as e:
+        clip["error"] = str(e)[:600]
+    print(json.dumps(clip)); info["clips"].append(clip); save()
+
+try:
+    call("POST", P + "/window/rect", {"x": 0, "y": 30, "width": 1440, "height": 900})
+    open_in("winter")
+    info["page"] = js("return {ua: navigator.userAgent, vt: typeof document.startViewTransition, design: document.documentElement.dataset.design || 'default', w: innerWidth, h: innerHeight, dpr: devicePixelRatio, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, chips: [...document.querySelectorAll('[role=radio]')].map(e => e.textContent.trim())}")
+    print(json.dumps(info["page"])); save()
+    with open(f"{OUT}/page-winter.png", "wb") as f:
+        import base64
+        f.write(base64.b64decode(call("GET", P + "/screenshot")))
+    variants = (sys.argv[1] if len(sys.argv) > 1 else "light,bare,hole,holeclear,clear").split(",")
+    for v in variants:
+        switch(f"{v}_to_strawberry", "Strawberry", v)
+        time.sleep(1.5)
+        switch(f"{v}_to_winter", "Winter", v)
+        time.sleep(1.5)
+    switch("ink_to_midnight", "Midnight", "")
+    time.sleep(1.5)
+    switch("lens_to_blue", "Blue", "")
+finally:
+    save()
+    try: call("DELETE", P)
+    except Exception as e: print("close", e)
+    drv.terminate()
+print(sh(f"ls -la {OUT}"))

@@ -1442,16 +1442,46 @@ html[data-qt-fx="ink"]::view-transition-new(root) {
   100% { transform: scale(calc(var(--qt-fx-k) * 3.2 + 0.3)); opacity: 0; }
 }
 
-/* Switching to Strawberry or Winter (owner, 20 Dec 2026: "when I press the winter mode or the strawberry mode, the
-   page is literally shaking ... appearing, disappearing ... that's not happening in the other modes. So just copy
-   ... whatever the logic ... that they are using"). These two are the only designs with big pictures behind frosted
-   glass, and while anything moves the browser blurs every pane again on every frame; on a Mac it couldn't keep
-   up and parts of the page flashed empty. So for the second the lens plays, their new page is as light as Blue's:
-   the panes are drawn clear (blur 0; `data-qt-light` is set only after the browser has its picture of the old page,
-   so the old page never changes) and neither page zooms; the frost comes on as the lens finishes. Phones have no
-   blur in these designs anyway. */
+/* Switching to Strawberry or Winter: the lens opens onto the landscape alone, and the side menu, the page and the
+   phone's tab bar fade in when it is done (`arrive` in theme.ts; keep its list and this one alike). Safari cannot
+   draw frosted glass while a page transition reveals a page: in the owner's screen recording (20 Dec 2026) the
+   cards were drawn again and again, piece by piece, for the whole second ("appearing, disappearing ... the page is
+   literally shaking"), while the sky and land behind them stayed whole. So nothing frosted is on the page until the
+   lens has finished. `data-qt-bare` is set only after the browser has its picture of the old page, so the old page
+   never changes. Neither page zooms here. */
+html[data-qt-bare] .gb-colors.min-h-dvh > :is(main, aside[data-side-menu], .qt-tabbar) {
+  visibility: hidden;
+}
+/* Here the lens is done the moment the circle has covered the screen (0.62 s), so the page can arrive at once: no
+   slow tail with the landscape standing empty. The ring rides the circle's edge (its bright line is at 96% of the
+   600 px circle's radius, so it is grown to (reach + 20 px) / 288 px). */
+html[data-qt-bare][data-qt-fx="lens"]::view-transition-group(root) {
+  animation-duration: 0.62s;
+}
+html[data-qt-bare][data-qt-fx="lens"]::view-transition-old(root) {
+  animation: none;
+}
+html[data-qt-bare][data-qt-fx="lens"]::view-transition-new(root) {
+  animation: qt-bare-open 0.62s cubic-bezier(0.45, 0.05, 0.55, 0.95) both;
+}
+@keyframes qt-bare-open {
+  from { clip-path: circle(0px at var(--qt-fx-x) var(--qt-fx-y)); }
+  to { clip-path: circle(calc(var(--qt-fx-reach) + 20px) at var(--qt-fx-x) var(--qt-fx-y)); }
+}
+html[data-qt-bare] .qt-fx-lens::before {
+  animation: qt-bare-ring 0.62s cubic-bezier(0.45, 0.05, 0.55, 0.95) both;
+}
+@keyframes qt-bare-ring {
+  0% { transform: scale(0.001); opacity: 0; }
+  14% { opacity: 1; }
+  72% { opacity: 0.9; }
+  100% { transform: scale(calc(var(--qt-fx-k) * 1.0417 + 0.07)); opacity: 0; }
+}
+
+/* ===== TEST BRANCH ONLY: other ways of showing Strawberry and Winter, for the Safari test ===== */
+/* "light": what is live now (e3bf8ca): panes with blur 0, the lens clips the new page. */
 @media (min-width: 768px) {
-  html[data-qt-light] .gb-colors :is(.rp-card, main section.bg-paper, aside[data-side-menu], .qt-tabbar, header.bg-paper, dialog.bg-paper, main nav[aria-label].border):not(.qt-ember) {
+  html[data-qt-light]:not([data-qt-clear]) .gb-colors :is(.rp-card, main section.bg-paper, aside[data-side-menu], .qt-tabbar, header.bg-paper, dialog.bg-paper, main nav[aria-label].border):not(.qt-ember) {
     -webkit-backdrop-filter: blur(0px) !important;
     backdrop-filter: blur(0px) !important;
   }
@@ -1461,6 +1491,21 @@ html[data-qt-light][data-qt-fx="lens"]::view-transition-old(root) {
 }
 html[data-qt-light][data-qt-fx="lens"]::view-transition-new(root) {
   animation: qt-lens-open 0.95s cubic-bezier(0.55, 0.06, 0.25, 1) both;
+}
+/* "clear": no frosted glass at all while it plays. */
+html[data-qt-clear] .gb-colors > :is(main, aside[data-side-menu], .qt-tabbar),
+html[data-qt-clear] .gb-colors > :is(main, aside[data-side-menu], .qt-tabbar) :is(*, *::before, *::after) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* "hole": the old page's picture on top with a growing hole (theme.ts animates it); the new page is left alone. */
+html[data-qt-hole][data-qt-fx="lens"]::view-transition-old(root) {
+  z-index: 2;
+  animation: none;
+}
+html[data-qt-hole][data-qt-fx="lens"]::view-transition-new(root) {
+  z-index: 1;
+  animation: none;
 }
 
 /* Winter's northern lights fade in over 2.2 s when a page opens; when they are drawn for a design switch they are

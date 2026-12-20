@@ -1,0 +1,41 @@
+# TEST BRANCH ONLY: looks at the design switch in a real Safari on a GitHub Mac. Not part of main.
+name: Safari look
+
+on:
+  push:
+    branches: [safari-test]
+
+jobs:
+  safari:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start the site with sample data
+        run: |
+          NEXT_PUBLIC_SUPABASE_URL=off npx next dev -p 3123 > dev.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS -o /dev/null http://localhost:3123/dev/pages/dashboard-worn; then echo "up after $i tries"; break; fi
+            sleep 2
+          done
+          tail -5 dev.log
+      - name: Film the design switches in Safari
+        run: python3 .github/safari/film.py
+      - name: Keep the films
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-${{ matrix.os }}
+          path: |
+            out/
+            dev.log
+          retention-days: 3

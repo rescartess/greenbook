@@ -92,16 +92,22 @@ export function useDesign(): { design: Design; setDesign: (d: Design) => void } 
  * black hole for Midnight (owner, 20 Dec 2026). Our own versions, made with the browser's page transitions: the
  * browser keeps a picture of the old page, the new design is put in place under it, and CSS (globals.css,
  * "Switching designs") opens it in a growing circle with a glass ring, or lets the black hole swallow the screen
- * (`.qt-fx`). Strawberry and Winter are drawn without their frost while the lens plays (`data-qt-light`): see
- * globals.css. No screenshots are taken by us and no WebGL runs, so it costs nothing before or after the switch. The
+ * (`.qt-fx`). No screenshots are taken by us and no WebGL runs, so it costs nothing before or after the switch. The
  * effect starts where the student pressed (the design chip). Browsers without page transitions, and people who ask
- * for less motion, get the new design at once. While it plays (under a second) the page doesn't take clicks.
+ * for less motion, get the new design at once. While it plays (about a second) the page doesn't take clicks.
  *
- * The new design is shown only once it is ready (owner, 20 Dec 2026: "the whole page is literally shaking ... and
- * even fully disappearing before appearing on strawberry and winter, make them appear the same way as blue"):
- * its pictures are fetched and decoded first (`designPictures`; at most 0.9 s, and instant once they are cached),
- * and inside the switch the page is given a moment to draw its scene before the browser starts showing it. The
- * old and the new page look exactly as they do outside the switch: nothing about them is changed while it plays.
+ * The new design is shown only once it is ready: its pictures are fetched and decoded first (`designPictures`; at
+ * most 0.9 s, and instant once they are cached), and inside the switch the page is given a moment to draw its scene
+ * before the browser starts showing it. The old page is never changed while it plays.
+ *
+ * Strawberry and Winter open onto their landscape first (`data-qt-bare`), and the side menu, the cards and the
+ * phone's tab bar fade in when the lens is done (`arrive`). Why: Safari cannot draw frosted glass while a page is
+ * being revealed by a page transition. In the owner's screen recording (Safari on a Mac, 20 Dec 2026, looked at
+ * frame by frame) the cards of these two designs were drawn again and again, piece by piece, for the whole second,
+ * so they blinked in and out ("appearing, disappearing ... the page is literally shaking"), while the sky and the
+ * land behind them stayed whole in every frame. So nothing frosted is on the page while the lens plays; it arrives
+ * right after, when the page is an ordinary page again. Midnight's black hole never showed this: it keeps the new
+ * page covered until the dark lifts and moves nothing but transforms and opacity.
  */
 type Effect = "lens" | "ink";
 
@@ -157,7 +163,7 @@ let preparing = false;
 function turnPage(change: (() => void) | null, effect: Effect, design: Design) {
   if (!change) return;
   const root = document.documentElement;
-  const doc = document as Document & { startViewTransition?: (update: () => void | Promise<void>) => { finished: Promise<void> } };
+  const doc = document as Document & { startViewTransition?: (update: () => void | Promise<void>) => { finished: Promise<void>; ready: Promise<void> } };
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (typeof doc.startViewTransition !== "function" || calm || preparing || root.hasAttribute("data-qt-fx")) {
     change();
@@ -173,8 +179,8 @@ function turnPage(change: (() => void) | null, effect: Effect, design: Design) {
 function play(
   change: () => void,
   effect: Effect,
-  doc: Document & { startViewTransition?: (update: () => void | Promise<void>) => { finished: Promise<void> } },
-  light: boolean,
+  doc: Document & { startViewTransition?: (update: () => void | Promise<void>) => { finished: Promise<void>; ready: Promise<void> } },
+  bare: boolean,
 ) {
   const root = document.documentElement;
   if (typeof doc.startViewTransition !== "function" || root.hasAttribute("data-qt-fx")) {
@@ -194,34 +200,83 @@ function play(
   // k is how much they must grow for their edge to reach the farthest corner.
   root.style.setProperty("--qt-fx-k", String(reach / 300));
   root.setAttribute("data-qt-fx", effect);
+  const focused = document.activeElement;
+  // TEST BRANCH ONLY: which way Strawberry and Winter are shown, picked by the Safari test (`data-qt-variant`).
+  const mode = bare ? (root.getAttribute("data-qt-variant") ?? "bare") : "";
   let layer: HTMLDivElement | null = null;
   const done = () => {
     layer?.remove();
     root.removeAttribute("data-qt-fx");
-    root.removeAttribute("data-qt-light");
     for (const k of ["--qt-fx-x", "--qt-fx-y", "--qt-fx-reach", "--qt-fx-k"]) root.style.removeProperty(k);
+    for (const a of ["data-qt-light", "data-qt-hole", "data-qt-clear"]) root.removeAttribute(a);
+    arrive(focused);
   };
   try {
-    doc
-      .startViewTransition(async () => {
-        // Set only now, after the browser has its picture of the old page, so only the new page is affected.
-        if (light) root.setAttribute("data-qt-light", "");
-        change();
-        // The glow of the effect lives in the new page (so it moves while the pictures move) and is gone at the end.
-        layer = document.createElement("div");
-        layer.className = `qt-fx qt-fx-${effect}`;
-        layer.setAttribute("aria-hidden", "true");
-        (document.querySelector(".gb-colors.min-h-dvh") ?? document.body).appendChild(layer);
-        // A moment for the page to put the new design's scene in place (React draws it after the change); the old
-        // page stays on screen, still, until then.
-        await new Promise((done) => window.setTimeout(done, 60));
-      })
-      .finished.catch(() => {})
-      .finally(done);
+    const t = doc.startViewTransition(async () => {
+      // Set only now, after the browser has its picture of the old page, so only the new page is affected.
+      if (mode === "bare") root.setAttribute("data-qt-bare", "");
+      if (mode === "light" || mode === "clear") root.setAttribute("data-qt-light", "");
+      if (mode === "hole" || mode === "holeclear") root.setAttribute("data-qt-hole", "");
+      if (mode === "clear" || mode === "holeclear") root.setAttribute("data-qt-clear", "");
+      change();
+      // The glow of the effect lives in the new page (so it moves while the pictures move) and is gone at the end.
+      layer = document.createElement("div");
+      layer.className = `qt-fx qt-fx-${effect}`;
+      layer.setAttribute("aria-hidden", "true");
+      (document.querySelector(".gb-colors.min-h-dvh") ?? document.body).appendChild(layer);
+      // A moment for the page to put the new design's scene in place (React draws it after the change); the old
+      // page stays on screen, still, until then.
+      await new Promise((done) => window.setTimeout(done, 60));
+    });
+    if (mode === "hole" || mode === "holeclear") {
+      // The old page's picture lies on top and a round hole grows in it; the new page under it is left alone.
+      const end = reach * 1.08 + 30;
+      const hole = (r: number) => {
+        const pts = [`-50px -50px`, `${w + 50}px -50px`, `${w + 50}px ${h + 50}px`, `-50px ${h + 50}px`, `-50px -50px`];
+        const n = 96;
+        for (let i = 0; i <= n; i++) {
+          const a = (i / n) * 2 * Math.PI;
+          pts.push(`${(x + r * Math.cos(a)).toFixed(1)}px ${(y + r * Math.sin(a)).toFixed(1)}px`);
+        }
+        return `polygon(evenodd, ${pts.join(", ")})`;
+      };
+      void t.ready
+        .then(() => {
+          root.animate(
+            { clipPath: [hole(0), hole(end)] },
+            { duration: 950, easing: "cubic-bezier(0.55, 0.06, 0.25, 1)", pseudoElement: "::view-transition-old(root)", fill: "both" },
+          );
+        })
+        .catch(() => {});
+    }
+    t.finished.catch(() => {}).finally(done);
   } catch {
     done();
     change();
   }
+}
+
+/** What waits for the lens in Strawberry and Winter (hidden by `data-qt-bare` in globals.css; keep the two alike). */
+const ARRIVING = ".gb-colors.min-h-dvh > :is(main, aside[data-side-menu], .qt-tabbar)";
+
+/**
+ * The lens has opened onto Strawberry's or Winter's landscape: now the side menu, the page and the tab bar fade
+ * in. Only their opacity changes (the graphics chip does that by itself), and the page is an ordinary page again,
+ * so Safari draws the frosted cards whole. Does nothing after any other switch.
+ */
+function arrive(focused: Element | null) {
+  const root = document.documentElement;
+  if (!root.hasAttribute("data-qt-bare")) return;
+  for (const part of document.querySelectorAll<HTMLElement>(ARRIVING)) {
+    try {
+      part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    } catch {
+      // No animation: the part just shows.
+    }
+  }
+  root.removeAttribute("data-qt-bare");
+  // While the page was hidden the browser may have taken the keyboard's place away from the pressed chip.
+  if (focused instanceof HTMLElement && focused.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
 }
 
 /**
