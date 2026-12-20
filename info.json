@@ -1,0 +1,443 @@
+{
+ "clips": [
+  {
+   "name": "light_to_strawberry",
+   "to": "Strawberry",
+   "variant": "light",
+   "click_at": 1797755254.39,
+   "after": {
+    "design": "strawberry",
+    "active": "BODY:\ud83c\udf53\ud83c\udf38\ud83c\udf53\u2728\ud83c\udf53\ud83c\udf70\ud83c\udf53Das",
+    "layer": false,
+    "errs": [],
+    "fx": null,
+    "log": [
+     [
+      3974,
+      "lens",
+      "",
+      "winter"
+     ],
+     [
+      4414,
+      "lens",
+      "data-qt-light",
+      "strawberry"
+     ],
+     [
+      6252,
+      null,
+      "",
+      "strawberry"
+     ]
+    ],
+    "mainVis": "visible",
+    "bare": false
+   }
+  },
+  {
+   "name": "light_to_winter",
+   "to": "Winter",
+   "variant": "light",
+   "click_at": 1797755264.44,
+   "after": {
+    "design": "winter",
+    "active": "BODY:\ud83c\udf53\ud83c\udf38\ud83c\udf53\u2728\ud83c\udf53\ud83c\udf70\ud83c\udf53Das",
+    "layer": true,
+    "errs": [],
+    "fx": "lens",
+    "log": [
+     [
+      3365,
+      "lens",
+      "",
+      "strawberry"
+     ],
+     [
+      3783,
+      "lens",
+      "data-qt-light",
+      "winter"
+     ]
+    ],
+    "mainVis": "visible",
+    "bare": false
+   }
+  },
+  {
+   "name": "bare_to_strawberry",
+   "to": "Strawberry",
+   "variant": "bare",
+   "click_at": 1797755285.42,
+   "after": {
+    "design": "strawberry",
+    "active": "BODY:\ud83c\udf53\ud83c\udf38\ud83c\udf53\u2728\ud83c\udf53\ud83c\udf70\ud83c\udf53Das",
+    "layer": false,
+    "errs": [],
+    "fx": null,
+    "log": [
+     [
+      3401,
+      "lens",
+      "",
+      "winter"
+     ],
+     [
+      3821,
+      "lens",
+      "data-qt-bare",
+      "strawberry"
+     ],
+     [
+      4594,
+      null,
+      "",
+      "strawberry"
+     ]
+    ],
+    "mainVis": "visible",
+    "bare": false
+   }
+  },
+  {
+   "name": "bare_to_winter",
+   "to": "Winter",
+   "variant": "bare",
+   "click_at": 1797755295.21,
+   "after": {
+    "design": "winter",
+    "active": "BODY:\ud83c\udf53\ud83c\udf38\ud83c\udf53\u2728\ud83c\udf53\ud83c\udf70\ud83c\udf53Das",
+    "layer": true,
+    "errs": [],
+    "fx": "lens",
+    "log": [
+     [
+      3358,
+      "lens",
+      "",
+      "strawberry"
+     ],
+     [
+      3804,
+      "lens",
+      "data-qt-bare",
+      "winter"
+     ]
+    ],
+    "mainVis": "hidden",
+    "bare": true
+   }
+  },
+  {
+   "name": "hole_to_strawberry",
+   "to": "Strawberry",
+   "variant": "hole",
+   "click_at": 1797755316.4,
+   "after": {
+    "design": "strawberry",
+    "active": "BODY:\ud83c\udf53\ud83c\udf38\ud83c\udf53\u2728\ud83c\udf53\ud83c\udf70\ud83c\udf53Das",
+    "layer": false,
+    "errs": [],
+    "fx": null,
+    "log": [
+     [
+      3318,
+      "lens",
+      "",
+      "winter"
+     ],
+     [
+      3727,
+      "lens",
+      "data-qt-hole",
+      "strawberry"
+     ],
+     [
+      5046,
+      null,
+      "",
+      "strawberry"
+     ]
+    ],
+    "mainVis": "visible",
+    "bare": false
+   }
+  },
+  {
+   "name": "hole_to_winter",
+   "to": "Winter",
+   "variant": "hole",
+   "click_at": 1797755326.07,
+   "after": {
+    "design": "winter",
+    "active": "BODY:\ud83c\udf53\ud83c\udf38\ud83c\udf53\u2728\ud83c\udf53\ud83c\udf70\ud83c\udf53Das",
+    "layer": true,
+    "errs": [],
+    "fx": "lens",
+    "log": [
+     [
+      3299,
+      "lens",
+      "",
+      "strawberry"
+     ],
+     [
+      3667,
+      "lens",
+      "data-qt-hole",
+      "winter"
+     ]
+    ],
+    "mainVis": "visible",
+    "bare": false
+   }
+  },
+  {
+   "name": "holeclear_to_strawberry",
+   "to": "Strawberry",
+   "variant": "holeclear",
+   "click_at": 1797755347.18,
+   "after": {
+    "design": "strawberry",
+    "active": "BODY:\ud83c\udf53\ud83c\udf38\ud83c\udf53\u2728\ud83c\udf53\ud83c\udf70\ud83c\udf53Das",
+    "layer": false,
+    "errs": [],
+    "fx": null,
+    "log": [
+     [
+      3388,
+      "lens",
+      "",
+      "winter"
+     ],
+     [
+      3697,
+      "lens",
+      "data-qt-hole+data-qt-clear",
+      "strawberry"
+     ],
+     [
+      4974,
+      null,
+      "",
+      "strawberry"
+     ]
+    ],
+    "mainVis": "visible",
+    "bare": false
+   }
+  },
+  {
+   "name": "holeclear_to_winter",
+   "to": "Winter",
+   "variant": "holeclear",
+   "click_at": 1797755356.78,
+   "after": {
+    "design": "winter",
+    "active": "BODY:\ud83c\udf53\ud83c\udf38\ud83c\udf53\u2728\ud83c\udf53\ud83c\udf70\ud83c\udf53Das",
+    "layer": true,
+    "errs": [],
+    "fx": "lens",
+    "log": [
+     [
+      3326,
+      "lens",
+      "",
+      "strawberry"
+     ],
+     [
+      3761,
+      "lens",
+      "data-qt-hole+data-qt-clear",
+      "winter"
+     ]
+    ],
+    "mainVis": "visible",
+    "bare": false
+   }
+  },
+  {
+   "name": "clear_to_strawberry",
+   "to": "Strawberry",
+   "variant": "clear",
+   "click_at": 1797755377.93,
+   "after": {
+    "design": "strawberry",
+    "active": "BODY:\ud83c\udf53\ud83c\udf38\ud83c\udf53\u2728\ud83c\udf53\ud83c\udf70\ud83c\udf53Das",
+    "layer": false,
+    "errs": [],
+    "fx": null,
+    "log": [
+     [
+      3366,
+      "lens",
+      "",
+      "winter"
+     ],
+     [
+      3707,
+      "lens",
+      "data-qt-light+data-qt-clear",
+      "strawberry"
+     ],
+     [
+      4970,
+      null,
+      "",
+      "strawberry"
+     ]
+    ],
+    "mainVis": "visible",
+    "bare": false
+   }
+  },
+  {
+   "name": "clear_to_winter",
+   "to": "Winter",
+   "variant": "clear",
+   "click_at": 1797755387.32,
+   "after": {
+    "design": "winter",
+    "active": "BODY:\ud83c\udf53\ud83c\udf38\ud83c\udf53\u2728\ud83c\udf53\ud83c\udf70\ud83c\udf53Das",
+    "layer": true,
+    "errs": [],
+    "fx": "lens",
+    "log": [
+     [
+      3307,
+      "lens",
+      "",
+      "strawberry"
+     ],
+     [
+      3681,
+      "lens",
+      "data-qt-light+data-qt-clear",
+      "winter"
+     ]
+    ],
+    "mainVis": "visible",
+    "bare": false
+   }
+  },
+  {
+   "name": "ink_to_midnight",
+   "to": "Midnight",
+   "variant": "",
+   "click_at": 1797755408.24,
+   "after": {
+    "design": "midnight",
+    "active": "BODY:\ud83c\udf53\ud83c\udf38\ud83c\udf53\u2728\ud83c\udf53\ud83c\udf70\ud83c\udf53Das",
+    "layer": false,
+    "errs": [],
+    "fx": null,
+    "log": [
+     [
+      3297,
+      "ink",
+      "",
+      "winter"
+     ],
+     [
+      3697,
+      "ink",
+      "",
+      "midnight"
+     ],
+     [
+      5423,
+      null,
+      "",
+      "midnight"
+     ]
+    ],
+    "mainVis": "visible",
+    "bare": false
+   }
+  },
+  {
+   "name": "lens_to_blue",
+   "to": "Blue",
+   "variant": "",
+   "click_at": 1797755418.22,
+   "after": {
+    "design": "default",
+    "active": "BODY:\ud83c\udf53\ud83c\udf38\ud83c\udf53\u2728\ud83c\udf53\ud83c\udf70\ud83c\udf53Das",
+    "layer": false,
+    "errs": [],
+    "fx": null,
+    "log": [
+     [
+      3536,
+      "lens",
+      "",
+      "midnight"
+     ],
+     [
+      3851,
+      "lens",
+      "",
+      "default"
+     ],
+     [
+      4942,
+      null,
+      "",
+      "default"
+     ]
+    ],
+    "mainVis": "visible",
+    "bare": false
+   }
+  }
+ ],
+ "macos": "ProductName:\t\tmacOS\nProductVersion:\t\t26.7.3\nBuildVersion:\t\t25G342",
+ "safari": "27.2",
+ "display": "",
+ "ffmpeg": "/Users/runner/work/_temp/ff/node_modules/ffmpeg-static/ffmpeg",
+ "reduceMotion_before": "1",
+ "reduceMotion_write": "0",
+ "screenshot_test": "-rw-r--r--@ 1 runner  staff  80914 Dec 20 08:26 out/screen-test.png",
+ "ff_devices": "[AVFoundation indev @ 0x139604290] AVFoundation video devices:\n[AVFoundation indev @ 0x139604290] [0] Capture screen 0\n[AVFoundation indev @ 0x139604290] AVFoundation audio devices:\n[AVFoundation indev @ 0x139604290] [0] Null Audio Device\n[AVFoundation indev @ 0x139604290] [1] Apple Virtual Sound Device\n: Input/output error",
+ "ff_test_60": "[avfoundation @ 0x15b607890]   yuyv422\n[avfoundation @ 0x15b607890]   nv12\n[avfoundation @ 0x15b607890]   0rgb\n[avfoundation @ 0x15b607890]   bgr0\nIOServiceMatchingfailed for: AppleM2ScalerParavirtDriver\n-rw-r--r--  1 runner  staff  33238 Dec 20 08:26 out/video-test.mp4",
+ "film_with": "ffmpeg screen 0 at 60",
+ "session": {
+  "browserName": "Safari",
+  "browserVersion": "27.2",
+  "platformName": "macOS"
+ },
+ "page": {
+  "design": "winter",
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+  "h": 848,
+  "vt": "function",
+  "dpr": 1,
+  "chips": [
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "Midnight",
+   "Strawberry",
+   "Winter",
+   "Nerd",
+   "Premium",
+   "Blue"
+  ],
+  "calm": false,
+  "w": 1440
+ }
+}
