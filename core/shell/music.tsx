@@ -197,6 +197,13 @@ function songProgress() {
  * label as the song goes on (`--qt-track`, 0 to 1), swaying a hair once per turn of the record, as arms do
  * on a record that sits a little off-centre; when the song starts again it swings back to the edge, and on
  * stop it returns to its rest. When stopped or waiting the record pulses so students see it can be pressed.
+ *
+ * The record only turns, it never leaves its place (owner, 20 Dec 2026: "it is still the disk ... moving out of its
+ * position ... the disk only rotates"). It used to be turned about a point given in the drawing's units
+ * (`transform-origin: 50px 50px`); Safari's engine puts such a point in the wrong place as soon as the page is
+ * zoomed in or out, so the record swung 40 to 80 px around its place (measured in WebKit; nothing at exactly 100%,
+ * nothing in Chrome). Now the record is drawn around 0,0 and the arm from its base at 0,0, each put in place by a
+ * fixed shift, and CSS turns them about 0,0: there is no turning point left to get wrong.
  */
 export function MusicDisc() {
   const music = useContext(MusicContext);
@@ -229,28 +236,39 @@ export function MusicDisc() {
         data-playing={playing ? "" : undefined}
         data-waiting={state === "waiting" ? "" : undefined}
       >
-        <span className="relative block h-[66px] w-[80px] sm:h-[84px] sm:w-[101px]">
-          <span className="qt-disc-ring" aria-hidden="true" />
-          <svg viewBox="0 0 120 100" className="relative h-full w-full overflow-visible" aria-hidden="true">
-            <g className="qt-disc-spin">
-              <circle cx="50" cy="50" r="48" fill="var(--qt-vinyl)" />
-              {Array.from({ length: 11 }, (_, i) => (
-                <circle key={i} cx="50" cy="50" r={22 + i * 2.3} fill="none" stroke="var(--qt-groove)" strokeWidth="0.6" />
-              ))}
-              <circle cx="50" cy="50" r="18" fill="var(--qt-label)" />
-              <circle cx="50" cy="50" r="14.5" fill="none" stroke="var(--qt-label-ink)" strokeOpacity="0.35" strokeWidth="0.8" />
-              <path d="M50 35.2l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="var(--qt-label-dot)" />
-              <circle cx="50" cy="50" r="2.2" fill="var(--gb-canvas)" />
+        {/* The deck is exactly 6 wide to 5 tall, like the drawing, so the record is its left 5/6. */}
+        <span className="relative block h-[65px] w-[78px] sm:h-[85px] sm:w-[102px]">
+          <span className="qt-disc-plate" aria-hidden="true">
+            <span className="qt-disc-ring" />
+          </span>
+          <svg viewBox="0 0 120 100" className="qt-disc-layer" aria-hidden="true">
+            {/* The record is drawn around the point 0,0 and put in its place by this fixed shift, so turning it
+                needs no turning point at all: it turns about its own middle. See globals.css. */}
+            <g transform="translate(50 50)">
+              <g className="qt-disc-spin">
+                <circle r="48" fill="var(--qt-vinyl)" />
+                {Array.from({ length: 11 }, (_, i) => (
+                  <circle key={i} r={22 + i * 2.3} fill="none" stroke="var(--qt-groove)" strokeWidth="0.6" />
+                ))}
+                <circle r="18" fill="var(--qt-label)" />
+                <circle r="14.5" fill="none" stroke="var(--qt-label-ink)" strokeOpacity="0.35" strokeWidth="0.8" />
+                <path d="M0 -14.8l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="var(--qt-label-dot)" />
+                <circle r="2.2" fill="var(--gb-canvas)" />
+              </g>
             </g>
+            {/* The light on the record stays where it is while the record turns under it. */}
             <path d="M50 50 L22 13 A48 48 0 0 1 38 4 Z" fill="#fff" opacity="0.07" />
             <path d="M50 50 L78 87 A48 48 0 0 1 62 96 Z" fill="#fff" opacity="0.07" />
             <circle cx="50" cy="50" r="47.6" fill="none" stroke="#fff" strokeOpacity="0.12" strokeWidth="0.8" />
             <circle cx="108" cy="12" r="6.5" fill="var(--qt-arm-base)" />
-            <g className="qt-disc-arm">
-              <g className="qt-disc-sway">
-                <path d="M108 12 L104 58 L86 74" fill="none" stroke="var(--qt-arm)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-                <rect x="79" y="70" width="10" height="6" rx="1.5" transform="rotate(-40 84 73)" fill="var(--qt-arm)" />
-                <circle cx="108" cy="12" r="2.6" fill="var(--qt-arm)" />
+            {/* The arm the same way: drawn from its base at 0,0, and the base put at (108, 12). */}
+            <g transform="translate(108 12)">
+              <g className="qt-disc-arm">
+                <g className="qt-disc-sway">
+                  <path d="M0 0 L-4 46 L-22 62" fill="none" stroke="var(--qt-arm)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                  <rect x="-29" y="58" width="10" height="6" rx="1.5" transform="rotate(-40 -24 61)" fill="var(--qt-arm)" />
+                  <circle r="2.6" fill="var(--qt-arm)" />
+                </g>
               </g>
             </g>
           </svg>

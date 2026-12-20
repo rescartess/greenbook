@@ -1112,22 +1112,45 @@ html[data-theme="dark"] .qt-disc {
     --qt-groove: rgb(255 255 255 / 0.1);
   }
 }
+/* The record turns in its place and only the arm travels (owner, 19 and 20 Dec 2026). Rule for anything that
+   turns inside a drawing: draw it around the point 0,0, put it in place with a fixed `transform="translate(..)"`
+   on a group around it, and let CSS turn it about `0 0`. Never give a turning point in the drawing's units
+   (`transform-origin: 50px 50px` on a <g>): Safari's engine misplaces that point whenever the page is zoomed in or
+   out, and the record swung 40 to 80 px around its place (measured in WebKit; right only at exactly 100%, always
+   right in Chrome). And not a turning HTML box either (tried the same day): browsers snap such a box to whole
+   pixels, and the record shivered by about a pixel as it turned. */
+.qt-disc-plate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% * 5 / 6);
+  height: 100%;
+}
+.qt-disc-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
 .qt-disc-spin {
-  transform-origin: 50px 50px;
+  transform-origin: 0 0;
   animation: qt-spin 1.8s linear infinite;
   animation-play-state: paused;
 }
 .qt-disc[data-playing] .qt-disc-spin {
   animation-play-state: running;
 }
-/* The arm moves like a real one (19 Dec 2026). It turns about its base at (108, 12). At rest (-24deg) it sits
-   beside the record. Playing, it sets down on the outer groove (-3.5deg, needle about 44 from the centre) and
-   creeps to the last groove by the label (+14deg, about 24 from the centre) as the song goes on
+/* The arm moves like a real one (19 Dec 2026). It turns about its base, which is its own 0,0 (the group around
+   it puts the base at 108, 12). At rest (-24deg) it sits beside the record. Playing, it sets down on the outer groove (-3.5deg, needle about 44 from the centre of a record 48
+   wide) and creeps to the last groove by the label (+14deg, about 24 from the centre) as the song goes on
    (--qt-track, 0 to 1, set by MusicDisc twice a second). When the song starts again it swings back out.
    Inside it, the sway: a hair to each side once per turn of the record (1.8 s, the record's own speed),
    because a real record never sits exactly on centre and the arm follows the groove. */
 .qt-disc-arm {
-  transform-origin: 108px 12px;
+  transform-origin: 0 0;
   transform: rotate(-24deg);
   transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
@@ -1138,7 +1161,7 @@ html[data-theme="dark"] .qt-disc {
   transform: rotate(-18deg);
 }
 .qt-disc-sway {
-  transform-origin: 108px 12px;
+  transform-origin: 0 0;
   animation: qt-sway 0.9s ease-in-out infinite alternate;
   animation-play-state: paused;
 }
@@ -1158,7 +1181,7 @@ html[data-theme="dark"] .qt-disc {
   position: absolute;
   left: 0;
   top: 0;
-  width: 83.3%;
+  width: 100%;
   height: 100%;
   border-radius: 999px;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--gb-pine) 70%, transparent);
