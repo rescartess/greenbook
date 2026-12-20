@@ -57,11 +57,11 @@ info["film_with"] = f"ffmpeg screen {SCREEN} at {RATE}" if VIDEO else "screensho
 print("film with:", info["film_with"]); save()
 
 class Film:
-    def __init__(self, name, seconds=6):
+    def __init__(self, name, seconds=15):
         self.name, self.seconds, self.proc, self.thread, self.stop = name, seconds, None, None, False
     def start(self):
         if VIDEO:
-            self.proc = subprocess.Popen([FF, "-v", "error", "-y", "-f", "avfoundation", "-framerate", RATE, "-capture_cursor", "1", "-i", f"{SCREEN}:none", "-t", str(self.seconds), "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p", f"{OUT}/raw_{self.name}.mp4"], stdin=subprocess.DEVNULL)
+            self.proc = subprocess.Popen([FF, "-v", "error", "-y", "-f", "avfoundation", "-framerate", RATE, "-capture_cursor", "1", "-i", f"{SCREEN}:none", "-t", str(self.seconds), "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p", f"{OUT}/raw_{self.name}.mp4"], stdin=subprocess.PIPE)
         else:
             os.makedirs(f"{OUT}/{self.name}", exist_ok=True)
             def loop():
@@ -97,8 +97,8 @@ def chip(label):
     el = call("POST", P + "/element", {"using": "xpath", "value": f"//button[@role='radio' and contains(normalize-space(.), '{label}')]"})
     return list(el.values())[0]
 
-def switch(name, label, variant):
-    """Film one press of a design chip."""
+def switch(name, label, variant, film_it=True, slow="0.14"):
+    """Film one press of a design chip (in slow motion: the test Mac draws only a few frames a second)."""
     clip = {"name": name, "to": label, "variant": variant}
     try:
         eid = chip(label)
@@ -106,20 +106,35 @@ def switch(name, label, variant):
           arguments[0].scrollIntoView({block: 'center'});
           const root = document.documentElement;
           if (arguments[1]) root.setAttribute('data-qt-variant', arguments[1]); else root.removeAttribute('data-qt-variant');
+          if (arguments[2]) root.setAttribute('data-qt-slow', arguments[2]); else root.removeAttribute('data-qt-slow');
           if (matchMedia('(prefers-reduced-motion: reduce)').matches) root.setAttribute('data-qt-force', '');
           window.__log = []; window.__t0 = performance.now();
           window.__mo && window.__mo.disconnect();
           window.__mo = new MutationObserver(() => window.__log.push([Math.round(performance.now() - window.__t0), root.getAttribute('data-qt-fx'), ['data-qt-bare','data-qt-light','data-qt-hole','data-qt-clear'].filter(a => root.hasAttribute(a)).join('+'), root.dataset.design || 'default']));
-          window.__mo.observe(root, {attributes: true});
+          window.__mo.observe(root, {attributes: true, attributeFilter: ['data-qt-fx', 'data-qt-bare', 'data-design']});
           window.__errs = window.__errs || []; window.onerror = (m) => { window.__errs.push(String(m)); };
-        """, [{"element-6066-11e4-a52e-4f735466cecf": eid}, variant])
+        """, [{"element-6066-11e4-a52e-4f735466cecf": eid}, variant, slow])
         time.sleep(1.0)
-        film = Film(name); film.start()
-        time.sleep(2.2)
-        clip["click_at"] = round(time.time(), 2)
+        film = Film(name) if film_it else None
+        t_film = time.time()
+        if film: film.start()
+        time.sleep(1.5)
+        clip["click_after_film_start"] = round(time.time() - t_film, 2)
+        clip["click_on_page_clock"] = js("return Math.round(performance.now() - window.__t0)")
         call("POST", P + f"/element/{eid}/click", {})
-        time.sleep(3.2)
-        film.wait()
+        for _ in range(60):
+            time.sleep(0.5)
+            st = js("const r = document.documentElement; return [r.getAttribute('data-qt-fx'), r.hasAttribute('data-qt-bare'), window.__log.length]")
+            if st[0] is None and not st[1] and st[2] >= 2: break
+        clip["done_after_film_start"] = round(time.time() - t_film, 2)
+        time.sleep(1.2)
+        if film:
+            if film.proc and film.proc.poll() is None:
+                try:
+                    film.proc.communicate(input=b"q", timeout=10)
+                except Exception:
+                    film.proc.kill()
+            film.wait()
         clip["after"] = js("""
           const root = document.documentElement;
           return {log: window.__log, errs: window.__errs, design: root.dataset.design || 'default', fx: root.getAttribute('data-qt-fx'), bare: root.hasAttribute('data-qt-bare'),
@@ -131,22 +146,25 @@ def switch(name, label, variant):
     print(json.dumps(clip)); info["clips"].append(clip); save()
 
 try:
-    call("POST", P + "/window/rect", {"x": 0, "y": 30, "width": 1440, "height": 900})
+    call("POST", P + "/window/rect", {"x": 0, "y": 25, "width": 1024, "height": 740})
+    info["window"] = call("GET", P + "/window/rect")
     open_in("winter")
-    info["page"] = js("return {ua: navigator.userAgent, vt: typeof document.startViewTransition, design: document.documentElement.dataset.design || 'default', w: innerWidth, h: innerHeight, dpr: devicePixelRatio, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, chips: [...document.querySelectorAll('[role=radio]')].map(e => e.textContent.trim())}")
+    info["page"] = js("return {ua: navigator.userAgent, vt: typeof document.startViewTransition, design: document.documentElement.dataset.design || 'default', w: innerWidth, h: innerHeight, dpr: devicePixelRatio, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, vis: document.visibilityState, chips: [...document.querySelectorAll('[role=radio]')].map(e => e.textContent.trim()).filter(Boolean)}")
     print(json.dumps(info["page"])); save()
-    with open(f"{OUT}/page-winter.png", "wb") as f:
-        import base64
-        f.write(base64.b64decode(call("GET", P + "/screenshot")))
-    variants = (sys.argv[1] if len(sys.argv) > 1 else "light,bare,hole,holeclear,clear").split(",")
+    # Warm up: the first presses are slow while the test site compiles.
+    switch("warm1", "Strawberry", "bare", film_it=False, slow="")
+    time.sleep(2)
+    switch("warm2", "Winter", "bare", film_it=False, slow="")
+    time.sleep(2)
+    variants = (sys.argv[1] if len(sys.argv) > 1 else "light,hole,holeclear,clear,bare").split(",")
     for v in variants:
         switch(f"{v}_to_strawberry", "Strawberry", v)
-        time.sleep(1.5)
+        time.sleep(2)
         switch(f"{v}_to_winter", "Winter", v)
-        time.sleep(1.5)
-    switch("ink_to_midnight", "Midnight", "")
-    time.sleep(1.5)
+        time.sleep(2)
     switch("lens_to_blue", "Blue", "")
+    time.sleep(2)
+    switch("ink_to_midnight", "Midnight", "")
 finally:
     save()
     try: call("DELETE", P)
@@ -156,7 +174,7 @@ if VIDEO:
     for c in info["clips"]:
         raw = f"{OUT}/raw_{c['name']}.mp4"
         if os.path.exists(raw):
-            sh(f'"{FF}" -v error -y -i {raw} -vf scale=1280:-2 -c:v libx264 -preset medium -crf 27 -pix_fmt yuv420p {OUT}/{c["name"]}.mp4', timeout=120)
+            sh(f'"{FF}" -v error -y -i {raw} -vf scale=1280:-2 -c:v libx264 -preset medium -crf 28 -pix_fmt yuv420p {OUT}/{c["name"]}.mp4', timeout=240)
             os.remove(raw)
 else:
     sh(f"sips -Z 1100 -s formatOptions 55 {OUT}/*/*.jpg", timeout=300)

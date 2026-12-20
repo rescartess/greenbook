@@ -250,6 +250,16 @@ function play(
         })
         .catch(() => {});
     }
+    // TEST BRANCH ONLY: slow motion, so a slow test Mac still shows many frames of the effect.
+    const slow = Number(root.getAttribute("data-qt-slow") ?? "1");
+    if (slow > 0 && slow < 1) {
+      void t.ready
+        .then(() => new Promise((go) => window.setTimeout(go, 0)))
+        .then(() => {
+          for (const a of document.getAnimations()) a.playbackRate = slow;
+        })
+        .catch(() => {});
+    }
     t.finished.catch(() => {}).finally(done);
   } catch {
     done();
