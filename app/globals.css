@@ -1442,25 +1442,49 @@ html[data-qt-fx="ink"]::view-transition-new(root) {
   100% { transform: scale(calc(var(--qt-fx-k) * 3.2 + 0.3)); opacity: 0; }
 }
 
-/* Switching to Strawberry or Winter (owner, 20 Dec 2026: "when I press the winter mode or the strawberry mode, the
-   page is literally shaking ... appearing, disappearing ... that's not happening in the other modes. So just copy
-   ... whatever the logic ... that they are using"). These two are the only designs with big pictures behind frosted
-   glass, and while anything moves the browser blurs every pane again on every frame; on a Mac it couldn't keep
-   up and parts of the page flashed empty. So for the second the lens plays, their new page is as light as Blue's:
-   the panes are drawn clear (blur 0; `data-qt-light` is set only after the browser has its picture of the old page,
-   so the old page never changes) and neither page zooms; the frost comes on as the lens finishes. Phones have no
-   blur in these designs anyway. */
-@media (min-width: 768px) {
-  html[data-qt-light] .gb-colors :is(.rp-card, main section.bg-paper, aside[data-side-menu], .qt-tabbar, header.bg-paper, dialog.bg-paper, main nav[aria-label].border):not(.qt-ember) {
-    -webkit-backdrop-filter: blur(0px) !important;
-    backdrop-filter: blur(0px) !important;
-  }
+/* Switching to Strawberry or Winter: the lens opens onto the landscape alone, and the side menu, the page and the
+   phone's tab bar fade in the moment it is done (`arrive` in theme.ts; keep its list and this one alike).
+   Why: Safari cannot draw frosted glass while a page transition is revealing the page. In the owner's screen
+   recording (Safari on his Mac, 20 Dec 2026, read frame by frame) every card and the side menu of these two designs
+   was drawn from nothing again on almost every frame, so one frame had all of them, the next none, the next only
+   the first two ("appearing, disappearing ... the page is literally shaking"), while the sky, the land and the
+   stickers stayed whole in every single frame, and so did everything the moment the transition ended. So while
+   the lens plays only the landscape is on the page, and the glass arrives right after, on an ordinary page, with
+   the same kind of fade a freshly opened page has. `data-qt-bare` is set only after the browser has its picture of
+   the old page, so the old page never changes. Neither page zooms here. */
+html[data-qt-bare] .gb-colors.min-h-dvh > :is(main, aside[data-side-menu], .qt-tabbar) {
+  visibility: hidden;
 }
-html[data-qt-light][data-qt-fx="lens"]::view-transition-old(root) {
+/* While they wait there is no frosted glass in them at all, so Safari has none to draw, not even hidden. */
+html[data-qt-bare] .gb-colors.min-h-dvh > :is(main, aside[data-side-menu], .qt-tabbar),
+html[data-qt-bare] .gb-colors.min-h-dvh > :is(main, aside[data-side-menu], .qt-tabbar) * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* Here the lens is over the moment its circle has covered the screen (0.7 s), so the page can arrive at once
+   instead of the landscape standing empty. The ring rides the circle's edge (its bright line is at 96% of the
+   600 px circle's radius, so it is grown to (reach + 20 px) / 288 px). */
+html[data-qt-bare][data-qt-fx="lens"]::view-transition-group(root) {
+  animation-duration: 0.7s;
+}
+html[data-qt-bare][data-qt-fx="lens"]::view-transition-old(root) {
   animation: none;
 }
-html[data-qt-light][data-qt-fx="lens"]::view-transition-new(root) {
-  animation: qt-lens-open 0.95s cubic-bezier(0.55, 0.06, 0.25, 1) both;
+html[data-qt-bare][data-qt-fx="lens"]::view-transition-new(root) {
+  animation: qt-bare-open 0.7s cubic-bezier(0.45, 0.05, 0.55, 0.95) both;
+}
+@keyframes qt-bare-open {
+  from { clip-path: circle(0px at var(--qt-fx-x) var(--qt-fx-y)); }
+  to { clip-path: circle(calc(var(--qt-fx-reach) + 20px) at var(--qt-fx-x) var(--qt-fx-y)); }
+}
+html[data-qt-bare] .qt-fx-lens::before {
+  animation: qt-bare-ring 0.7s cubic-bezier(0.45, 0.05, 0.55, 0.95) both;
+}
+@keyframes qt-bare-ring {
+  0% { transform: scale(0.001); opacity: 0; }
+  14% { opacity: 1; }
+  72% { opacity: 0.9; }
+  100% { transform: scale(calc(var(--qt-fx-k) * 1.0417 + 0.07)); opacity: 0; }
 }
 
 /* Winter's northern lights fade in over 2.2 s when a page opens; when they are drawn for a design switch they are

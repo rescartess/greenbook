@@ -92,16 +92,24 @@ export function useDesign(): { design: Design; setDesign: (d: Design) => void } 
  * black hole for Midnight (owner, 20 Dec 2026). Our own versions, made with the browser's page transitions: the
  * browser keeps a picture of the old page, the new design is put in place under it, and CSS (globals.css,
  * "Switching designs") opens it in a growing circle with a glass ring, or lets the black hole swallow the screen
- * (`.qt-fx`). Strawberry and Winter are drawn without their frost while the lens plays (`data-qt-light`): see
- * globals.css. No screenshots are taken by us and no WebGL runs, so it costs nothing before or after the switch. The
+ * (`.qt-fx`). No screenshots are taken by us and no WebGL runs, so it costs nothing before or after the switch. The
  * effect starts where the student pressed (the design chip). Browsers without page transitions, and people who ask
- * for less motion, get the new design at once. While it plays (under a second) the page doesn't take clicks.
+ * for less motion, get the new design at once. While it plays (about a second) the page doesn't take clicks.
  *
- * The new design is shown only once it is ready (owner, 20 Dec 2026: "the whole page is literally shaking ... and
- * even fully disappearing before appearing on strawberry and winter, make them appear the same way as blue"):
- * its pictures are fetched and decoded first (`designPictures`; at most 0.9 s, and instant once they are cached),
- * and inside the switch the page is given a moment to draw its scene before the browser starts showing it. The
- * old and the new page look exactly as they do outside the switch: nothing about them is changed while it plays.
+ * The new design is shown only once it is ready: its pictures are fetched and decoded first (`designPictures`; at
+ * most 0.9 s, and instant once they are cached), and inside the switch the page is given a moment to draw its scene
+ * before the browser starts showing it. The old page is never changed while it plays.
+ *
+ * Strawberry and Winter open onto their landscape first (`data-qt-bare`), and the side menu, the cards and the
+ * phone's tab bar fade in the moment the lens is done (`arrive`). Why: Safari cannot draw frosted glass while a
+ * page transition is revealing the page. In the owner's screen recording (Safari on his Mac, 20 Dec 2026, read
+ * frame by frame) every card and the side menu of these two designs was drawn from nothing again on almost every
+ * frame, so they blinked in and out for the whole second ("appearing, disappearing ... the page is literally
+ * shaking"), while the sky, the land and the stickers stayed whole in every frame, and so did everything once the
+ * transition had ended. Taking the blur out of the glass (blur 0, an hour earlier) changed nothing. So nothing
+ * frosted is on the page while the lens plays; it arrives right after, on an ordinary page. Midnight's black hole
+ * never showed this: it moves nothing but transforms and opacity. Looked at in a real Safari as well (27.2, on one
+ * of GitHub's Macs, filmed off its screen): the lens opens onto the landscape and the page arrives whole.
  */
 type Effect = "lens" | "ink";
 
@@ -152,21 +160,23 @@ function ready(design: Design): Promise<unknown> {
   return Promise.race([Promise.all(pictures), new Promise((done) => window.setTimeout(done, 900))]);
 }
 
-let preparing = false;
+/** Counts the presses, so that only the newest one is played once its pictures are ready. */
+let turn = 0;
 
 function turnPage(change: (() => void) | null, effect: Effect, design: Design) {
+  // Every press counts, also one on the design already showing: it calls off a switch still waiting for its pictures
+  // (two quick presses used to end on the first design while the second was the one saved).
+  const mine = ++turn;
   if (!change) return;
   const root = document.documentElement;
   const doc = document as Document & { startViewTransition?: (update: () => void | Promise<void>) => { finished: Promise<void> } };
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (typeof doc.startViewTransition !== "function" || calm || preparing || root.hasAttribute("data-qt-fx")) {
+  if (typeof doc.startViewTransition !== "function" || calm || root.hasAttribute("data-qt-fx")) {
     change();
     return;
   }
-  preparing = true;
   void ready(design).then(() => {
-    preparing = false;
-    play(change, effect, doc, design === "strawberry" || design === "winter");
+    if (mine === turn) play(change, effect, doc, design === "strawberry" || design === "winter");
   });
 }
 
@@ -174,7 +184,7 @@ function play(
   change: () => void,
   effect: Effect,
   doc: Document & { startViewTransition?: (update: () => void | Promise<void>) => { finished: Promise<void> } },
-  light: boolean,
+  bare: boolean,
 ) {
   const root = document.documentElement;
   if (typeof doc.startViewTransition !== "function" || root.hasAttribute("data-qt-fx")) {
@@ -194,19 +204,38 @@ function play(
   // k is how much they must grow for their edge to reach the farthest corner.
   root.style.setProperty("--qt-fx-k", String(reach / 300));
   root.setAttribute("data-qt-fx", effect);
+  const focused = document.activeElement;
   let layer: HTMLDivElement | null = null;
+  let guard = 0;
+  let over = false;
+  let applied = false;
+  const apply = () => {
+    if (applied) return;
+    applied = true;
+    change();
+  };
   const done = () => {
+    if (over) return;
+    over = true;
+    window.clearTimeout(guard);
     layer?.remove();
     root.removeAttribute("data-qt-fx");
-    root.removeAttribute("data-qt-light");
     for (const k of ["--qt-fx-x", "--qt-fx-y", "--qt-fx-reach", "--qt-fx-k"]) root.style.removeProperty(k);
+    apply();
+    arrive(focused);
   };
+  // A safety net, never needed so far: if the browser doesn't play the effect or doesn't say that it has ended,
+  // the switch is finished here, so the page can never stay hidden or stuck in the middle of a switch.
+  guard = window.setTimeout(done, 8000);
   try {
     doc
       .startViewTransition(async () => {
+        if (over) return;
         // Set only now, after the browser has its picture of the old page, so only the new page is affected.
-        if (light) root.setAttribute("data-qt-light", "");
-        change();
+        if (bare) root.setAttribute("data-qt-bare", "");
+        window.clearTimeout(guard);
+        guard = window.setTimeout(done, 5000);
+        apply();
         // The glow of the effect lives in the new page (so it moves while the pictures move) and is gone at the end.
         layer = document.createElement("div");
         layer.className = `qt-fx qt-fx-${effect}`;
@@ -220,8 +249,32 @@ function play(
       .finally(done);
   } catch {
     done();
-    change();
   }
+}
+
+/** What waits for the lens in Strawberry and Winter (hidden by `data-qt-bare` in globals.css; keep the two alike). */
+const ARRIVING = ".gb-colors.min-h-dvh > :is(main, aside[data-side-menu], .qt-tabbar)";
+
+/**
+ * The lens has opened onto Strawberry's or Winter's landscape: now the side menu, the page and the tab bar fade
+ * in. Only their opacity changes (the graphics chip does that by itself), and the page is an ordinary page again,
+ * so Safari draws the frosted cards whole. Does nothing after any other switch.
+ */
+function arrive(focused: Element | null) {
+  const root = document.documentElement;
+  if (!root.hasAttribute("data-qt-bare")) return;
+  for (const part of document.querySelectorAll<HTMLElement>(ARRIVING)) {
+    try {
+      part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    } catch {
+      // No animation: the part just shows.
+    }
+  }
+  root.removeAttribute("data-qt-bare");
+  // A hidden button can't keep the keyboard's place, so the browser took it away from the pressed chip: give it back
+  // (only if it went nowhere else in the meantime).
+  const lost = !document.activeElement || document.activeElement === document.body;
+  if (lost && focused instanceof HTMLElement && focused !== document.body && focused.isConnected) focused.focus({ preventScroll: true });
 }
 
 /**
