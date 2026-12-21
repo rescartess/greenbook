@@ -24,6 +24,9 @@ export async function freshDatabase() {
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
     await db.exec(readFileSync(join(dir, file), "utf8"));
   }
+  // No job runs here to count the rankings every minute (migration 0048), so the kept table counts as old and
+  // everything is counted on the spot, unless a test calls private.refresh_standings() itself.
+  await db.exec(`delete from private.standings_refreshed`);
 
   return {
     db,
