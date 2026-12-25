@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useOwnTheme } from "@/core/design/theme";
 import { Button, cn } from "@/core/design/ui";
 import type { QuestionChoice } from "./choices";
 import {
@@ -12,6 +13,7 @@ import {
   MapButton,
   QuestionMapGrid,
   QuestionMapPopover,
+  ThemeTool,
   type MapItem,
 } from "./ExamParts";
 import { useArrowKeys } from "./exam-hooks";
@@ -112,6 +114,7 @@ export function ReviewScreen({
   const rootRef = useRef<HTMLDivElement>(null);
 
   useWindowScreen(onClose);
+  useOwnTheme();
 
   const shown = items.filter((q) => matchesFilter(q, filter));
   const index = Math.max(
@@ -186,6 +189,10 @@ export function ReviewScreen({
             {/* The narrowest phones have no room for it beside four filters; the review fills them anyway. */}
             <span className="contents max-[400px]:hidden">
               <FullscreenTool />
+            </span>
+            {/* Phones have it in the bottom bar: no room up here beside four filters. */}
+            <span className="contents max-sm:hidden">
+              <ThemeTool />
             </span>
             <Button size="sm" onClick={onClose}>
               Done
@@ -327,6 +334,9 @@ export function ReviewScreen({
         right={
           current ? (
             <>
+              <span className="flex items-center sm:hidden">
+                <ThemeTool />
+              </span>
               {index > 0 ? (
                 <Button variant="quiet" onClick={() => go(index - 1)}>
                   Back

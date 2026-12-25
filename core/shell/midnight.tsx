@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useDesign, useDesignSettled } from "@/core/design/theme";
+import { keepNight, useDesign, useDesignSettled } from "@/core/design/theme";
 
 /**
  * Midnight (owner request 15 Dec 2026): the scene behind every Midnight page. A dark starry sky, the Earth
@@ -69,16 +69,7 @@ function Sky() {
   const settled = useDesignSettled();
 
   // Night only: keep the page dark while Midnight is on (the switch is hidden in this design).
-  useEffect(() => {
-    const root = document.documentElement;
-    const keepDark = () => {
-      if (root.getAttribute("data-design") === "midnight" && root.getAttribute("data-theme") !== "dark") root.setAttribute("data-theme", "dark");
-    };
-    keepDark();
-    const mo = new MutationObserver(keepDark);
-    mo.observe(root, { attributes: true, attributeFilter: ["data-theme", "data-design"] });
-    return () => mo.disconnect();
-  }, []);
+  useEffect(() => keepNight("midnight"), []);
 
   // The stars: drawn once, and again only when the canvas changes size (the scene is as tall as the window
   // with a phone's address bar hidden, so the bar sliding in and out while scrolling doesn't redraw them).

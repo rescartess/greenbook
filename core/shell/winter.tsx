@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useDesign } from "@/core/design/theme";
+import { keepNight, useDesign } from "@/core/design/theme";
 import { AURORA_FRAGMENT, AURORA_VERTEX } from "./winter-aurora";
 import { paintStars } from "./stars";
 
@@ -33,16 +33,7 @@ function Night() {
   const aurora = useRef<HTMLCanvasElement>(null);
 
   // Night only: keep the page dark while Winter is on (the switch is hidden in this design).
-  useEffect(() => {
-    const root = document.documentElement;
-    const keepDark = () => {
-      if (root.getAttribute("data-design") === "winter" && root.getAttribute("data-theme") !== "dark") root.setAttribute("data-theme", "dark");
-    };
-    keepDark();
-    const mo = new MutationObserver(keepDark);
-    mo.observe(root, { attributes: true, attributeFilter: ["data-theme", "data-design"] });
-    return () => mo.disconnect();
-  }, []);
+  useEffect(() => keepNight("winter"), []);
 
   useEffect(() => (stars.current ? paintStars(stars.current, { reach: 0.79, band: (x, y) => Math.exp(-(((y - (0.75 - x * 0.62)) / 0.24) ** 2)) }) : undefined), []);
   // Drawn once, straight away: during a design switch that is before the new page is shown, so Winter appears whole.

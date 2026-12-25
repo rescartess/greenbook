@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
 export type Theme = "light" | "dark";
 
@@ -44,6 +44,47 @@ export type Design = (typeof DESIGNS)[number];
 
 /** Designs with no light mode: Midnight, and Winter since 16 Dec 2026 (THEME_SCRIPT knows them too). */
 export const isNightOnly = (d: Design) => d === "midnight" || d === "winter";
+
+/** On <html> while a screen that covers the window has its own light/dark switch (the review of finished questions). */
+const OWN_THEME = "data-qt-own-theme";
+
+/**
+ * Midnight's and Winter's scenes keep the page dark with this while they are on (their switch is hidden). They stand
+ * back while a screen with its own light/dark covers the page. Returns the clean-up.
+ */
+export function keepNight(design: Design): () => void {
+  const root = document.documentElement;
+  const keepDark = () => {
+    if (root.getAttribute("data-design") === design && root.getAttribute("data-theme") !== "dark" && !root.hasAttribute(OWN_THEME))
+      root.setAttribute("data-theme", "dark");
+  };
+  keepDark();
+  const mo = new MutationObserver(keepDark);
+  mo.observe(root, { attributes: true, attributeFilter: ["data-theme", "data-design", OWN_THEME] });
+  return () => mo.disconnect();
+}
+
+/** What the student last picked on such a screen over a night-only design, so the next one opens the same way. */
+let ownTheme: Theme | null = null;
+
+/**
+ * For a screen that covers the window and has a light/dark switch: the switch works there in every design, also over
+ * Midnight and Winter, whose own pages stay dark (owner request 25 Dec 2026). Closing the screen brings the night back.
+ */
+export function useOwnTheme() {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute(OWN_THEME, "");
+    if (ownTheme && isNightOnly(currentDesign())) root.setAttribute("data-theme", ownTheme);
+    return () => {
+      if (isNightOnly(currentDesign())) {
+        ownTheme = currentTheme();
+        root.setAttribute("data-theme", "dark");
+      }
+      root.removeAttribute(OWN_THEME);
+    };
+  }, []);
+}
 
 function currentDesign(): Design {
   const set = document.documentElement.getAttribute("data-design");

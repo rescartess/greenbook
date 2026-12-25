@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ESTIMATED_SCORES, SUBJECTS, type SubjectSlug } from "@/core/config/subjects";
 import { cn } from "@/core/design/ui";
 import { QuestionsOverview } from "@/core/question";
-import { Card, CardSkeleton, PageTitle, ScoreScale } from "@/core/shell";
+import { Card, CardSkeleton, PageTitle, ScoreScale, ThemeButton } from "@/core/shell";
 import { getCurrentUser } from "@/features/auth";
 import { getResults } from "../queries";
 import { accuracyByArea, filledSegments, formatDate, moduleLabel, practiceLevel, type TestResults } from "../schema";
@@ -38,7 +38,13 @@ export function ResultsView({ r, subject, studentName }: { r: TestResults; subje
         title={r.title}
         back={{ href: `/${subject}/results`, label: "All results" }}
         subtitle={`Section ${s.sectionNumber}, ${s.name}`}
-        aside={<DeleteAttemptButton attemptId={r.attemptId} subject={subject} />}
+        aside={
+          <div className="flex items-center gap-2">
+            {/* Phones have the switch at the top of the page. */}
+            <ThemeButton labeled className="max-sm:hidden" />
+            <DeleteAttemptButton attemptId={r.attemptId} subject={subject} />
+          </div>
+        }
       />
 
       <div className="grid items-start gap-4 lg:grid-cols-[1.3fr_1fr]">
