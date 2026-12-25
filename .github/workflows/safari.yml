@@ -1,4 +1,4 @@
-# TEST BRANCH ONLY: looks at the design switch in a real Safari on a GitHub Mac. Not part of main.
+# TEST BRANCH ONLY: looks at the home page's black hole in a real Safari and older Safari engines. Not part of main.
 name: Safari look
 
 on:
@@ -23,41 +23,33 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Get a screen recorder
-        run: |
-          mkdir -p "$RUNNER_TEMP/ff" && cd "$RUNNER_TEMP/ff"
-          npm init -y > /dev/null
-          npm install --no-audit --no-fund ffmpeg-static > /dev/null 2>&1 || true
-          FF="$RUNNER_TEMP/ff/node_modules/ffmpeg-static/ffmpeg"
-          if [ ! -x "$FF" ] || ! "$FF" -hide_banner -devices 2>/dev/null | grep -q avfoundation; then
-            echo "no usable ffmpeg from npm, trying Homebrew"
-            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg > /dev/null 2>&1 || true
-            FF="$(command -v ffmpeg || true)"
-          fi
-          echo "FFMPEG=$FF" >> "$GITHUB_ENV"
-          echo "recorder: $FF"
-          [ -n "$FF" ] && "$FF" -hide_banner -version | head -1 || true
-      - name: Start the site with sample data
+      - name: Start the site and the test page
         run: |
           NEXT_PUBLIC_SUPABASE_URL=off npx next dev -p 3123 > dev.log 2>&1 &
-          for i in $(seq 1 90); do
-            if curl -fsS -o /dev/null http://localhost:3123/dev/pages/dashboard-worn; then echo "up after $i tries"; break; fi
-            sleep 2
-          done
+          (cd .github/safari && python3 -m http.server 8123 > /dev/null 2>&1 &)
+          for i in $(seq 1 90); do curl -fsS -o /dev/null http://localhost:3123/ && break; sleep 2; done
           tail -5 dev.log
-      - name: Film the design switches in Safari
-        run: python3 .github/safari/film.py
-      - name: Keep the films on a throwaway branch
+      - name: Older Safari engines
+        continue-on-error: true
+        run: |
+          for v in 1.50.1 1.52.0 1.54.2 1.56.1; do
+            d="$RUNNER_TEMP/pw-$v"; mkdir -p "$d" && (cd "$d" && npm init -y > /dev/null && npm i --no-audit --no-fund "playwright@$v" > /dev/null 2>&1 && npx playwright install webkit 2>&1 | grep -iv '%' | tail -3)
+            node .github/safari/bh.mjs "$d" "pw-$v" || echo "FAILED $v"
+          done
+      - name: Real Safari
+        continue-on-error: true
+        run: python3 .github/safari/bh_safari.py
+      - name: Keep the pictures on a throwaway branch
         if: always()
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd out
+          sips -Z 1000 *.png > /dev/null 2>&1 || true
           printf '{"git":{"deploymentEnabled":false}}\n' > vercel.json
           git init -q -b results
           git config user.name GreenBook
           git config user.email greenbook@localhost
           git add -A
-          git commit -q -m "Safari films (${{ matrix.os }})"
+          git commit -q -m "Safari pictures (${{ matrix.os }})"
           git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" results:safari-out-${{ matrix.os }}
-          du -sh .
