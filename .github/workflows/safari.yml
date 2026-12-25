@@ -29,16 +29,11 @@ jobs:
           (cd .github/safari && python3 -m http.server 8123 > /dev/null 2>&1 &)
           for i in $(seq 1 90); do curl -fsS -o /dev/null http://localhost:3123/ && break; sleep 2; done
           tail -5 dev.log
-      - name: Older Safari engines
-        continue-on-error: true
-        run: |
-          for v in 1.50.1 1.52.0 1.54.2 1.56.1; do
-            d="$RUNNER_TEMP/pw-$v"; mkdir -p "$d" && (cd "$d" && npm init -y > /dev/null && npm i --no-audit --no-fund "playwright@$v" > /dev/null 2>&1 && npx playwright install webkit 2>&1 | grep -iv '%' | tail -3)
-            node .github/safari/bh.mjs "$d" "pw-$v" || echo "FAILED $v"
-          done
       - name: Real Safari
         continue-on-error: true
-        run: python3 .github/safari/bh_safari.py
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install pillow
+          "$RUNNER_TEMP/v/bin/python" .github/safari/bh_safari.py
       - name: Keep the pictures on a throwaway branch
         if: always()
         env:
