@@ -1,14 +1,27 @@
-// TEST BRANCH ONLY. Opens the black hole test page and the home page in one Playwright WebKit version.
+// TEST BRANCH ONLY. Opens the home page in one Playwright WebKit version, both ways of drawing.
 import { createRequire } from 'module'; import fs from 'fs';
 const [,, dir, name] = process.argv; const { webkit } = createRequire(dir + '/')('playwright');
 fs.mkdirSync('out', { recursive: true });
 const b = await webkit.launch({ headless: false }); console.log('=====', name, 'WebKit', b.version());
-const c = await b.newContext({ viewport: { width: 1000, height: 640 }, deviceScaleFactor: 2, reducedMotion: 'no-preference' });
-const p = await c.newPage(); p.on('console', m => console.log('  console', m.type(), m.text().slice(0, 300))); p.on('pageerror', e => console.log('  PAGEERROR', String(e).slice(0, 600)));
-try { await p.goto('http://localhost:8123/bh.html'); await p.waitForTimeout(14000); console.log(await p.innerText('body')); await p.screenshot({ path: `out/${name}-test.png`, fullPage: true, scale: 'css' }); } catch (e) { console.log('ERR', String(e).slice(0, 500)); }
-try {
-  await p.goto('http://localhost:3123/', { waitUntil: 'domcontentloaded' });
-  for (let i = 0; i < 12; i++) { await p.waitForTimeout(1000); await p.screenshot({ path: `out/${name}-home-${String(i).padStart(2, '0')}.png`, scale: 'css' }).catch(() => {});
-    console.log(i, JSON.stringify(await p.evaluate(() => { const c = document.querySelector('.eh-void canvas'); return { w: c.width, void: document.querySelector('.eh-void').style.display, end: document.querySelector('.eh-end').className, bloom: document.querySelector('.eh-bloom').className, clock: document.querySelector('.eh-clock').textContent.slice(0, 20), calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; }))); }
-} catch (e) { console.log('ERR', String(e).slice(0, 500)); }
+for (const [way, w, h, dsf] of [['auto', 1470, 840, 2], ['direct', 1470, 840, 2], ['auto', 390, 760, 3]]) {
+  const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dsf, reducedMotion: 'no-preference' });
+  if (way !== 'auto') await c.addInitScript(`try{localStorage.setItem('blackhole','${way}')}catch(e){}`);
+  const p = await c.newPage(); p.on('pageerror', e => console.log('  PAGEERROR', String(e).slice(0, 400)));
+  p.on('console', m => { if (m.type() === 'error') console.log('  console error', m.text().slice(0, 300)); });
+  p.on('request', r => { if (r.url().endsWith('/gl-report')) console.log('  REPORT', r.postData()); });
+  try {
+    await p.goto('http://localhost:3123/', { waitUntil: 'domcontentloaded' });
+    for (const at of [1500, 3000, 4600, 6600, 9500]) { await p.waitForTimeout(at === 1500 ? 1500 : 1); }
+  } catch (e) { console.log('ERR', String(e).slice(0, 300)); }
+  await c.close();
+  const c2 = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dsf, reducedMotion: 'no-preference' });
+  if (way !== 'auto') await c2.addInitScript(`try{localStorage.setItem('blackhole','${way}')}catch(e){}`);
+  const q = await c2.newPage(); q.on('request', r => { if (r.url().endsWith('/gl-report')) console.log('  REPORT', r.postData()); }); q.on('pageerror', e => console.log('  PAGEERROR', String(e).slice(0, 400)));
+  try {
+    await q.goto('http://localhost:3123/', { waitUntil: 'domcontentloaded' }); let last = 0;
+    for (const at of [1500, 2800, 4400, 6800, 10500]) { await q.waitForTimeout(at - last); last = at; await q.screenshot({ path: `out/${name}-${way}-${w}-${at}.png`, scale: 'css' }).catch(e => console.log('shot', String(e).slice(0, 100)));
+      console.log(`  ${way} ${w}x${h} at ${at}:`, JSON.stringify(await q.evaluate(() => { const c = document.querySelector('.eh-void canvas'); return { canvas: c.width + 'x' + c.height, void: document.querySelector('.eh-void').style.display, end: document.querySelector('.eh-end').className }; }))); }
+  } catch (e) { console.log('ERR', String(e).slice(0, 300)); }
+  await c2.close();
+}
 await b.close();
