@@ -11,6 +11,9 @@ import { SAT_DATES, satDateLabel, satDay } from "@/core/config/sat-dates";
 import { unlockMusic } from "@/core/shell/music";
 import { BLACK_HOLE_SHADER, VERTEX_SHADER } from "./event-horizon";
 
+/** One note per opened page, however often React starts the effect. */
+let reported = false;
+
 const LOOPS = 3;
 // The reel repeats the dates so it can spin a few rounds before it stops.
 const REEL = Array.from({ length: SAT_DATES.length * (LOOPS + 1) + 2 }, (_, i) => satDateLabel(SAT_DATES[i % SAT_DATES.length]));
@@ -22,6 +25,14 @@ const REEL = Array.from({ length: SAT_DATES.length * (LOOPS + 1) + 2 }, (_, i) =
  * countdown starts, short lines appear one by one, then "Begin the journey". Skip intro and less motion go
  * straight to the end. The black hole is drawn by a WebGL shader (no pictures); without WebGL the page starts
  * at the end.
+ *
+ * Safari and every other WebKit browser (all browsers on iPhones) get the picture another way (27 Dec 2026:
+ * the owner's Safari showed black until the flash while Chrome on the same Mac was fine): the shader draws on
+ * a canvas that is never on the page and each frame is copied onto a plain 2D canvas, the way Winter's
+ * northern lights are drawn, which his Safari shows. Other browsers draw straight onto the page's canvas, as
+ * before. `localStorage.blackhole = "copy"` or `"direct"` picks the way by hand. If the graphics are lost
+ * mid-fall they are set up again; if they stay lost for 1.5 s the page goes to the end instead of staying
+ * black. WebKit browsers also send one short, nameless note about how the drawing went (`reportGl`).
  */
 export function EventHorizon({ beginHref, credit }: { beginHref: string; credit: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -55,41 +66,96 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
     const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
 
     // ---------- WebGL ----------
-    let gl: WebGLRenderingContext | null = null;
-    const U: Record<string, WebGLUniformLocation | null> = {};
+    const ua = navigator.userAgent;
+    const webkit = /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg\/|Android/.test(ua);
+    let way: "copy" | "direct" = webkit ? "copy" : "direct";
     try {
-      gl = cv.getContext("webgl", { antialias: false, alpha: false, powerPreference: "high-performance" });
-      if (gl) {
-        const g = gl;
-        const shader = (type: number, src: string) => {
-          const s = g.createShader(type)!;
-          g.shaderSource(s, src);
-          g.compileShader(s);
-          if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s) ?? "shader");
-          return s;
-        };
-        const pr = g.createProgram()!;
-        g.attachShader(pr, shader(g.VERTEX_SHADER, VERTEX_SHADER));
-        g.attachShader(pr, shader(g.FRAGMENT_SHADER, BLACK_HOLE_SHADER));
-        g.linkProgram(pr);
-        g.useProgram(pr);
-        g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
-        g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
-        const loc = g.getAttribLocation(pr, "p");
-        g.enableVertexAttribArray(loc);
-        g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
-        for (const k of ["res", "t", "o1", "o2", "zoom", "spin", "warp", "sf"]) U[k] = g.getUniformLocation(pr, k);
-      }
+      const picked = window.localStorage.getItem("blackhole");
+      if (picked === "copy" || picked === "direct") way = picked;
     } catch {
+      // No storage: the browser's own way stays.
+    }
+    // "copy": the shader's own canvas is never on the page; `out` is the page's canvas as a plain 2D one.
+    let work = cv;
+    let out: CanvasRenderingContext2D | null = null;
+    let gl: WebGLRenderingContext | null = null;
+    let trouble = "";
+    const U: Record<string, WebGLUniformLocation | null> = {};
+    const build = () => {
+      const g = gl;
+      if (!g) return;
+      const shader = (type: number, src: string) => {
+        const sh = g.createShader(type)!;
+        g.shaderSource(sh, src);
+        g.compileShader(sh);
+        if (!g.getShaderParameter(sh, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(sh) ?? "shader");
+        return sh;
+      };
+      const pr = g.createProgram()!;
+      g.attachShader(pr, shader(g.VERTEX_SHADER, VERTEX_SHADER));
+      g.attachShader(pr, shader(g.FRAGMENT_SHADER, BLACK_HOLE_SHADER));
+      g.linkProgram(pr);
+      g.useProgram(pr);
+      g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+      g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+      const loc = g.getAttribLocation(pr, "p");
+      g.enableVertexAttribArray(loc);
+      g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
+      for (const k of ["res", "t", "o1", "o2", "zoom", "spin", "warp", "sf"]) U[k] = g.getUniformLocation(pr, k);
+    };
+    try {
+      if (way === "copy") {
+        work = document.createElement("canvas");
+        gl = work.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, preserveDrawingBuffer: true });
+        out = gl ? cv.getContext("2d") : null;
+        if (gl && !out) {
+          // No 2D canvas to copy onto: draw straight onto the page's canvas after all.
+          gl = null;
+          work = cv;
+          way = "direct";
+        }
+      }
+      if (!gl) gl = work.getContext("webgl", { antialias: false, alpha: false, powerPreference: "high-performance" });
+      if (!gl) trouble = "no webgl";
+      build();
+    } catch (e) {
+      trouble = `setup: ${e instanceof Error ? e.message : String(e)}`;
       gl = null;
     }
+
+    // Graphics can be taken away at any moment (another app, a driver reset): set up again when they return.
+    let lostAt = gl?.isContextLost() ? performance.now() : 0;
+    let losses = lostAt ? 1 : 0;
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      lostAt = performance.now();
+      losses++;
+    };
+    const onRestored = () => {
+      try {
+        build();
+        size();
+        lostAt = 0;
+      } catch (e) {
+        trouble = `restore: ${e instanceof Error ? e.message : String(e)}`;
+      }
+    };
+    work.addEventListener("webglcontextlost", onLost);
+    work.addEventListener("webglcontextrestored", onRestored);
 
     // Full screen sharpness (up to 2x); steps down once if the first frames run slow.
     let cap = Math.min(2, window.devicePixelRatio || 1);
     const size = () => {
-      cv.width = Math.round(window.innerWidth * cap);
-      cv.height = Math.round(window.innerHeight * cap);
-      gl?.viewport(0, 0, cv.width, cv.height);
+      const w = Math.round(window.innerWidth * cap);
+      const h = Math.round(window.innerHeight * cap);
+      if (work.width === w && work.height === h && (way === "direct" || (cv.width === w && cv.height === h))) return;
+      work.width = w;
+      work.height = h;
+      if (way === "copy") {
+        cv.width = w;
+        cv.height = h;
+      }
+      gl?.viewport(0, 0, w, h);
     };
     const ro = new ResizeObserver(size);
     ro.observe(root);
@@ -110,6 +176,58 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
     let fT = 0;
     let fPrev = 0;
 
+    // One short note to our own server about how the drawing went, from WebKit browsers only (see gl-report.ts).
+    // It is taken with the hole fully open, right after a frame was drawn, so the middle row must hold light.
+    const REPORT_AT = 3.7;
+    const reportGl = (t: number, why: string) => {
+      if (!webkit || reported) return;
+      reported = true;
+      const note: Record<string, string | number | boolean> = { way, why: why || trouble, t: Math.round(t * 10) / 10, cap, frames: fN, ms: fN ? Math.round(fT / fN) : 0, losses };
+      try {
+        note.vw = window.innerWidth;
+        note.vh = window.innerHeight;
+        note.dpr = window.devicePixelRatio;
+        note.calm = reduce;
+        note.seen = document.visibilityState === "visible";
+        const lit = (px: Uint8Array | Uint8ClampedArray) => {
+          let n = 0;
+          for (let k = 0; k < px.length; k += 4) if (px[k] > 40 || px[k + 1] > 40 || px[k + 2] > 40) n++;
+          return Math.round((1000 * n) / (px.length / 4)) / 10;
+        };
+        if (gl) {
+          const a = gl.getContextAttributes();
+          note.alpha = !!a?.alpha;
+          note.lost = gl.isContextLost();
+          note.bw = gl.drawingBufferWidth;
+          note.bh = gl.drawingBufferHeight;
+          const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+          note.gpu = String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+          if (!why && !gl.isContextLost()) {
+            const row = new Uint8Array(work.width * 4);
+            gl.readPixels(0, work.height >> 1, work.width, 1, gl.RGBA, gl.UNSIGNED_BYTE, row);
+            note.glLit = lit(row);
+            note.glErr = gl.getError();
+          }
+        }
+        if (out && !why) note.outLit = lit(out.getImageData(0, cv.height >> 1, cv.width, 1).data);
+        // Is the canvas really what the visitor is looking at?
+        const cs = window.getComputedStyle(cv);
+        const r = cv.getBoundingClientRect();
+        note.css = `${cs.display} ${cs.visibility} ${cs.opacity}`;
+        note.box = `${Math.round(r.width)}x${Math.round(r.height)}`;
+        note.voidCss = window.getComputedStyle(voidEl).display;
+        const top = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+        note.top = top ? `${top.tagName.toLowerCase()}.${String(top.className).slice(0, 40)}` : "nothing";
+      } catch (e) {
+        note.err = e instanceof Error ? e.message : String(e);
+      }
+      try {
+        void fetch("/gl-report", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify(note) }).catch(() => {});
+      } catch {
+        // Nothing to do: the note is only a help for fixing the page.
+      }
+    };
+
     const frame = (now: number) => {
       const t = (now - start) / 1000;
       if (fPrev && fN < 40) {
@@ -122,8 +240,14 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
       }
       fPrev = now;
       const pi = Math.pow(seg(t, ...PULL), 3);
-      if (gl) {
-        gl.uniform2f(U.res, cv.width, cv.height);
+      if (lostAt && now - lostAt > 1500) {
+        // The graphics did not come back: the end of the page is better than a black screen.
+        reportGl(t, "graphics lost");
+        inside(true);
+        return;
+      }
+      if (gl && !lostAt) {
+        gl.uniform2f(U.res, work.width, work.height);
         gl.uniform1f(U.t, t * (1 + pi * 6));
         gl.uniform1f(U.o1, outCubic(seg(t, ...LINE)));
         gl.uniform1f(U.o2, Math.max(0, outBack(seg(t, ...EYE))));
@@ -132,6 +256,8 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
         gl.uniform1f(U.warp, pi);
         gl.uniform1f(U.sf, cl(t / 1.2));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (out) out.drawImage(work, 0, 0);
+        if (t >= REPORT_AT) reportGl(t, "");
       }
       if (t >= FLASH && !bloom.classList.contains("go")) bloom.classList.add("go");
       if (t >= INSIDE) {
@@ -251,6 +377,7 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
     skip.addEventListener("click", onSkip);
     window.addEventListener("keydown", onKey);
 
+    if (!gl && !reduce) reportGl(0, trouble || "no webgl");
     if (reduce || !gl) inside(true);
     else {
       start = performance.now();
@@ -264,7 +391,11 @@ export function EventHorizon({ beginHref, credit }: { beginHref: string; credit:
       ro.disconnect();
       skip.removeEventListener("click", onSkip);
       window.removeEventListener("keydown", onKey);
-      // The WebGL context is left alone: React may start this effect again on the same canvas.
+      work.removeEventListener("webglcontextlost", onLost);
+      work.removeEventListener("webglcontextrestored", onRestored);
+      // The page's own WebGL context is left alone: React may start this effect again on the same canvas.
+      // A canvas of our own ("copy") is never used again, so its graphics are handed back.
+      if (work !== cv) gl?.getExtension("WEBGL_lose_context")?.loseContext();
     };
   }, []);
 
